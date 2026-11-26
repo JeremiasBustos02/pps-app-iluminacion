@@ -1,0 +1,287 @@
+export type Rol = 'VECINO' | 'TECNICO' | 'ADMINISTRADOR'
+
+export type EstadoReclamo =
+  | 'PENDIENTE'
+  | 'ASIGNADO'
+  | 'ESPERA_EDEA'
+  | 'ESPERA_MATERIAL'
+  | 'RESUELTO'
+  | 'CERRADO'
+  | 'RECHAZADO'
+
+export type ColorLuminaria = 'VERDE' | 'AMARILLO' | 'ROJO'
+
+export interface LoginResponse {
+  token: string
+  tipo: string
+  id: number
+  nombre: string
+  dni: number
+  rol: Rol
+}
+
+export interface RegistroRequest {
+  nombre: string
+  email: string
+  password: string
+  dni: number
+  celular?: string
+  calle?: string
+  numeroCalle?: number
+  referenciaDomicilio?: string
+}
+
+export interface UsuarioResponse {
+  id: number
+  nombre: string
+  rol: Rol
+  email: string
+  dni: number
+  celular: string | null
+  calle: string | null
+  numeroCalle: number | null
+  referenciaDomicilio: string | null
+  cuadrillaId: number | null
+  cuadrillaNombre: string | null
+}
+
+export interface Zona {
+  id: number
+  nombre: string
+  areaUrbana: boolean
+}
+
+export interface LuminariaMapa {
+  id: number
+  latitud: number
+  longitud: number
+  color: ColorLuminaria
+  marcaGris: boolean
+  zonaId: number | null
+  zonaNombre: string | null
+}
+
+export interface Luminaria {
+  id: number
+  potencia: string | null
+  columna: string | null
+  tipo: string | null
+  estado: string | null
+  zonaId: number | null
+  zonaNombre: string | null
+  latitud: number
+  longitud: number
+}
+
+export interface ObservacionVecino {
+  reclamoId: number
+  numeroSeguimiento: string
+  tipoReclamo: string
+  prioridad: number
+  estado: EstadoReclamo
+  fecha: string
+  observacion: string | null
+}
+
+export interface LuminariaDetalle {
+  id: number
+  color: ColorLuminaria
+  marcaGris: boolean
+  zonaNombre: string | null
+  latitud: number
+  longitud: number
+  tecnologia: string | null
+  potencia: string | null
+  columna: string | null
+  estado: string | null
+  observacionesVecino: ObservacionVecino[]
+}
+
+export interface ReparacionResumen {
+  id: number
+  observacion: string
+  fecha: string
+  tecnicos: string[]
+  componentesAveriados: string[]
+}
+
+export interface LuminariaHistorial {
+  luminariaId: number
+  tipo: string | null
+  estado: string | null
+  zona: string | null
+  reclamos: {
+    id: number
+    numeroSeguimiento: string
+    tipoReclamo: string
+    estado: EstadoReclamo
+    fecha: string
+    observacionesCuadrilla: ReparacionResumen[]
+  }[]
+}
+
+export interface TipoReclamo {
+  id: number
+  nombre: string
+  prioridad: number
+}
+
+export interface ReclamoRequest {
+  luminariaId: number
+  tipoReclamoId: number
+  observacion?: string
+}
+
+export interface Reclamo {
+  id: number
+  numeroSeguimiento: string
+  estado: EstadoReclamo
+  fecha: string
+  tiempoEstimado: number | null
+  slaPausado: boolean
+  fechaEstimadaResolucion: string | null
+  luminariaId: number
+  tipoReclamoId: number
+  tipoReclamoNombre: string
+  usuarioId: number | null
+  usuarioNombre: string | null
+}
+
+export interface DisponibilidadMateriales {
+  bloqueadoPorMaterial: boolean
+  repuestos: {
+    componenteId: number
+    componente: string
+    materialId: number | null
+    material: string | null
+    disponible: boolean
+  }[]
+}
+
+export interface ReclamoPaquete {
+  id: number
+  numeroSeguimiento: string
+  estado: EstadoReclamo
+  fecha: string
+  tiempoEstimado: number | null
+  slaPausado: boolean
+  fechaEstimadaResolucion: string | null
+  minutosPausa: number | null
+  tipoReclamo: { id: number; nombre: string; prioridad: number }
+  vecino: { id: number; nombre: string; dni: number; email: string } | null
+  luminaria: { id: number; tipo: string | null; estado: string | null; zona: string | null }
+  historial: {
+    estadoAnterior: EstadoReclamo | null
+    estadoNuevo: EstadoReclamo
+    observacion: string | null
+    fechaCambio: string
+  }[]
+  observacionesCuadrilla: ReparacionResumen[]
+  disponibilidadMateriales: DisponibilidadMateriales | null
+}
+
+export interface ReclamoEnHoja {
+  id: number
+  numeroSeguimiento: string
+  estado: EstadoReclamo
+  tipoReclamo: string
+  prioridad: number
+  luminariaId: number
+  zona: string | null
+  observacionVecino: string | null
+  fechaLimite: string | null
+  pendienteDeAtencion: boolean
+}
+
+export interface HojaDelDia {
+  id: number
+  fecha: string
+  cuadrillaId: number
+  cuadrilla: string
+  reclamos: ReclamoEnHoja[]
+}
+
+export interface HojaDeRuta {
+  id: number
+  fecha: string
+  cuadrilla: Cuadrilla
+}
+
+export interface Cuadrilla {
+  id: number
+  nombre: string
+}
+
+export interface MaterialUsado {
+  materialId: number
+  cantidad: number
+}
+
+export interface ReparacionRequest {
+  observacion: string
+  tecnicosIds?: number[]
+  materialesUsados?: MaterialUsado[]
+  componentesDanadosIds?: number[]
+}
+
+export interface ReparacionResponse {
+  id: number
+  observacion: string
+  fecha: string
+  reclamoId: number
+  reclamoNumeroSeguimiento: string
+  estadoReclamo: EstadoReclamo
+  disponibilidadMateriales: DisponibilidadMateriales | null
+}
+
+export interface Material {
+  id: number
+  nombre: string
+  cantidad: number
+  precioUnitario: number | null
+}
+
+export interface Componente {
+  id: number
+  nombre: string
+  descripcion: string | null
+  repuesto: Material | null
+}
+
+export type TipoMovimiento = 'INGRESO' | 'EGRESO'
+
+export interface ReporteDashboard {
+  desde: string | null
+  hasta: string | null
+  reclamosPorZona: {
+    zona: string
+    total: number
+    activos: number
+    resueltos: number
+    rechazados: number
+  }[]
+  tiempoResolucion: {
+    reclamosResueltos: number
+    promedioHoras: number | null
+    dentroDePlazo: number
+    porcentajeDentroDePlazo: number | null
+    porTipo: { tipoReclamo: string; resueltos: number; promedioHoras: number | null }[]
+  }
+  reparaciones: {
+    total: number
+    porCuadrilla: { nombre: string; cantidad: number }[]
+    porMes: { nombre: string; cantidad: number }[]
+  }
+  materiales: {
+    costoConsumo: number | null
+    inversionReposicion: number | null
+    porMaterial: {
+      materialId: number
+      material: string
+      unidadesConsumidas: number
+      costoConsumo: number | null
+      unidadesRepuestas: number
+      inversionReposicion: number | null
+    }[]
+  }
+}

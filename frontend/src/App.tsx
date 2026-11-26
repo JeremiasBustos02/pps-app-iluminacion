@@ -1,0 +1,101 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthProvider'
+import { RequireRole } from './auth/RequireRole'
+import { INICIO_POR_ROL, ROL_TEXTO, useAuth } from './auth/sesion'
+import { PanelLayout, type ItemMenu } from './layouts/PanelLayout'
+import { VecinoLayout } from './layouts/VecinoLayout'
+import { Cargando } from './components/Estados'
+import Login from './pages/Login'
+import Registro from './pages/Registro'
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
+const MapaGestion = lazy(() => import('./pages/admin/MapaGestion'))
+const NuevaHojaRuta = lazy(() => import('./pages/admin/NuevaHojaRuta'))
+const Stock = lazy(() => import('./pages/admin/Stock'))
+const DetalleReclamo = lazy(() => import('./pages/tecnico/DetalleReclamo'))
+const HojaDeRuta = lazy(() => import('./pages/tecnico/HojaDeRuta'))
+const Confirmacion = lazy(() => import('./pages/vecino/Confirmacion'))
+const MapaVecino = lazy(() => import('./pages/vecino/MapaVecino'))
+const MisReclamos = lazy(() => import('./pages/vecino/MisReclamos'))
+const NuevoReclamo = lazy(() => import('./pages/vecino/NuevoReclamo'))
+const Perfil = lazy(() => import('./pages/vecino/Perfil'))
+
+const MENU_TECNICO: ItemMenu[] = [{ a: '/tecnico/hoja-de-ruta', texto: 'Hoja de ruta', icono: 'ruta' }]
+
+const MENU_ADMIN: ItemMenu[] = [
+  { a: '/admin/mapa', texto: 'Mapa de gestión', icono: 'pin' },
+  { a: '/admin/hojas-de-ruta/nueva', texto: 'Hojas de ruta', icono: 'ruta' },
+  { a: '/admin/stock', texto: 'Stock de materiales', icono: 'caja' },
+  { a: '/admin/dashboard', texto: 'Dashboard', icono: 'grafico' },
+]
+
+function Inicio() {
+  const { usuario } = useAuth()
+  return <Navigate to={usuario ? INICIO_POR_ROL[usuario.rol] : '/login'} replace />
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <Suspense fallback={<Cargando />}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Registro />} />
+
+          <Route element={<RequireRole rol="VECINO" />}>
+            <Route path="/vecino" element={<VecinoLayout />}>
+              <Route index element={<Navigate to="mapa" replace />} />
+              <Route path="mapa" element={<MapaVecino />} />
+              <Route path="reclamo/nuevo/:luminariaId" element={<NuevoReclamo />} />
+              <Route path="reclamo/confirmacion" element={<Confirmacion />} />
+              <Route path="reclamos" element={<MisReclamos />} />
+              <Route path="perfil" element={<Perfil />} />
+            </Route>
+          </Route>
+
+          <Route element={<RequireRole rol="TECNICO" />}>
+            <Route
+              path="/tecnico"
+              element={
+                <PanelLayout
+                  titulo="Panel Técnico"
+                  menu={MENU_TECNICO}
+                  rotuloSesion="Operario:"
+                  detalleSesion={ROL_TEXTO.TECNICO}
+                />
+              }
+            >
+              <Route index element={<Navigate to="hoja-de-ruta" replace />} />
+              <Route path="hoja-de-ruta" element={<HojaDeRuta />} />
+              <Route path="reclamo/:id" element={<DetalleReclamo />} />
+            </Route>
+          </Route>
+
+          <Route element={<RequireRole rol="ADMINISTRADOR" />}>
+            <Route
+              path="/admin"
+              element={
+                <PanelLayout
+                  titulo="Panel Administrativo"
+                  menu={MENU_ADMIN}
+                  rotuloSesion="Sesión activa:"
+                  detalleSesion={ROL_TEXTO.ADMINISTRADOR}
+                />
+              }
+            >
+              <Route index element={<Navigate to="mapa" replace />} />
+              <Route path="mapa" element={<MapaGestion />} />
+              <Route path="hojas-de-ruta/nueva" element={<NuevaHojaRuta />} />
+              <Route path="stock" element={<Stock />} />
+              <Route path="dashboard" element={<Dashboard />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Inicio />} />
+        </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}

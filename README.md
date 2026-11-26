@@ -26,9 +26,9 @@ abiertos vía `permitAll()`) ni frontend. Antes de usar este sistema en producci
 
 | Capa | Tecnología |
 |------|-----------|
-| Frontend | React + TypeScript + Tailwind CSS *(no iniciado)* |
+| Frontend | React + TypeScript + Tailwind CSS (Vite, SPA) — ver [`frontend/README.md`](./frontend/README.md) |
 | Backend | Java + Spring Boot + Spring Data JPA + Spring Security (JWT) |
-| Mapa | Leaflet + react-leaflet *(no iniciado)* |
+| Mapa | Leaflet + react-leaflet (OpenStreetMap) |
 | Base de datos | PostgreSQL + extensión PostGIS |
 | Migración de esquema | Flyway |
 | Migración de datos QGIS | ogr2ogr |

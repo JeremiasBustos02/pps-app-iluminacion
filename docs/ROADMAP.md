@@ -17,7 +17,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 1. ~~**Seguridad real**~~ ✅ Implementado: JWT + `@PreAuthorize` + `GlobalExceptionHandler`. Login con DNI/contraseña, BCrypt, filtro de autenticación.
 2. **Reglas de negocio pendientes**: validación de transiciones y pausa de SLA en ESPERA_EDEA (RF-17) completadas; el tiempo estimado considera prioridad, zona y carga de cuadrillas (RF-10).
 3. **Notificaciones** (RF-12): no hay dependencia de mail ni templates todavía.
-4. **Frontend completo**: no iniciado.
+4. **Frontend**: base implementada en `frontend/` (React + Vite, versión desktop y mobile para los tres roles). Falta gestión de usuarios/cuadrillas y alta de luminarias por clic en el mapa.
 5. ~~**Reportes** (RF-21)~~ ✅ Endpoints de agregación listos; falta el dashboard en el frontend.
 
 ---
@@ -133,31 +133,36 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 ---
 
-### Fase 5 — Frontend (no iniciado)
+### Fase 5 — Frontend (en progreso)
 
 **Base**
-* [ ] Inicializar React + TypeScript + Tailwind CSS
-* [ ] Routing y manejo de sesión/JWT (depende de Fase 1)
+* [x] Inicializar React + TypeScript + Tailwind CSS (Vite, SPA sin SSR, build estático para Apache)
+* [x] Routing y manejo de sesión/JWT, rutas protegidas por rol
+* [x] Versión desktop y mobile de todas las pantallas
 
 **Vecino**
-* [ ] Registro y login
-* [ ] Crear reclamo seleccionando luminaria en el mapa (RF-07)
-* [ ] Consultar estado y número de seguimiento propios (RF-08, RF-10)
+* [x] Registro y login
+* [x] Crear reclamo seleccionando luminaria en el mapa (RF-07)
+* [x] Consultar estado y número de seguimiento propios (RF-08, RF-10)
+* [ ] Adjuntar foto al reclamo (requiere endpoint de carga en el backend)
 
 **Técnico**
-* [ ] Ver hoja de ruta del día (RF-20)
-* [ ] Diagnóstico de reparación: componente roto + observaciones + materiales usados (RF-13, RF-14, RF-15)
+* [x] Ver hoja de ruta del día (RF-20)
+* [x] Diagnóstico de reparación: componente roto + observaciones + materiales usados (RF-13, RF-14, RF-15)
+* [x] Escalar a espera EDEA / reagendar (RF-17)
 
 **Administrador**
-* [ ] Mapa con semáforo de estado (RF-05) y alta de puntos (RF-06)
-* [ ] Gestión de usuarios, cuadrillas, hojas de ruta, stock
-* [ ] Panel de reportes (RF-21)
+* [x] Mapa de gestión con semáforo de estado, detalle e historial por luminaria (RF-05, RF-14)
+* [ ] Alta de puntos de luz desde el mapa (RF-06)
+* [x] Armado de hoja de ruta (RF-19) y gestión de stock: alta, ingreso y egreso (RF-16)
+* [ ] Gestión de usuarios y cuadrillas
+* [x] Panel de reportes (RF-21)
 
 ---
 
 ### Fase 6 — Mapas y geolocalización (RF-05, RF-06)
 
-* [ ] Integrar Leaflet + react-leaflet
+* [x] Integrar Leaflet + react-leaflet
 * [x] Endpoint con color según estado/prioridad de reclamos activos (RF-05): `GET /api/luminarias/mapa`. Falta renderizarlo con Leaflet
 * [x] Marca gris para puntos fuera de Área Urbana (Napaleufú, Paraje Dos Naciones): campo `marcaGris` según `zona.area_urbana`
 * [x] Detalle por clic con datos técnicos (LED/Halógeno) visible solo para Técnico/Admin: `GET /api/luminarias/{id}/detalle`
@@ -223,9 +228,9 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 | Reparaciones (diagnóstico) |       🟢 |
 | Stock (descuento auto)     |       🟢 |
 | Notificaciones             |       🔴 |
-| Mapas (frontend)           |       🔴 |
+| Mapas (frontend)           |       🟢 |
 | Reportes                   |       🟡 |
-| Frontend general           |       🔴 |
+| Frontend general           |       🟡 |
 | Testing                    |       🟡 |
 | Deploy                     |       🔴 |
 
@@ -240,5 +245,5 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 2. ~~**Paquete de Reclamo (RF-11)**~~ ✅ Completado.
 3. ~~**Alta masiva en hoja de ruta (RF-19)**~~ ✅ Completado.
 4. ~~**Pausa de SLA en ESPERA_EDEA** (RF-17)~~ ✅ Completado.
-5. Iniciar el **frontend** (mapa + flujo de creación de reclamo del vecino), que es lo primero demostrable de punta a punta.
+5. ~~Iniciar el **frontend**~~ ✅ Base implementada en `frontend/`. Siguiente: gestión de usuarios/cuadrillas y alta de luminarias desde el mapa.
 6. Notificaciones y reportes, una vez estabilizado el flujo core.

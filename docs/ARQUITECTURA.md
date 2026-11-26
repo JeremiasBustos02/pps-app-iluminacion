@@ -7,8 +7,9 @@ Municipalidad de Lobería
 ## 1. Visión general
 
 El sistema sigue una arquitectura en capas clásica de aplicación web, con un backend REST en Spring
-Boot, persistencia relacional con soporte geoespacial (PostGIS) y un frontend SPA (React) aún no
-iniciado que consumirá la API vía HTTP/JSON.
+Boot, persistencia relacional con soporte geoespacial (PostGIS) y un frontend SPA (React, en `frontend/`)
+que consume la API vía HTTP/JSON. El frontend se compila a archivos estáticos (sin SSR) y se sirve
+desde Apache, que además reenvía `/api` al backend.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -43,10 +44,10 @@ iniciado que consumirá la API vía HTTP/JSON.
 
 | Capa | Tecnología | Estado en el repo |
 |------|-----------|--------------------|
-| Frontend | React + TypeScript + Tailwind CSS | No iniciado |
+| Frontend | React + TypeScript + Tailwind CSS | Base implementada en `frontend/` (SPA con Vite) |
 | Backend | Java + Spring Boot + Spring Data JPA | Implementado (controllers, services, repositories) |
 | Seguridad | Spring Security + JWT | Configurado como `permitAll()` — **sin autenticación real** |
-| Mapa | Leaflet + react-leaflet | No iniciado (backend expone lat/lon vía DTO) |
+| Mapa | Leaflet + react-leaflet | Implementado (consume `GET /api/luminarias/mapa`) |
 | Base de datos | PostgreSQL + PostGIS | Implementado, columna `geometry(Point,4326)` en `luminaria` |
 | Migración de esquema | Flyway | Implementado (`V1`…`V4` vistas en el repo) |
 | Migración desde QGIS | ogr2ogr | Proceso de carga inicial (fuera del backend, ya ejecutado) |
@@ -158,7 +159,7 @@ para el estadio de pruebas con Postman descripto en el propio código, **no para
 - La carga inicial de datos proviene del Plan de Ordenamiento Territorial (shapefiles de QGIS),
   convertidos a GeoJSON y reproyectados con `ogr2ogr` como paso de migración único, fuera del ciclo
   de vida normal de la aplicación.
-- El frontend (Leaflet/react-leaflet, no iniciado) consumirá `LuminariaResponseDTO`, que ya expone
+- El frontend (Leaflet/react-leaflet) consume `LuminariaMapaDTO` y `LuminariaResponseDTO`, que ya expone
   `latitud`/`longitud` planos en lugar de la geometría JTS cruda, evitando acoplar el cliente a PostGIS.
 - Pendiente: lógica de color/semáforo (RF-05) — hoy es responsabilidad exclusiva del frontend, ya que
   el backend no calcula un "estado agregado" de la luminaria en base a sus reclamos activos. Hay que evaluar exponer ese cálculo desde el backend (por ejemplo, un campo derivado en

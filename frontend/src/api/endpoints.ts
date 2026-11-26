@@ -1,0 +1,94 @@
+import { api } from './client'
+import type {
+  Componente,
+  Cuadrilla,
+  EstadoReclamo,
+  HojaDeRuta,
+  HojaDelDia,
+  LoginResponse,
+  Luminaria,
+  LuminariaDetalle,
+  LuminariaHistorial,
+  LuminariaMapa,
+  Material,
+  Reclamo,
+  ReclamoPaquete,
+  ReclamoRequest,
+  RegistroRequest,
+  ReparacionRequest,
+  ReparacionResponse,
+  ReporteDashboard,
+  TipoMovimiento,
+  TipoReclamo,
+  UsuarioResponse,
+  Zona,
+} from '../types/api'
+
+export const authApi = {
+  login: (dni: number, password: string) =>
+    api.post<LoginResponse>('/auth/login', { dni, password }, { auth: false }),
+  registro: (datos: RegistroRequest) =>
+    api.post<UsuarioResponse>('/auth/registro', datos, { auth: false }),
+}
+
+export const luminariasApi = {
+  mapa: (zonaId?: number) => api.get<LuminariaMapa[]>('/luminarias/mapa', { zonaId }),
+  obtener: (id: number) => api.get<Luminaria>(`/luminarias/${id}`),
+  detalle: (id: number) => api.get<LuminariaDetalle>(`/luminarias/${id}/detalle`),
+  historial: (id: number) => api.get<LuminariaHistorial>(`/luminarias/${id}/historial`),
+}
+
+export const zonasApi = {
+  listar: () => api.get<Zona[]>('/zonas'),
+}
+
+export const tiposReclamoApi = {
+  listar: () => api.get<TipoReclamo[]>('/tc'),
+}
+
+export const reclamosApi = {
+  listar: (filtros?: { estado?: EstadoReclamo; zonaId?: number; tipoReclamoId?: number }) =>
+    api.get<Reclamo[]>('/reclamos', filtros),
+  obtener: (id: number) => api.get<Reclamo>(`/reclamos/${id}`),
+  paquete: (id: number) => api.get<ReclamoPaquete>(`/reclamos/${id}/paquete`),
+  seguimiento: (numero: string) =>
+    api.get<Reclamo>(`/reclamos/seguimiento/${encodeURIComponent(numero)}`),
+  misReclamos: () => api.get<Reclamo[]>('/reclamos/mis-reclamos'),
+  crear: (datos: ReclamoRequest) => api.post<Reclamo>('/reclamos', datos),
+  cambiarEstado: (id: number, estado: EstadoReclamo, observacion: string) =>
+    api.patch<Reclamo>(`/reclamos/${id}/estado`, { estado, observacion }),
+}
+
+export const hojasRutaApi = {
+  miHojaDelDia: () => api.get<HojaDelDia[]>('/hojas-de-ruta/mi-hoja-del-dia'),
+  atender: (reclamoId: number, datos: ReparacionRequest) =>
+    api.post<ReparacionResponse>(
+      `/hojas-de-ruta/mi-hoja-del-dia/reclamos/${reclamoId}/atender`,
+      datos,
+    ),
+  crear: (cuadrillaId: number, fecha: string) =>
+    api.post<HojaDeRuta>('/hojas-de-ruta', { cuadrilla: { id: cuadrillaId }, fecha }),
+  agregarReclamos: (hojaDeRutaId: number, reclamoIds: number[]) =>
+    api.post<void>('/hoja-ruta-reclamos/batch', { hojaDeRutaId, reclamoIds }, { ignorarCuerpo: true }),
+}
+
+export const cuadrillasApi = {
+  listar: () => api.get<Cuadrilla[]>('/cuadrillas'),
+}
+
+export const materialesApi = {
+  listar: () => api.get<Material[]>('/materiales'),
+  crear: (datos: { nombre: string; cantidad: number; precioUnitario: number | null }) =>
+    api.post<Material>('/materiales', datos),
+  movimiento: (id: number, cantidad: number, tipo: TipoMovimiento) =>
+    api.patch<Material>(`/materiales/${id}/stock`, { cantidad, tipo }),
+}
+
+export const componentesApi = {
+  listar: () => api.get<Componente[]>('/componentes'),
+}
+
+export const reportesApi = {
+  dashboard: (desde?: string, hasta?: string) =>
+    api.get<ReporteDashboard>('/reportes/dashboard', { desde, hasta }),
+}
