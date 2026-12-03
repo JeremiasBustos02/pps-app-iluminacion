@@ -20,6 +20,7 @@ import type {
   ReporteDashboard,
   TipoMovimiento,
   TipoReclamo,
+  UsuarioRequest,
   UsuarioResponse,
   Zona,
 } from '../types/api'
@@ -70,6 +71,13 @@ export const hojasRutaApi = {
     api.post<HojaDeRuta>('/hojas-de-ruta', { cuadrilla: { id: cuadrillaId }, fecha }),
   agregarReclamos: (hojaDeRutaId: number, reclamoIds: number[]) =>
     api.post<void>('/hoja-ruta-reclamos/batch', { hojaDeRutaId, reclamoIds }, { ignorarCuerpo: true }),
+}
+
+export const usuariosApi = {
+  listar: () => api.get<UsuarioResponse[]>('/usuarios'),
+  crear: (datos: UsuarioRequest) => api.post<UsuarioResponse>('/usuarios', datos),
+  actualizar: (id: number, datos: UsuarioRequest) => api.put<UsuarioResponse>(`/usuarios/${id}`, datos),
+  eliminar: (id: number) => api.delete<void>(`/usuarios/${id}`),
 }
 
 export const cuadrillasApi = {

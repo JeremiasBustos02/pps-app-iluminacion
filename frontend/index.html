@@ -2,9 +2,20 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Alumbrado Público · Lobería</title>
+    <title>SIGAPM · Gestión de Alumbrado Público · Lobería</title>
+    <meta name="description" content="SIGAPM — Sistema Integral de Gestión de Alumbrado Público Municipal. Municipalidad de Lobería." />
+    <script>
+      // Aplica el tema antes de pintar para evitar un destello claro
+      ;(function () {
+        try {
+          var t = localStorage.getItem('alumbrado.tema')
+          var oscuro = t ? t === 'oscuro' : window.matchMedia('(prefers-color-scheme: dark)').matches
+          if (oscuro) document.documentElement.classList.add('oscuro')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

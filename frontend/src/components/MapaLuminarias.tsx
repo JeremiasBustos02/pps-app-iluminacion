@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { latLngBounds } from 'leaflet'
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import type { LuminariaMapa } from '../types/api'
 import { COLOR_HEX, colorVisible } from '../utils/format'
@@ -10,6 +11,8 @@ interface Props {
   seleccionadaId?: number | null
   onSeleccionar?: (l: LuminariaMapa) => void
   enfocar?: [number, number] | null
+  /** Cada vez que cambia, el mapa se encuadra en las luminarias visibles (p. ej. al aplicar un filtro). */
+  encuadrarClave?: string | null
 }
 
 const ZOOM_INICIAL = 16
@@ -22,7 +25,7 @@ function radioPorZoom(zoom: number) {
   return 2
 }
 
-function Puntos({ luminarias, seleccionadaId, onSeleccionar }: Omit<Props, 'enfocar'>) {
+function Puntos({ luminarias, seleccionadaId, onSeleccionar }: Omit<Props, 'enfocar' | 'encuadrarClave'>) {
   const [zoom, setZoom] = useState(ZOOM_INICIAL)
   useMapEvents({ zoomend: (e) => setZoom(e.target.getZoom()) })
   const radio = radioPorZoom(zoom)
@@ -36,7 +39,7 @@ function Puntos({ luminarias, seleccionadaId, onSeleccionar }: Omit<Props, 'enfo
             center={[l.latitud, l.longitud]}
             radius={seleccionada ? Math.max(radio + 4, 9) : radio}
             pathOptions={{
-              color: seleccionada ? '#1e3a8a' : '#ffffff',
+              color: seleccionada ? '#1d44c7' : '#ffffff',
               weight: seleccionada ? 3 : radio > 3 ? 1.5 : 0.5,
               fillColor: COLOR_HEX[colorVisible(l)],
               fillOpacity: 1,
@@ -57,7 +60,19 @@ function Enfocar({ punto }: { punto: [number, number] | null | undefined }) {
   return null
 }
 
-export function MapaLuminarias({ luminarias, seleccionadaId, onSeleccionar, enfocar }: Props) {
+function Encuadrar({ clave, luminarias }: { clave: string | null | undefined; luminarias: LuminariaMapa[] }) {
+  const map = useMap()
+  const ultima = useRef<string | null>(null)
+  useEffect(() => {
+    if (!clave || clave === ultima.current || luminarias.length === 0) return
+    ultima.current = clave
+    const limites = latLngBounds(luminarias.map((l) => [l.latitud, l.longitud] as [number, number]))
+    map.flyToBounds(limites, { padding: [40, 40], maxZoom: 17, duration: 0.6 })
+  }, [clave, luminarias, map])
+  return null
+}
+
+export function MapaLuminarias({ luminarias, seleccionadaId, onSeleccionar, enfocar, encuadrarClave }: Props) {
   return (
     <MapContainer center={CENTRO_LOBERIA} zoom={ZOOM_INICIAL} preferCanvas className="h-full w-full">
       <TileLayer
@@ -65,6 +80,7 @@ export function MapaLuminarias({ luminarias, seleccionadaId, onSeleccionar, enfo
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Enfocar punto={enfocar} />
+      <Encuadrar clave={encuadrarClave} luminarias={luminarias} />
       <Puntos luminarias={luminarias} seleccionadaId={seleccionadaId} onSeleccionar={onSeleccionar} />
     </MapContainer>
   )

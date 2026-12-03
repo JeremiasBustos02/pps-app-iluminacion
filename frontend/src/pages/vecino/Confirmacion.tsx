@@ -12,21 +12,21 @@ export default function Confirmacion() {
 
   return (
     <PaginaVecino ancho="max-w-lg">
-      <EncabezadoVecino rotulo="Alumbrado Público · Lobería" titulo="Confirmación" />
+      <EncabezadoVecino rotulo="SIGAPM · Lobería" titulo="Confirmación" />
       <TarjetaVecino>
       <div className="px-5 py-8 text-center md:px-8">
         <div className="mx-auto flex size-16 items-center justify-center rounded-full border border-green-200 bg-green-50 text-green-600">
           <Icono nombre="checkCirculo" width={32} height={32} />
         </div>
-        <h1 className="mt-5 text-lg font-semibold">¡Reclamo registrado!</h1>
+        <h2 className="mt-5 text-xl font-bold">¡Reclamo registrado!</h2>
         <p className="mt-2 text-sm text-suave">
-          Su reclamo fue ingresado correctamente y será atendido por la cuadrilla correspondiente.
+          Tu reclamo se registró correctamente y lo atenderá la cuadrilla de la zona.
         </p>
 
         <div className="mt-6 rounded-xl border border-borde bg-fondo/50 p-4 text-left">
           <div className="flex items-center justify-between">
             <p className="rotulo">Nº de seguimiento</p>
-            <span className="rounded-full bg-marca-700 px-2 py-0.5 text-[9px] font-semibold text-white">NUEVO</span>
+            <span className="rounded-full bg-marca-700 px-2 py-0.5 text-[11px] font-semibold text-white">NUEVO</span>
           </div>
           <p className="mt-2 font-mono text-lg font-semibold text-marca-700">#{reclamo.numeroSeguimiento}</p>
           <dl className="mt-3 space-y-2 text-xs">

@@ -1,6 +1,8 @@
-# Frontend — Sistema de Alumbrado Público (Lobería)
+# Frontend — SIGAPM (Lobería)
 
-SPA en **React + TypeScript + Vite**, con Tailwind CSS, Leaflet (react-leaflet) para el mapa y Recharts
+**SIGAPM** — Sistema Integral de Gestión de Alumbrado Público Municipal.
+
+SPA en **React + TypeScript + Vite**, con Tailwind CSS (tipografía Plus Jakarta Sans), Leaflet (react-leaflet) para el mapa y Recharts
 para el dashboard. No usa SSR: el build genera archivos estáticos que se sirven desde Apache.
 
 Todas las pantallas tienen versión **desktop** y **mobile** (el corte es a 768 px).
@@ -36,6 +38,34 @@ Ver `.env.example`. Se pueden definir en un `.env.local` (no se versiona).
 | `VITE_API_URL`   | URL base de la API usada por el navegador                           | `/api`                  |
 | `VITE_BASE_PATH` | Subcarpeta donde se publica la app en Apache (ej. `/alumbrado/`)    | `/`                     |
 | `BACKEND_URL`    | Solo desarrollo: destino del proxy de `/api`                        | `http://localhost:8080` |
+
+## Tests end-to-end (Playwright)
+
+Los tests de `e2e/` recorren la aplicación en un navegador real contra el backend real.
+
+Requisitos:
+
+- Backend corriendo en `http://localhost:8080` (o indicar otro con `E2E_API_URL`).
+- Un usuario **administrador** existente, pasado por variables de entorno.
+- Google Chrome instalado (se usa el del sistema; con `E2E_CHANNEL=chromium` se usa el de Playwright).
+
+```bash
+E2E_ADMIN_DNI=<dni> E2E_ADMIN_PASSWORD=<contraseña> npm run test:e2e
+npm run test:e2e:ui      # modo interactivo
+npx playwright show-report
+```
+
+Si no hay un servidor de Vite levantado, Playwright lo inicia solo. Cada test crea sus propios datos
+(usuarios con DNI 90.000.000+, cuadrillas y materiales con sufijo único), así que se pueden correr
+varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar una base de desarrollo.
+
+| Archivo | Qué cubre |
+|---------|-----------|
+| `auth.spec.ts` | Login, mostrar/ocultar contraseña, registro con validaciones, permisos por rol |
+| `admin-usuarios.spec.ts` | Alta, edición, baja, duplicados, búsqueda y filtros de usuarios |
+| `admin-stock.spec.ts` | Alta de material, ingresos, egresos y egreso mayor al stock |
+| `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
+| `admin-paneles.spec.ts` | Mapa, dashboard, navegación lateral y versión mobile |
 
 ## Despliegue en Apache
 
@@ -86,6 +116,7 @@ src/
 | Administrador  | `/admin/hojas-de-ruta/nueva`   | Armado de hoja de ruta                     |
 | Administrador  | `/admin/stock`                 | Gestión de stock                           |
 | Administrador  | `/admin/dashboard`             | Dashboard de reportes                      |
+| Administrador  | `/admin/usuarios`              | ABM de usuarios y asignación a cuadrilla   |
 
 ## Limitaciones conocidas (dependen del backend)
 

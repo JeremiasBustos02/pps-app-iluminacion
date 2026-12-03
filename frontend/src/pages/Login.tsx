@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { mensajeDeError } from '../api/client'
 import { INICIO_POR_ROL, useAuth } from '../auth/sesion'
+import { CampoPassword } from '../components/CampoPassword'
 import { MensajeError } from '../components/Estados'
 import { AccesoLayout } from './AccesoLayout'
 
@@ -18,12 +19,21 @@ export default function Login() {
 
   if (usuario) return <Navigate to={INICIO_POR_ROL[usuario.rol]} replace />
 
-  const enviar = async (e: FormEvent) => {
+  const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    // Se leen los valores del formulario y no solo del estado: el autocompletado del navegador
+    // puede llenar los campos sin disparar onChange.
+    const form = new FormData(e.currentTarget)
+    const dniForm = String(form.get('dni') ?? dni).replace(/\D/g, '')
+    const passwordForm = String(form.get('password') ?? password)
+    if (!dniForm || !passwordForm) {
+      setError('Ingresá tu DNI y tu contraseña.')
+      return
+    }
     setError(null)
     setEnviando(true)
     try {
-      const u = await ingresar(Number(dni), password)
+      const u = await ingresar(Number(dniForm), passwordForm)
       const inicio = INICIO_POR_ROL[u.rol]
       const desde = estado?.desde
       navigate(desde && desde.startsWith(inicio.split('/').slice(0, 2).join('/')) ? desde : inicio, {
@@ -48,9 +58,13 @@ export default function Login() {
           <label className="etiqueta" htmlFor="dni">DNI</label>
           <input
             id="dni"
+            name="dni"
             className="campo"
             inputMode="numeric"
             autoComplete="username"
+            autoFocus
+            placeholder="Sin puntos ni espacios"
+            aria-describedby={error ? 'error-login' : undefined}
             value={dni}
             onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
             required
@@ -58,18 +72,21 @@ export default function Login() {
         </div>
         <div>
           <label className="etiqueta" htmlFor="password">Contraseña</label>
-          <input
+          <CampoPassword
             id="password"
-            type="password"
-            className="campo"
+            name="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
-        {error && <MensajeError mensaje={error} />}
-        <button type="submit" className="btn-primario w-full" disabled={enviando || !dni || !password}>
+        {error && (
+          <div id="error-login" role="alert">
+            <MensajeError mensaje={error} />
+          </div>
+        )}
+        <button type="submit" className="btn-primario w-full" disabled={enviando}>
           {enviando ? 'Ingresando…' : 'Ingresar'}
         </button>
       </form>

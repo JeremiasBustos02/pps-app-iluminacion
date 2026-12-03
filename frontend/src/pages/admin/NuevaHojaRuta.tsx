@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/client'
 import { cuadrillasApi, hojasRutaApi, luminariasApi, reclamosApi, tiposReclamoApi } from '../../api/endpoints'
+import { useAviso } from '../../components/avisoContexto'
 import { BadgePrioridad } from '../../components/Badges'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
@@ -12,6 +13,7 @@ import { useCarga } from '../../utils/useCarga'
 export default function NuevaHojaRuta() {
   const [params] = useSearchParams()
   const preseleccion = Number(params.get('reclamo')) || null
+  const avisar = useAviso()
 
   const { datos, error, cargando, recargar } = useCarga(async () => {
     const [reclamos, tipos, mapa, cuadrillas] = await Promise.all([
@@ -39,7 +41,6 @@ export default function NuevaHojaRuta() {
   const [fechaProgramada, setFechaProgramada] = useState(hoyISO())
   const [enviando, setEnviando] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
-  const [exito, setExito] = useState<string | null>(null)
 
   const pendientes = useMemo(() => datos?.pendientes ?? [], [datos])
   const zonas = useMemo(
@@ -53,6 +54,17 @@ export default function NuevaHojaRuta() {
   )
   const seleccionados = pendientes.filter((r) => seleccion.has(r.id))
 
+  const todosVisiblesMarcados = visibles.length > 0 && visibles.every((r) => seleccion.has(r.id))
+  const alternarVisibles = () =>
+    setSeleccion((prev) => {
+      const s = new Set(prev)
+      for (const r of visibles) {
+        if (todosVisiblesMarcados) s.delete(r.id)
+        else s.add(r.id)
+      }
+      return s
+    })
+
   const alternar = (id: number) =>
     setSeleccion((prev) => {
       const s = new Set(prev)
@@ -64,24 +76,14 @@ export default function NuevaHojaRuta() {
   const confirmar = async () => {
     setEnviando(true)
     setErrorEnvio(null)
-    setExito(null)
     try {
       const hoja = await hojasRutaApi.crear(Number(cuadrillaId), `${fechaProgramada}T08:00:00`)
       const ids = seleccionados.map((r) => r.id)
+      // El backend pasa los reclamos a ASIGNADO al agregarlos a la hoja
       await hojasRutaApi.agregarReclamos(hoja.id, ids)
-      const fallidos: string[] = []
-      for (const r of seleccionados) {
-        try {
-          await reclamosApi.cambiarEstado(r.id, 'ASIGNADO', `Asignado a hoja de ruta #${hoja.id}`)
-        } catch {
-          fallidos.push(r.numeroSeguimiento)
-        }
-      }
       const cuadrilla = datos?.cuadrillas.find((c) => c.id === Number(cuadrillaId))?.nombre
-      setExito(
-        `Hoja de ruta #${hoja.id} creada para ${cuadrilla} con ${ids.length} reclamo(s).` +
-          (fallidos.length ? ` No se pudo marcar como asignados: ${fallidos.join(', ')}.` : ''),
-      )
+      const texto = `Hoja de ruta #${hoja.id} creada para ${cuadrilla} con ${ids.length} ${ids.length === 1 ? 'reclamo' : 'reclamos'}.`
+      avisar(texto)
       setSeleccion(new Set())
       recargar()
     } catch (e) {
@@ -95,17 +97,32 @@ export default function NuevaHojaRuta() {
     <>
       <EncabezadoPagina
         titulo="Nueva hoja de ruta"
-        subtitulo="Seleccione reclamos y asigne una cuadrilla para una fecha"
+        subtitulo="Seleccioná reclamos y asignalos a una cuadrilla para una fecha"
       />
 
       <div className="grid gap-5 p-4 md:p-6 lg:grid-cols-[1fr_300px]">
         <section className="tarjeta overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borde px-5 py-3.5">
-            <p className="text-sm font-semibold">
-              Reclamos pendientes <span className="font-normal text-suave">({pendientes.length})</span>
-            </p>
+            <label className="flex items-center gap-3 text-sm font-semibold">
+              <input
+                type="checkbox"
+                className="size-4 accent-marca-700"
+                checked={todosVisiblesMarcados}
+                disabled={visibles.length === 0}
+                onChange={alternarVisibles}
+                aria-label="Seleccionar todos los reclamos visibles"
+              />
+              <span>
+                Reclamos pendientes <span className="font-normal text-suave">({pendientes.length})</span>
+              </span>
+            </label>
             <div className="flex gap-2">
-              <select className="campo w-auto py-1.5 text-xs" value={filtroZona} onChange={(e) => setFiltroZona(e.target.value)}>
+              <select
+                className="campo w-auto py-1.5 text-xs"
+                aria-label="Filtrar por zona"
+                value={filtroZona}
+                onChange={(e) => setFiltroZona(e.target.value)}
+              >
                 <option value="">Todas las zonas</option>
                 {zonas.map((z) => (
                   <option key={z} value={z}>{z}</option>
@@ -113,6 +130,7 @@ export default function NuevaHojaRuta() {
               </select>
               <select
                 className="campo w-auto py-1.5 text-xs"
+                aria-label="Filtrar por prioridad"
                 value={filtroPrioridad}
                 onChange={(e) => setFiltroPrioridad(e.target.value as '' | NivelPrioridad)}
               >
@@ -126,7 +144,13 @@ export default function NuevaHojaRuta() {
 
           {cargando && <Cargando />}
           {error && <div className="p-5"><MensajeError mensaje={error} onReintentar={recargar} /></div>}
-          {!cargando && !error && visibles.length === 0 && <Vacio>No hay reclamos pendientes para mostrar.</Vacio>}
+          {!cargando && !error && visibles.length === 0 && (
+            <Vacio>
+              {pendientes.length === 0
+                ? 'No hay reclamos pendientes: todos están asignados.'
+                : 'Ningún reclamo coincide con los filtros.'}
+            </Vacio>
+          )}
 
           <ul className="divide-y divide-borde">
             {visibles.map((r) => {
@@ -143,12 +167,13 @@ export default function NuevaHojaRuta() {
                       className="size-4 accent-marca-700"
                       checked={marcado}
                       onChange={() => alternar(r.id)}
+                      aria-label={`Seleccionar ${r.numeroSeguimiento} ${r.tipoReclamoNombre}`}
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[10px] text-suave">{r.numeroSeguimiento}</span>
+                        <span className="font-mono text-[11px] text-suave">{r.numeroSeguimiento}</span>
                         <BadgePrioridad prioridad={r.prioridad} />
-                        {r.zona && <span className="text-[10px] text-suave">· {r.zona}</span>}
+                        {r.zona && <span className="text-[11px] text-suave">· {r.zona}</span>}
                       </div>
                       <p className="mt-0.5 text-sm font-medium">{r.tipoReclamoNombre}</p>
                       <p className="text-xs text-suave">Luminaria #{r.luminariaId}</p>
@@ -194,7 +219,7 @@ export default function NuevaHojaRuta() {
                   <span className="min-w-0 truncate">
                     <span className="font-mono text-marca-700">{r.numeroSeguimiento}</span> {r.tipoReclamoNombre}
                   </span>
-                  <button onClick={() => alternar(r.id)} className="text-suave hover:text-tinta" aria-label="Quitar">
+                  <button onClick={() => alternar(r.id)} className="text-suave hover:text-tinta" aria-label={`Quitar ${r.numeroSeguimiento}`}>
                     <Icono nombre="cerrar" width={12} height={12} />
                   </button>
                 </li>
@@ -203,7 +228,6 @@ export default function NuevaHojaRuta() {
           </section>
 
           {errorEnvio && <MensajeError mensaje={errorEnvio} />}
-          {exito && <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{exito}</p>}
 
           <button
             className="btn-primario w-full py-3"

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icono, type NombreIcono } from '../components/Icono'
+import { BotonTema } from '../components/BotonTema'
+import { Marca } from '../components/Marca'
 import { useAuth } from '../auth/sesion'
+import { iniciales } from '../utils/format'
 
 export interface ItemMenu {
   a: string
@@ -27,81 +30,116 @@ export function PanelLayout({ titulo, menu, rotuloSesion, detalleSesion }: Props
     window.scrollTo(0, 0)
   }, [pathname])
 
+  useEffect(() => {
+    if (!menuAbierto) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuAbierto(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuAbierto])
+
   const cerrarSesion = () => {
     salir()
     navigate('/login', { replace: true })
   }
 
-  const marca = (
-    <div>
-      <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/60">Alumbrado público</p>
-      <p className="mt-1 text-[15px] font-semibold">{titulo}</p>
-      <p className="mt-0.5 font-mono text-[9px] text-white/50">Lobería, Buenos Aires</p>
-    </div>
-  )
-
   const navegacion = (
-    <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
+    <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4" aria-label="Secciones">
+      <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">{titulo}</p>
       {menu.map((item) => (
         <NavLink
           key={item.a}
           to={item.a}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-              isActive ? 'bg-white/15 font-medium text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'
+            `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+              isActive
+                ? 'bg-white/15 font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]'
+                : 'font-medium text-white/75 hover:bg-white/10 hover:text-white'
             }`
           }
         >
-          <Icono nombre={item.icono} width={16} height={16} />
-          {item.texto}
+          {({ isActive }) => (
+            <>
+              <Icono
+                nombre={item.icono}
+                width={18}
+                height={18}
+                className={isActive ? 'text-white' : 'text-white/60 group-hover:text-white'}
+              />
+              {item.texto}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
   )
 
   const sesion = (
-    <div className="border-t border-white/10 px-5 py-4">
-      <p className="font-mono text-[9px] text-white/60">{rotuloSesion}</p>
-      <p className="mt-1 text-sm font-semibold">{usuario?.nombre}</p>
-      <p className="font-mono text-[9px] text-white/50">{detalleSesion}</p>
-      <button onClick={cerrarSesion} className="mt-3 flex items-center gap-2 text-xs text-white/70 hover:text-white">
-        <Icono nombre="salir" width={14} height={14} />
-        Cerrar sesión
-      </button>
-    </div>
+    <>
+      <div className="px-3">
+        <BotonTema sobreColor conTexto className="w-full rounded-xl px-3 py-2.5" />
+      </div>
+      <div className="m-3 mt-1 flex items-center gap-2 rounded-2xl bg-white/10 p-3 text-white ring-1 ring-white/10">
+        <span
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white"
+          aria-hidden="true"
+        >
+          {iniciales(usuario?.nombre)}
+        </span>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-sm font-semibold" title={`${rotuloSesion} ${usuario?.nombre ?? ''}`}>
+            {usuario?.nombre}
+          </p>
+          <p className="truncate text-xs text-white/65">{detalleSesion}</p>
+        </div>
+        <button
+          onClick={cerrarSesion}
+          className="rounded-lg p-2 text-white/75 transition hover:bg-white/10 hover:text-white"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+        >
+          <Icono nombre="salir" width={18} height={18} />
+        </button>
+      </div>
+    </>
   )
 
   return (
     <div className="min-h-full md:flex">
       {/* Desktop: barra lateral fija */}
-      <aside className="hidden shrink-0 flex-col bg-marca-700 text-white md:sticky md:top-0 md:flex md:h-screen md:w-60">
-        <div className="border-b border-white/10 px-5 py-5">{marca}</div>
+      <aside className="barra-marca hidden shrink-0 flex-col md:sticky md:top-0 md:flex md:h-screen md:w-64">
+        <div className="px-5 pb-2 pt-5">
+          <Marca />
+        </div>
         {navegacion}
         {sesion}
       </aside>
 
       {/* Mobile: barra superior + menú desplegable */}
-      <header className="sticky top-0 z-[1100] flex items-center justify-between bg-marca-700 px-4 py-3 text-white md:hidden">
-        {marca}
+      <header className="barra-marca-horizontal sticky top-0 z-[1100] flex items-center justify-between px-4 py-3 text-white md:hidden">
+        <Marca tamano={36} subtitulo={titulo} />
         <button
           onClick={() => setMenuAbierto(true)}
-          className="rounded-lg p-2 hover:bg-white/10"
+          className="rounded-xl p-2 text-white/85 ring-1 ring-white/20 hover:bg-white/10"
           aria-label="Abrir menú"
           aria-expanded={menuAbierto}
         >
-          <Icono nombre="menu" width={22} height={22} />
+          <Icono nombre="menu" width={20} height={20} />
         </button>
       </header>
       {menuAbierto && (
         <div className="fixed inset-0 z-[1200] md:hidden" onClick={() => setMenuAbierto(false)}>
-          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
           <aside
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-marca-700 text-white shadow-xl"
+            className="barra-marca absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-elevada"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-white/10 px-5 py-5">
-              {marca}
-              <button onClick={() => setMenuAbierto(false)} aria-label="Cerrar menú" className="text-white/70">
+            <div className="flex items-center justify-between px-5 pb-2 pt-5">
+              <Marca />
+              <button
+                onClick={() => setMenuAbierto(false)}
+                aria-label="Cerrar menú"
+                className="rounded-lg p-1.5 text-white/75 hover:bg-white/10"
+              >
                 <Icono nombre="cerrar" />
               </button>
             </div>
@@ -111,7 +149,7 @@ export function PanelLayout({ titulo, menu, rotuloSesion, detalleSesion }: Props
         </div>
       )}
 
-      <main className="min-w-0 flex-1 bg-[#f7f8fb]">
+      <main className="min-w-0 flex-1">
         <Outlet />
       </main>
     </div>
@@ -128,10 +166,10 @@ export function EncabezadoPagina({
   children?: React.ReactNode
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-borde bg-white px-4 py-4 md:px-6">
-      <div>
-        <h1 className="text-[17px] font-semibold">{titulo}</h1>
-        {subtitulo && <div className="mt-0.5 text-sm text-suave">{subtitulo}</div>}
+    <header className="flex flex-wrap items-center justify-between gap-4 px-4 pb-1 pt-6 md:px-6 md:pt-8">
+      <div className="min-w-0">
+        <h1 className="text-xl font-bold md:text-2xl">{titulo}</h1>
+        {subtitulo && <div className="mt-1 text-sm text-suave">{subtitulo}</div>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>

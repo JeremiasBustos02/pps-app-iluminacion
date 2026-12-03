@@ -47,7 +47,7 @@ public class AuthController {
                     new UsernamePasswordAuthenticationToken(
                             String.valueOf(request.getDni()), request.getPassword()));
         } catch (AuthenticationException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("DNI o contrasena incorrectos");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("DNI o contraseña incorrectos");
         }
 
         Usuario usuario = usuarioService.findByDni(request.getDni())

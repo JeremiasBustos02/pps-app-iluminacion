@@ -14,6 +14,7 @@ import { reportesApi } from '../../api/endpoints'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { EncabezadoPagina } from '../../layouts/PanelLayout'
 import { moneda } from '../../utils/format'
+import { Icono, type NombreIcono } from '../../components/Icono'
 import { useCarga } from '../../utils/useCarga'
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -38,11 +39,45 @@ function rango(periodo: string): [string | undefined, string | undefined] {
   return [`${periodo}-01`, `${periodo}-${String(ultimo).padStart(2, '0')}`]
 }
 
-function Kpi({ rotulo, valor, unidad, detalle }: { rotulo: string; valor: string; unidad?: string; detalle: string }) {
+const TONOS_KPI = {
+  azul: 'bg-marca-50 text-marca-600 ring-marca-600/15',
+  ambar: 'bg-amber-50 text-amber-600 ring-amber-600/20',
+  verde: 'bg-green-50 text-green-700 ring-green-600/20',
+  violeta: 'bg-violet-50 text-violet-700 ring-violet-600/20',
+} as const
+
+const BARRA_KPI = {
+  azul: 'from-marca-500 to-sky-400',
+  ambar: 'from-amber-400 to-orange-400',
+  verde: 'from-green-500 to-emerald-400',
+  violeta: 'from-violet-500 to-fuchsia-400',
+} as const
+
+function Kpi({
+  rotulo,
+  valor,
+  unidad,
+  detalle,
+  icono,
+  tono,
+}: {
+  rotulo: string
+  valor: string
+  unidad?: string
+  detalle: string
+  icono: NombreIcono
+  tono: keyof typeof TONOS_KPI
+}) {
   return (
-    <div className="tarjeta p-4 md:p-5">
-      <p className="rotulo">{rotulo}</p>
-      <p className="mt-3 font-mono text-[22px] font-semibold md:text-[26px] leading-none">
+    <div className="tarjeta relative overflow-hidden p-4 md:p-5">
+      <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${BARRA_KPI[tono]}`} aria-hidden="true" />
+      <div className="flex items-start justify-between gap-3">
+        <p className="rotulo">{rotulo}</p>
+        <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${TONOS_KPI[tono]}`} aria-hidden="true">
+          <Icono nombre={icono} width={18} height={18} />
+        </span>
+      </div>
+      <p className="mt-2 text-[26px] font-bold leading-none tracking-tight tabular-nums md:text-[30px]">
         {valor}
         {unidad && valor !== '—' && <span className="ml-1 font-sans text-sm font-normal text-suave">{unidad}</span>}
       </p>
@@ -51,7 +86,9 @@ function Kpi({ rotulo, valor, unidad, detalle }: { rotulo: string; valor: string
   )
 }
 
-const ejes = { fontSize: 10, fontFamily: 'JetBrains Mono', fill: '#6b7387' }
+const ejes = { fontSize: 12, fontFamily: 'Plus Jakarta Sans Variable', fill: '#64748b' }
+const AZUL = '#2556e8'
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 export default function Dashboard() {
   const opciones = useMemo(opcionesPeriodo, [])
@@ -74,7 +111,7 @@ export default function Dashboard() {
     <>
       <EncabezadoPagina
         titulo="Dashboard de reportes"
-        subtitulo={<span className="font-mono text-xs">{textoPeriodo} · Municipio de Lobería</span>}
+        subtitulo={<span>{textoPeriodo} · Municipio de Lobería</span>}
       >
         <select className="campo w-auto py-1.5 text-xs" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
           {opciones.map((o) => (
@@ -92,11 +129,15 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
               <Kpi
                 rotulo="Reclamos del período"
+                icono="portapapeles"
+                tono="azul"
                 valor={totalReclamos.toLocaleString('es-AR')}
-                detalle={`${datos.reclamosPorZona.reduce((s, z) => s + z.activos, 0)} activos`}
+                detalle={plural(datos.reclamosPorZona.reduce((s, z) => s + z.activos, 0), 'activo', 'activos')}
               />
               <Kpi
                 rotulo="Tiempo prom. resolución"
+                icono="reloj"
+                tono="ambar"
                 valor={promedioDias != null ? promedioDias.toLocaleString('es-AR', { maximumFractionDigits: 1 }) : '—'}
                 unidad="días"
                 detalle={
@@ -107,14 +148,18 @@ export default function Dashboard() {
               />
               <Kpi
                 rotulo="Reparaciones completadas"
+                icono="checkCirculo"
+                tono="verde"
                 valor={datos.reparaciones.total.toLocaleString('es-AR')}
-                detalle={`${datos.tiempoResolucion.reclamosResueltos} reclamos resueltos`}
+                detalle={plural(datos.tiempoResolucion.reclamosResueltos, 'reclamo resuelto', 'reclamos resueltos')}
               />
               <Kpi
                 rotulo="Materiales consumidos"
+                icono="caja"
+                tono="violeta"
                 valor={totalUnidades.toLocaleString('es-AR')}
                 unidad="un."
-                detalle={`${tiposConsumidos} tipos de materiales distintos`}
+                detalle={plural(tiposConsumidos, 'tipo de material', 'tipos de materiales distintos')}
               />
             </div>
 
@@ -126,11 +171,11 @@ export default function Dashboard() {
                 ) : (
                   <ResponsiveContainer width="100%" height={240}>
                     <BarChart data={zonas} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="#eef0f4" />
+                      <CartesianGrid vertical={false} stroke="#eef1f6" />
                       <XAxis dataKey="zona" tick={ejes} axisLine={false} tickLine={false} interval={0} />
                       <YAxis tick={ejes} axisLine={false} tickLine={false} allowDecimals={false} />
-                      <Tooltip cursor={{ fill: '#f1f3f7' }} />
-                      <Bar dataKey="total" name="Reclamos" fill="#1e3a8a" radius={[3, 3, 0, 0]} maxBarSize={36} />
+                      <Tooltip cursor={{ fill: '#f5f7fb' }} />
+                      <Bar dataKey="total" name="Reclamos" fill={AZUL} radius={[6, 6, 0, 0]} maxBarSize={36} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -143,7 +188,7 @@ export default function Dashboard() {
                 ) : (
                   <ResponsiveContainer width="100%" height={240}>
                     <LineChart data={datos.reparaciones.porMes} margin={{ top: 4, right: 12, left: -16, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="#eef0f4" />
+                      <CartesianGrid vertical={false} stroke="#eef1f6" />
                       <XAxis dataKey="nombre" tick={ejes} axisLine={false} tickLine={false} />
                       <YAxis tick={ejes} axisLine={false} tickLine={false} allowDecimals={false} />
                       <Tooltip />
@@ -151,9 +196,9 @@ export default function Dashboard() {
                         type="monotone"
                         dataKey="cantidad"
                         name="Reparaciones"
-                        stroke="#1e3a8a"
+                        stroke={AZUL}
                         strokeWidth={2}
-                        dot={{ r: 3, fill: '#1e3a8a' }}
+                        dot={{ r: 4, fill: AZUL, strokeWidth: 0 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -165,13 +210,13 @@ export default function Dashboard() {
               <p className="rotulo px-5 pb-3 pt-5">Consumo de materiales — {textoPeriodo}</p>
               <table className="w-full min-w-[520px] text-sm">
                 <thead>
-                  <tr className="border-y border-borde text-left">
-                    <th className="rotulo px-5 py-2.5 font-normal">Material</th>
-                    <th className="rotulo px-5 py-2.5 text-right font-normal">Cantidad usada</th>
-                    <th className="rotulo px-5 py-2.5 text-right font-normal">Costo</th>
+                  <tr className="border-y border-borde bg-marca-50/70 text-left">
+                    <th className="rotulo px-5 py-2.5">Material</th>
+                    <th className="rotulo px-5 py-2.5 text-right">Cantidad usada</th>
+                    <th className="rotulo px-5 py-2.5 text-right">Costo</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-borde">
+                <tbody className="divide-y divide-borde [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">
                   {consumo.map((m) => (
                     <tr key={m.materialId}>
                       <td className="px-5 py-3">{m.material}</td>

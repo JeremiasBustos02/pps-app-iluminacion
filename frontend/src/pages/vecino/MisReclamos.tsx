@@ -65,7 +65,7 @@ export default function MisReclamos() {
 
   return (
     <PaginaVecino ancho="max-w-4xl">
-      <EncabezadoVecino rotulo="Alumbrado Público · Lobería" titulo="Consulta de estado" />
+      <EncabezadoVecino rotulo="SIGAPM · Lobería" titulo="Consulta de estado" />
 
       <TarjetaVecino>
       <form onSubmit={buscar} className="border-b border-borde px-4 py-4 md:border-0 md:px-6 md:py-5">

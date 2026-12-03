@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { ROL_TEXTO, useAuth } from '../../auth/sesion'
+import { BotonTema } from '../../components/BotonTema'
 import { Icono } from '../../components/Icono'
 import { EncabezadoVecino, PaginaVecino, TarjetaVecino } from '../../layouts/VecinoLayout'
 
@@ -10,7 +11,7 @@ export default function Perfil() {
 
   return (
     <PaginaVecino ancho="max-w-lg">
-      <EncabezadoVecino rotulo="Alumbrado Público · Lobería" titulo="Perfil" />
+      <EncabezadoVecino rotulo="SIGAPM · Lobería" titulo="Perfil" />
       <TarjetaVecino>
       <div className="px-4 py-6 md:px-6">
         <div className="flex items-center gap-4">
@@ -22,8 +23,15 @@ export default function Perfil() {
             <p className="font-mono text-xs text-suave">DNI {usuario.dni} · {ROL_TEXTO[usuario.rol]}</p>
           </div>
         </div>
+        <div className="mt-8 flex items-center justify-between gap-3 rounded-xl border border-borde px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold">Apariencia</p>
+            <p className="text-xs text-suave">Elegí entre tema claro u oscuro.</p>
+          </div>
+          <BotonTema conTexto />
+        </div>
         <button
-          className="btn-secundario mt-8 w-full"
+          className="btn-secundario mt-4 w-full"
           onClick={() => {
             salir()
             navigate('/login', { replace: true })

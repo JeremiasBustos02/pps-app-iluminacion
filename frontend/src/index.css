@@ -1,34 +1,40 @@
 @import "tailwindcss";
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/inter/700.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/600.css";
 @import "leaflet/dist/leaflet.css";
 
+/* Permite usar dark:… en las clases; el tema oscuro se activa con la clase .oscuro en <html> */
+@custom-variant dark (&:where(.oscuro, .oscuro *));
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-marca-50: #eef2fb;
-  --color-marca-100: #dbe3f6;
-  --color-marca-200: #b9c8ec;
-  --color-marca-500: #3554b0;
-  --color-marca-600: #2a4699;
-  --color-marca-700: #1e3a8a;
-  --color-marca-800: #1a3176;
-  --color-marca-900: #142659;
+  /* Azul institucional, algo más vivo que el anterior */
+  --color-marca-50: #eff4ff;
+  --color-marca-100: #dbe6fe;
+  --color-marca-200: #bfd3fe;
+  --color-marca-300: #93b4fd;
+  --color-marca-500: #3b6cf6;
+  --color-marca-600: #2556e8;
+  --color-marca-700: #1d44c7;
+  --color-marca-800: #1e3aa0;
+  --color-marca-900: #1c3380;
 
-  --color-fondo: #f1f3f7;
-  --color-borde: #dfe3ec;
-  --color-tinta: #1b2236;
-  --color-suave: #6b7387;
+  --color-fondo: #eef2fb;
+  --color-superficie: #ffffff;
+  --color-borde: #dfe5f1;
+  --color-tinta: #0f172a;
+  --color-suave: #64748b;
 
   --color-verde: #16a34a;
   --color-ambar: #ca8a04;
   --color-rojo: #dc2626;
   --color-gris: #9ca3af;
+
+  --shadow-suave: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px -2px rgb(15 23 42 / 0.06);
+  --shadow-elevada: 0 12px 32px -8px rgb(15 23 42 / 0.18), 0 4px 8px -4px rgb(15 23 42 / 0.08);
 }
 
 @layer base {
@@ -38,32 +44,223 @@
     height: 100%;
   }
   body {
-    @apply bg-fondo text-tinta font-sans antialiased;
+    @apply text-tinta font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+    background:
+      radial-gradient(1100px 520px at 0% -10%, rgb(37 86 232 / 0.13), transparent 70%),
+      radial-gradient(900px 480px at 100% -5%, rgb(139 92 246 / 0.10), transparent 70%),
+      radial-gradient(800px 500px at 50% 110%, rgb(14 165 233 / 0.08), transparent 70%),
+      var(--color-fondo);
+    background-attachment: fixed;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+  /* Foco visible y consistente al navegar con teclado */
+  :where(a, button, [role="button"], input[type="checkbox"], input[type="radio"]):focus-visible {
+    outline: 2px solid var(--color-marca-500);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-marca-100);
   }
 }
 
 @layer components {
   .rotulo {
-    @apply font-mono text-[10px] uppercase tracking-[0.12em] text-suave;
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-suave;
   }
   .tarjeta {
-    @apply rounded-xl border border-borde bg-white;
+    @apply rounded-2xl border border-borde bg-superficie shadow-suave;
   }
   .campo {
-    @apply w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-tinta outline-none transition focus:border-marca-500 focus:ring-2 focus:ring-marca-100 disabled:bg-fondo;
+    @apply w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-sm text-tinta shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-marca-500 focus:ring-4 focus:ring-marca-100 disabled:cursor-not-allowed disabled:bg-fondo disabled:text-suave aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-100;
   }
   .etiqueta {
-    @apply mb-1.5 block text-xs font-semibold text-tinta;
+    @apply mb-1.5 block text-[13px] font-semibold text-slate-700;
   }
   .btn-primario {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 bg-marca-700 text-white hover:bg-marca-800;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-marca-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgb(15_23_42/0.08),0_4px_12px_-4px_rgb(37_86_232/0.45)] transition hover:bg-marca-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100;
   }
   .btn-secundario {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 border border-borde bg-white text-tinta hover:bg-fondo;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-2.5 text-sm font-semibold text-tinta shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* Barras de navegación con el azul institucional */
+  .barra-marca {
+    background: linear-gradient(165deg, #2556e8 0%, #1d44c7 45%, #1c3380 100%);
+  }
+  /* Encabezado y pie institucionales: celeste claro (tinte del azul institucional), sin degradé */
+  .barra-institucional {
+    background: #e8eefc;
+  }
+  .barra-marca-horizontal {
+    background: linear-gradient(100deg, #1c3380 0%, #1d44c7 45%, #2556e8 100%);
+  }
+  /* Botón chico de acción dentro de tablas y tarjetas */
+  .btn-chico {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-borde bg-superficie px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  /* Acción de edición: amarillo con texto oscuro para mantener buen contraste */
+  .btn-editar {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-400 px-2.5 py-1.5 text-xs font-semibold text-amber-950 shadow-[0_1px_2px_rgb(15_23_42/0.08)] transition hover:bg-amber-500 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  /* Acción destructiva */
+  .btn-peligro {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgb(15_23_42/0.08)] transition hover:bg-red-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
   }
 }
 
 .leaflet-container {
   font-family: var(--font-sans);
   background: #e9edf3;
+}
+.leaflet-bar {
+  border: 1px solid var(--color-borde) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-suave) !important;
+}
+
+/* ───────────────────────────── Tema oscuro ───────────────────────────── */
+html.oscuro {
+  color-scheme: dark;
+  --color-fondo: #0a1020;
+  --color-superficie: #121a2c;
+  --color-borde: #232f47;
+  --color-tinta: #e6eaf3;
+  --color-suave: #94a1b8;
+
+  /* Escala neutra invertida: los mismos nombres sirven para fondos y textos */
+  --color-slate-50: #182238;
+  --color-slate-100: #1d2840;
+  --color-slate-200: #2a3650;
+  --color-slate-300: #3a4865;
+  --color-slate-400: #6f7f9b;
+  --color-slate-500: #8c9ab1;
+  --color-slate-600: #aab5c7;
+  --color-slate-700: #c8d0dd;
+  --color-slate-800: #dfe4ed;
+  --color-slate-900: #eef1f6;
+
+  /* Tintes de color como transparencias sobre fondo oscuro */
+  --color-marca-50: rgb(59 108 246 / 0.14);
+  --color-marca-100: rgb(59 108 246 / 0.24);
+  --color-marca-200: rgb(59 108 246 / 0.36);
+  --color-red-50: rgb(239 68 68 / 0.14);
+  --color-red-100: rgb(239 68 68 / 0.22);
+  --color-red-200: rgb(239 68 68 / 0.34);
+  --color-amber-50: rgb(245 158 11 / 0.14);
+  --color-amber-100: rgb(245 158 11 / 0.22);
+  --color-green-50: rgb(34 197 94 / 0.14);
+  --color-green-100: rgb(34 197 94 / 0.22);
+  --color-green-200: rgb(34 197 94 / 0.34);
+  --color-orange-50: rgb(249 115 22 / 0.14);
+  --color-violet-50: rgb(139 92 246 / 0.16);
+}
+html.oscuro body {
+  background:
+    radial-gradient(1100px 520px at 0% -10%, rgb(37 86 232 / 0.22), transparent 70%),
+    radial-gradient(900px 480px at 100% -5%, rgb(139 92 246 / 0.14), transparent 70%),
+    var(--color-fondo);
+  background-attachment: fixed;
+}
+/* Textos de color: versiones claras para mantener el contraste */
+.oscuro :is(.text-marca-600, .text-marca-700, .text-marca-800) { color: #9db8ff; }
+.oscuro :is(.text-red-600, .text-red-700) { color: #fca5a5; }
+.oscuro :is(.text-amber-600, .text-amber-700, .text-amber-800) { color: #fcd34d; }
+.oscuro :is(.text-green-700, .text-green-800) { color: #86efac; }
+.oscuro .text-orange-700 { color: #fdba74; }
+.oscuro .text-violet-700 { color: #c4b5fd; }
+.oscuro .barra-marca { background: linear-gradient(165deg, #1a3a9e 0%, #14296f 50%, #0e1b49 100%); }
+.oscuro .barra-institucional { background: #0f1f55; }
+.oscuro .barra-marca-horizontal { background: linear-gradient(100deg, #0e1b49 0%, #14296f 50%, #1a3a9e 100%); }
+.oscuro .shadow-suave { box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
+
+/* Mapa */
+.oscuro .leaflet-container { background: #0d1424; }
+.oscuro .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
+.oscuro .leaflet-bar a {
+  background: var(--color-superficie);
+  color: var(--color-tinta);
+  border-color: var(--color-borde);
+}
+.oscuro .leaflet-control-attribution { background: rgb(18 26 44 / 0.8) !important; color: var(--color-suave); }
+.oscuro .leaflet-control-attribution a { color: #9db8ff; }
+
+/* Gráficos (Recharts) */
+.oscuro .recharts-cartesian-grid line { stroke: var(--color-borde); }
+.oscuro .recharts-cartesian-axis-tick-value { fill: var(--color-suave); }
+.oscuro .recharts-default-tooltip {
+  background: var(--color-superficie) !important;
+  border-color: var(--color-borde) !important;
+}
+.oscuro .recharts-rectangle.recharts-tooltip-cursor { fill: var(--color-slate-100); }
+
+/* Ventana de ingreso en el celular: el fondo se desenfoca y la tarjeta sube suavemente */
+@keyframes aparecer-fondo {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes subir-tarjeta {
+  from { opacity: 0; transform: translateY(28px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.aparecer-fondo {
+  animation: aparecer-fondo 0.25s ease-out;
+}
+.subir-tarjeta {
+  animation: subir-tarjeta 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* En el celular el fundido empieza más abajo: los botones quedan siempre sobre el azul */
+@media (max-width: 639px) {
+  .fundido-fondo {
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 66%,
+      color-mix(in srgb, var(--color-fondo) 10%, transparent) 72%,
+      color-mix(in srgb, var(--color-fondo) 35%, transparent) 79%,
+      color-mix(in srgb, var(--color-fondo) 68%, transparent) 86%,
+      color-mix(in srgb, var(--color-fondo) 92%, transparent) 93%,
+      var(--color-fondo) 100%
+    );
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .aparecer-fondo,
+  .subir-tarjeta,
+  .animate-pulse {
+    animation: none;
+  }
+}
+
+/* Fundido de una banda de color hacia el fondo de la página.
+   Empieza en el último 42 % de la banda y sigue una curva suave (entrada y salida lentas)
+   para que no se note ni el comienzo ni el final de la transición. */
+.fundido-fondo {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 58.0%,
+    color-mix(in srgb, var(--color-fondo) 1.6%, transparent) 63.25%,
+    color-mix(in srgb, var(--color-fondo) 10.4%, transparent) 68.5%,
+    color-mix(in srgb, var(--color-fondo) 27.5%, transparent) 73.75%,
+    color-mix(in srgb, var(--color-fondo) 50.0%, transparent) 79.0%,
+    color-mix(in srgb, var(--color-fondo) 72.5%, transparent) 84.25%,
+    color-mix(in srgb, var(--color-fondo) 89.6%, transparent) 89.5%,
+    color-mix(in srgb, var(--color-fondo) 98.4%, transparent) 94.75%,
+    var(--color-fondo) 100.0%
+  );
 }

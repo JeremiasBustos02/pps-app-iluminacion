@@ -62,7 +62,7 @@ export default function NuevoReclamo() {
             <Icono nombre="pin" className="mt-0.5 text-marca-700" width={16} height={16} />
             <div>
               <p className="text-sm font-semibold">Luminaria #{luminaria.id}</p>
-              <p className="font-mono text-[10px] text-suave">
+              <p className="text-xs text-suave">
                 {[luminaria.zonaNombre, luminaria.tipo, luminaria.potencia].filter(Boolean).join(' · ') ||
                   'Sin datos de zona'}
               </p>
@@ -71,7 +71,7 @@ export default function NuevoReclamo() {
 
           <div className="px-4 py-4 md:px-6 md:py-6">
             <p className="text-sm font-semibold">¿Cuál es el problema?</p>
-            <p className="mt-0.5 text-xs text-suave">Seleccione el tipo de inconveniente observado</p>
+            <p className="mt-0.5 text-xs text-suave">Elegí el tipo de inconveniente que observaste</p>
 
             <div className="mt-3 space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0" role="radiogroup">
               {tipos.map((t) => {
@@ -117,8 +117,8 @@ export default function NuevoReclamo() {
             <button className="btn-primario mt-5 w-full py-3 md:ml-auto md:flex md:w-auto md:px-8" disabled={!tipoId || enviando} onClick={enviar}>
               {enviando ? 'Enviando…' : 'Enviar reclamo'}
             </button>
-            <p className="mt-2 text-center text-[10px] text-suave md:text-right">
-              Al enviar acepta los términos de uso del sistema municipal.
+            <p className="mt-2 text-center text-[11px] text-suave md:text-right">
+              Al enviar aceptás los términos de uso del sistema municipal.
             </p>
           </div>
         </>

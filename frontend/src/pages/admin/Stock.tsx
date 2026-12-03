@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { mensajeDeError } from '../../api/client'
 import { materialesApi } from '../../api/endpoints'
+import { useAviso } from '../../components/avisoContexto'
 import { Chip } from '../../components/Badges'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
@@ -20,6 +21,7 @@ function estadoStock(cantidad: number) {
 
 export default function Stock() {
   const { datos, setDatos, error, cargando, recargar } = useCarga(() => materialesApi.listar())
+  const avisar = useAviso()
 
   const [altaAbierta, setAltaAbierta] = useState(false)
   const [alta, setAlta] = useState({ nombre: '', cantidad: '0', precio: '' })
@@ -44,6 +46,7 @@ export default function Stock() {
         precioUnitario: alta.precio ? Number(alta.precio) : null,
       })
       setDatos((prev) => [...(prev ?? []), m])
+      avisar(`Material ${m.nombre} dado de alta.`)
       setAltaAbierta(false)
       setAlta({ nombre: '', cantidad: '0', precio: '' })
     } catch (err) {
@@ -59,7 +62,11 @@ export default function Stock() {
     setEnviando(true)
     setErrorForm(null)
     try {
-      reemplazar(await materialesApi.movimiento(movimiento.material.id, Number(cantidadMov), movimiento.tipo))
+      const m = await materialesApi.movimiento(movimiento.material.id, Number(cantidadMov), movimiento.tipo)
+      reemplazar(m)
+      avisar(
+        `${movimiento.tipo === 'INGRESO' ? 'Ingreso' : 'Egreso'} de ${cantidadMov} u. de ${m.nombre} registrado. Stock actual: ${m.cantidad}.`,
+      )
       setMovimiento(null)
     } catch (err) {
       setErrorForm(mensajeDeError(err))
@@ -107,13 +114,13 @@ export default function Stock() {
                   </div>
                   <div className="flex gap-1.5">
                     <button
-                      className="rounded-md border border-borde px-3 py-1.5 text-xs hover:bg-fondo"
+                      className="btn-chico px-3"
                       onClick={() => abrirMovimiento(m, 'INGRESO')}
                     >
                       Ingreso
                     </button>
                     <button
-                      className="rounded-md border border-borde px-3 py-1.5 text-xs hover:bg-fondo disabled:opacity-40"
+                      className="btn-chico px-3"
                       disabled={m.cantidad <= 0}
                       onClick={() => abrirMovimiento(m, 'EGRESO')}
                     >
@@ -129,15 +136,15 @@ export default function Stock() {
         <div className="tarjeta overflow-x-auto max-md:mt-3 max-md:border-0 max-md:bg-transparent">
           <table className="hidden w-full min-w-[640px] text-sm md:table">
             <thead>
-              <tr className="border-b border-borde text-left">
-                <th className="rotulo px-5 py-3 font-normal">Material</th>
-                <th className="rotulo px-5 py-3 text-right font-normal">Stock actual</th>
-                <th className="rotulo px-5 py-3 text-right font-normal">Precio unitario</th>
-                <th className="rotulo px-5 py-3 text-center font-normal">Estado</th>
-                <th className="rotulo px-5 py-3 text-right font-normal">Movimientos</th>
+              <tr className="border-b border-borde bg-marca-50/70 text-left">
+                <th className="rotulo px-5 py-3">Material</th>
+                <th className="rotulo px-5 py-3 text-right">Stock actual</th>
+                <th className="rotulo px-5 py-3 text-right">Precio unitario</th>
+                <th className="rotulo px-5 py-3 text-center">Estado</th>
+                <th className="rotulo px-5 py-3 text-right">Movimientos</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-borde">
+            <tbody className="divide-y divide-borde [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">
               {materiales.map((m) => {
                 const est = estadoStock(m.cantidad)
                 return (
@@ -151,13 +158,13 @@ export default function Stock() {
                     <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex gap-1.5">
                         <button
-                          className="rounded-md border border-borde px-2.5 py-1 text-xs hover:bg-fondo"
+                          className="btn-chico"
                           onClick={() => abrirMovimiento(m, 'INGRESO')}
                         >
                           Ingreso
                         </button>
                         <button
-                          className="rounded-md border border-borde px-2.5 py-1 text-xs hover:bg-fondo disabled:opacity-40"
+                          className="btn-chico"
                           disabled={m.cantidad <= 0}
                           onClick={() => abrirMovimiento(m, 'EGRESO')}
                         >

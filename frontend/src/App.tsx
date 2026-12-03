@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
+import { AvisoProvider } from './components/Aviso'
 import { RequireRole } from './auth/RequireRole'
 import { INICIO_POR_ROL, ROL_TEXTO, useAuth } from './auth/sesion'
 import { PanelLayout, type ItemMenu } from './layouts/PanelLayout'
@@ -12,6 +13,7 @@ const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const MapaGestion = lazy(() => import('./pages/admin/MapaGestion'))
 const NuevaHojaRuta = lazy(() => import('./pages/admin/NuevaHojaRuta'))
 const Stock = lazy(() => import('./pages/admin/Stock'))
+const Usuarios = lazy(() => import('./pages/admin/Usuarios'))
 const DetalleReclamo = lazy(() => import('./pages/tecnico/DetalleReclamo'))
 const HojaDeRuta = lazy(() => import('./pages/tecnico/HojaDeRuta'))
 const Confirmacion = lazy(() => import('./pages/vecino/Confirmacion'))
@@ -27,6 +29,7 @@ const MENU_ADMIN: ItemMenu[] = [
   { a: '/admin/hojas-de-ruta/nueva', texto: 'Hojas de ruta', icono: 'ruta' },
   { a: '/admin/stock', texto: 'Stock de materiales', icono: 'caja' },
   { a: '/admin/dashboard', texto: 'Dashboard', icono: 'grafico' },
+  { a: '/admin/usuarios', texto: 'Usuarios', icono: 'usuario' },
 ]
 
 function Inicio() {
@@ -37,6 +40,7 @@ function Inicio() {
 export default function App() {
   return (
     <AuthProvider>
+      <AvisoProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Suspense fallback={<Cargando />}>
         <Routes>
@@ -89,6 +93,7 @@ export default function App() {
               <Route path="hojas-de-ruta/nueva" element={<NuevaHojaRuta />} />
               <Route path="stock" element={<Stock />} />
               <Route path="dashboard" element={<Dashboard />} />
+              <Route path="usuarios" element={<Usuarios />} />
             </Route>
           </Route>
 
@@ -96,6 +101,7 @@ export default function App() {
         </Routes>
         </Suspense>
       </BrowserRouter>
+      </AvisoProvider>
     </AuthProvider>
   )
 }

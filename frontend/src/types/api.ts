@@ -31,6 +31,20 @@ export interface RegistroRequest {
   referenciaDomicilio?: string
 }
 
+/** Alta / edición de usuarios por el administrador (RF-04). En la edición, password vacío no la cambia. */
+export interface UsuarioRequest {
+  nombre: string
+  rol: Rol
+  email: string
+  password?: string
+  dni: number
+  celular?: string | null
+  calle?: string | null
+  numeroCalle?: number | null
+  referenciaDomicilio?: string | null
+  cuadrillaId?: number | null
+}
+
 export interface UsuarioResponse {
   id: number
   nombre: string

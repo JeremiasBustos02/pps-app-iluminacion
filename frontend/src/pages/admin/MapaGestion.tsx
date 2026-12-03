@@ -46,7 +46,7 @@ function PanelDetalle({ luminaria }: { luminaria: LuminariaMapa }) {
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3">
               <dt className="text-suave">{k}</dt>
-              <dd className="font-mono">{v || '—'}</dd>
+              <dd className="font-medium">{v || '—'}</dd>
             </div>
           ))}
           <div className="flex justify-between gap-3">
@@ -77,9 +77,9 @@ function PanelDetalle({ luminaria }: { luminaria: LuminariaMapa }) {
             <li key={r.id} className="rounded-lg border border-borde px-3 py-2.5">
               <div className="flex justify-between gap-2">
                 <p className="text-xs font-medium">{r.componentesAveriados.join(', ') || r.observacion}</p>
-                <span className="shrink-0 font-mono text-[9px] text-suave">{fecha(r.fecha)}</span>
+                <span className="shrink-0 text-[11px] text-suave tabular-nums">{fecha(r.fecha)}</span>
               </div>
-              <p className="mt-0.5 text-[10px] text-suave">
+              <p className="mt-0.5 text-[11px] text-suave">
                 {r.tecnicos.length > 0 ? `Op.: ${r.tecnicos.join(', ')}` : r.reclamo}
               </p>
             </li>
@@ -118,10 +118,15 @@ export default function MapaGestion() {
 
   return (
     <div className="flex flex-col md:h-screen">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borde bg-white px-4 py-3.5 md:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borde bg-superficie px-4 py-3.5 md:px-6">
         <h1 className="text-[15px] font-semibold">Mapa de gestión</h1>
         <div className="flex flex-wrap gap-2">
-          <select className="campo w-auto py-1.5 text-xs" value={zonaId} onChange={(e) => setZonaId(e.target.value)}>
+          <select
+            className="campo w-auto py-1.5 text-xs"
+            aria-label="Filtrar por zona"
+            value={zonaId}
+            onChange={(e) => setZonaId(e.target.value)}
+          >
             <option value="">Todas las zonas</option>
             {(zonas.datos ?? []).map((z) => (
               <option key={z.id} value={z.id}>{z.nombre}</option>
@@ -129,6 +134,7 @@ export default function MapaGestion() {
           </select>
           <select
             className="campo w-auto py-1.5 text-xs"
+            aria-label="Filtrar por estado"
             value={color}
             onChange={(e) => setColor(e.target.value as FiltroColor)}
           >
@@ -149,15 +155,21 @@ export default function MapaGestion() {
               luminarias={visibles}
               seleccionadaId={seleccionada?.id}
               onSeleccionar={setSeleccionada}
+              encuadrarClave={mapa.cargando || (!zonaId && color === 'TODOS') ? null : `${zonaId}|${color}`}
             />
           )}
+          {!mapa.cargando && !mapa.error && visibles.length === 0 && (
+            <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-superficie px-3 py-1 text-xs text-suave shadow">
+              Ninguna luminaria coincide con el filtro.
+            </div>
+          )}
           {mapa.cargando && (
-            <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-white px-3 py-1 text-xs text-suave shadow">
+            <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-superficie px-3 py-1 text-xs text-suave shadow">
               Cargando luminarias…
             </div>
           )}
         </div>
-        <aside className="min-h-0 border-t border-borde bg-white md:border-l md:border-t-0">
+        <aside className="min-h-0 border-t border-borde bg-superficie md:border-l md:border-t-0">
           {seleccionada ? (
             <PanelDetalle key={seleccionada.id} luminaria={seleccionada} />
           ) : (
@@ -168,10 +180,14 @@ export default function MapaGestion() {
         </aside>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-borde bg-white px-4 py-2.5 md:px-6">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-borde bg-superficie px-4 py-2.5 md:px-6">
         <Leyenda compacta />
-        <span className="font-mono text-[10px] text-suave">
-          {visibles.length.toLocaleString('es-AR')} luminarias en el sistema
+        <span className="text-xs font-medium text-suave tabular-nums">
+          {mapa.cargando
+            ? 'Cargando luminarias…'
+            : visibles.length === (mapa.datos?.length ?? 0)
+            ? `${visibles.length.toLocaleString('es-AR')} luminarias en el sistema`
+            : `${visibles.length.toLocaleString('es-AR')} de ${(mapa.datos?.length ?? 0).toLocaleString('es-AR')} luminarias`}
         </span>
       </footer>
     </div>

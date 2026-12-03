@@ -2,37 +2,38 @@ import type { EstadoReclamo } from '../types/api'
 import { ESTADO_TEXTO, nivelPrioridad } from '../utils/format'
 
 const PRIORIDAD_CLASES = {
-  ALTA: 'bg-tinta text-white',
-  MEDIA: 'bg-slate-500 text-white',
-  BAJA: 'bg-slate-200 text-slate-600',
+  ALTA: 'bg-red-50 text-red-700 ring-red-600/15',
+  MEDIA: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+  BAJA: 'bg-slate-100 text-slate-600 ring-slate-500/15',
 } as const
 
 export function BadgePrioridad({ prioridad }: { prioridad: number | null | undefined }) {
   const nivel = nivelPrioridad(prioridad)
   return (
     <span
-      className={`inline-block rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider ${PRIORIDAD_CLASES[nivel]}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${PRIORIDAD_CLASES[nivel]}`}
     >
-      {nivel}
+      {nivel.charAt(0) + nivel.slice(1).toLowerCase()}
     </span>
   )
 }
 
 const ESTADO_CLASES: Record<EstadoReclamo, string> = {
-  PENDIENTE: 'bg-amber-100 text-amber-700',
-  ASIGNADO: 'bg-marca-100 text-marca-700',
-  ESPERA_EDEA: 'bg-red-100 text-red-700',
-  ESPERA_MATERIAL: 'bg-orange-100 text-orange-700',
-  RESUELTO: 'bg-green-100 text-green-700',
-  CERRADO: 'bg-slate-200 text-slate-600',
-  RECHAZADO: 'bg-slate-200 text-slate-500',
+  PENDIENTE: 'bg-amber-50 text-amber-700 ring-amber-600/20 [--punto:var(--color-amber-500)]',
+  ASIGNADO: 'bg-marca-50 text-marca-700 ring-marca-600/20 [--punto:var(--color-marca-500)]',
+  ESPERA_EDEA: 'bg-red-50 text-red-700 ring-red-600/15 [--punto:var(--color-red-500)]',
+  ESPERA_MATERIAL: 'bg-orange-50 text-orange-700 ring-orange-600/20 [--punto:var(--color-orange-500)]',
+  RESUELTO: 'bg-green-50 text-green-700 ring-green-600/20 [--punto:var(--color-green-500)]',
+  CERRADO: 'bg-slate-100 text-slate-600 ring-slate-500/15 [--punto:var(--color-slate-400)]',
+  RECHAZADO: 'bg-slate-100 text-slate-500 ring-slate-500/15 [--punto:var(--color-slate-400)]',
 }
 
 export function BadgeEstado({ estado }: { estado: EstadoReclamo }) {
   return (
     <span
-      className={`inline-block rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider ${ESTADO_CLASES[estado]}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${ESTADO_CLASES[estado]}`}
     >
+      <span className="size-1.5 rounded-full bg-[var(--punto)]" aria-hidden="true" />
       {ESTADO_TEXTO[estado]}
     </span>
   )
@@ -40,12 +41,12 @@ export function BadgeEstado({ estado }: { estado: EstadoReclamo }) {
 
 export function Chip({ tono, children }: { tono: 'ok' | 'bajo' | 'sin'; children: string }) {
   const clases = {
-    ok: 'bg-green-100 text-green-700',
-    bajo: 'bg-amber-100 text-amber-700',
-    sin: 'bg-red-100 text-red-700',
+    ok: 'bg-green-50 text-green-700 ring-green-600/20',
+    bajo: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+    sin: 'bg-red-50 text-red-700 ring-red-600/15',
   }[tono]
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold uppercase ${clases}`}>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${clases}`}>
       {children}
     </span>
   )

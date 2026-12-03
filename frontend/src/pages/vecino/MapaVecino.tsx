@@ -35,7 +35,7 @@ export default function MapaVecino() {
 
   const buscador = (
     <form onSubmit={buscar}>
-      <label className="flex items-center gap-2 rounded-lg bg-fondo px-3 py-2 text-sm text-suave md:border md:border-borde md:bg-white md:py-2.5">
+      <label className="flex items-center gap-2 rounded-lg bg-fondo px-3 py-2 text-sm text-suave md:border md:border-borde md:bg-superficie md:py-2.5">
         <Icono nombre="buscar" width={16} height={16} />
         <input
           value={busqueda}
@@ -50,7 +50,7 @@ export default function MapaVecino() {
   )
 
   const tarjetaSeleccion = seleccionada && (
-    <div className="rounded-xl bg-white p-4 shadow-lg md:border md:border-borde md:shadow-none">
+    <div className="rounded-xl bg-superficie p-4 shadow-lg md:border md:border-borde md:shadow-none">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="rotulo">Luminaria #{seleccionada.id}</p>
@@ -85,14 +85,14 @@ export default function MapaVecino() {
             enfocar={seleccionada ? [seleccionada.latitud, seleccionada.longitud] : null}
           />
           {cargando && (
-            <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-white px-3 py-1 text-xs text-suave shadow">
+            <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-superficie px-3 py-1 text-xs text-suave shadow">
               Cargando luminarias…
             </div>
           )}
           {!esDesktop && !seleccionada && !cargando && (
             <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[400] flex justify-center">
               <span className="rounded-full bg-marca-700 px-4 py-2 text-xs font-semibold text-white shadow-lg">
-                Toque una luminaria para reportar un problema
+                Tocá una luminaria para reportar un problema
               </span>
             </div>
           )}
@@ -106,7 +106,7 @@ export default function MapaVecino() {
     return (
       <div className="flex h-full">
         {mapa}
-        <aside className="flex w-[360px] shrink-0 flex-col gap-5 overflow-y-auto border-l border-borde bg-white p-6">
+        <aside className="flex w-[360px] shrink-0 flex-col gap-5 overflow-y-auto border-l border-borde bg-superficie p-6">
           <div>
             <p className="rotulo">Mapa de luminarias</p>
             <h1 className="mt-1 text-xl font-semibold">Reportá una falla</h1>
@@ -124,7 +124,7 @@ export default function MapaVecino() {
           <div className="mt-auto border-t border-borde pt-4">
             <p className="rotulo mb-3">Estado de luminarias</p>
             <Leyenda />
-            <p className="mt-4 font-mono text-[10px] text-suave">
+            <p className="mt-4 text-xs text-suave">
               {luminarias.length.toLocaleString('es-AR')} luminarias en el sistema
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function MapaVecino() {
     <div className="flex h-full flex-col">
       <EncabezadoVecino
         rotulo="Municipio de Lobería"
-        titulo="Alumbrado Público"
+        titulo="SIGAPM"
         accion={<Icono nombre="campana" className="text-white/80" />}
       />
       <div className="border-b border-borde px-4 py-3">{buscador}</div>

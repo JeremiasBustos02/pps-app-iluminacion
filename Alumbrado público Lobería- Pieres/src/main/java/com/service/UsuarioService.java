@@ -90,6 +90,12 @@ public class UsuarioService {
         Usuario usuario = findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + id));
 
+        // El email es único: si cambió, no puede pertenecer a otro usuario
+        if (dto.getEmail() != null && !dto.getEmail().equalsIgnoreCase(usuario.getEmail())
+                && usuarioRepository.existsByEmail(dto.getEmail())) {
+            throw new RuntimeException("El email ya se encuentra registrado: " + dto.getEmail());
+        }
+
         usuario.setNombre(dto.getNombre());
         usuario.setEmail(dto.getEmail());
         usuario.setCelular(dto.getCelular());

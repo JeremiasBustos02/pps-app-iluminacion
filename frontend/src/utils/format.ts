@@ -90,3 +90,13 @@ export function moneda(valor: number | null | undefined): string {
   if (valor == null) return '—'
   return valor.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 })
 }
+
+/** Iniciales (máximo dos) para avatares. */
+export function iniciales(nombre: string | undefined) {
+  return (nombre ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('')
+}

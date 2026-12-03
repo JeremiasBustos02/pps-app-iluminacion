@@ -15,7 +15,7 @@ function Contador({ valor, texto, tenue }: { valor: number; texto: string; tenue
   return (
     <div className="text-center">
       <p className={`text-xl font-semibold ${tenue ? 'text-slate-400' : 'text-marca-700'}`}>{valor}</p>
-      <p className="text-[10px] text-suave">{texto}</p>
+      <p className="text-[11px] text-suave">{texto}</p>
     </div>
   )
 }
@@ -47,7 +47,7 @@ export default function HojaDeRuta() {
       <EncabezadoPagina
         titulo="Hoja de ruta del día"
         subtitulo={
-          <span className="font-mono text-xs">
+          <span className="capitalize">
             {fechaLarga(new Date())}
             {cuadrillas && ` · ${cuadrillas}`}
           </span>
@@ -60,7 +60,7 @@ export default function HojaDeRuta() {
         </div>
       </EncabezadoPagina>
 
-      <div className="flex gap-2 border-b border-borde bg-white px-4 pb-4 md:px-6">
+      <div className="flex gap-2 border-b border-borde bg-superficie px-4 pb-4 md:px-6">
         {FILTROS.map((f) => (
           <button
             key={f}
@@ -100,10 +100,10 @@ export default function HojaDeRuta() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10px] text-suave">{r.numeroSeguimiento}</span>
+                  <span className="font-mono text-[11px] text-suave">{r.numeroSeguimiento}</span>
                   <BadgePrioridad prioridad={r.prioridad} />
                   {hecho && (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[8px] uppercase text-slate-400">
+                    <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700 ring-1 ring-inset ring-green-600/20">
                       Completado
                     </span>
                   )}

@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/sesion'
 import { Icono, type NombreIcono } from '../components/Icono'
+import { BotonTema } from '../components/BotonTema'
+import { Marca } from '../components/Marca'
+import { iniciales } from '../utils/format'
 
 const TABS: { a: string; texto: string; icono: NombreIcono }[] = [
   { a: '/vecino/mapa', texto: 'Mapa', icono: 'pin' },
@@ -19,21 +22,20 @@ export function VecinoLayout() {
   }, [pathname])
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col bg-white md:max-w-none md:bg-fondo">
-      <header className="hidden shrink-0 bg-marca-700 text-white md:block">
+    <div className="mx-auto flex h-full max-w-md flex-col bg-superficie md:max-w-none md:bg-transparent">
+      <header className="barra-marca-horizontal hidden shrink-0 text-white md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/60">Municipio de Lobería</p>
-            <p className="text-lg font-semibold">Alumbrado Público</p>
-          </div>
-          <nav className="flex items-center gap-1">
+          <Marca />
+          <nav className="flex items-center gap-1 rounded-2xl bg-white/10 p-1 ring-1 ring-white/10" aria-label="Secciones">
             {TABS.map((t) => (
               <NavLink
                 key={t.a}
                 to={t.a}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm transition ${
-                    isActive ? 'bg-white/15 font-medium' : 'text-white/75 hover:bg-white/10 hover:text-white'
+                  `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm transition ${
+                    isActive
+                      ? 'bg-white font-semibold text-[#1d44c7] shadow-suave'
+                      : 'font-medium text-white/80 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
@@ -41,8 +43,16 @@ export function VecinoLayout() {
                 {t.texto}
               </NavLink>
             ))}
-            <span className="ml-4 border-l border-white/20 pl-4 text-sm text-white/80">{usuario?.nombre}</span>
           </nav>
+          <div className="flex items-center gap-2">
+            <BotonTema sobreColor />
+            <span className="flex items-center gap-2.5 text-sm font-medium">
+              <span className="flex size-8 items-center justify-center rounded-full bg-white/20 text-xs font-bold" aria-hidden="true">
+                {iniciales(usuario?.nombre)}
+              </span>
+              {usuario?.nombre}
+            </span>
+          </div>
         </div>
       </header>
 
@@ -50,14 +60,17 @@ export function VecinoLayout() {
         <Outlet />
       </div>
 
-      <nav className="grid shrink-0 grid-cols-3 border-t border-borde bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav
+        className="grid shrink-0 grid-cols-3 border-t border-borde bg-superficie/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        aria-label="Secciones"
+      >
         {TABS.map((t) => (
           <NavLink
             key={t.a}
             to={t.a}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 py-2.5 text-[11px] ${
-                isActive ? 'font-medium text-marca-700' : 'text-suave'
+              `flex flex-col items-center gap-1 py-2.5 text-xs ${
+                isActive ? 'font-semibold text-marca-700' : 'font-medium text-suave'
               }`
             }
           >
@@ -83,21 +96,19 @@ export function EncabezadoVecino({
   accion?: React.ReactNode
 }) {
   return (
-    <header className="sticky top-0 z-[1100] flex items-center gap-3 bg-marca-700 px-4 py-3.5 text-white md:static md:bg-transparent md:px-0 md:pb-5 md:pt-0 md:text-tinta">
+    <header className="sticky top-0 z-[1100] flex items-center gap-3 bg-gradient-to-r from-marca-700 to-marca-600 px-4 py-3.5 text-white md:static md:bg-none md:px-0 md:pb-6 md:pt-0 md:text-tinta">
       {onVolver && (
         <button
           onClick={onVolver}
           aria-label="Volver"
-          className="-ml-1 p-1 md:ml-0 md:rounded-lg md:border md:border-borde md:bg-white md:p-2 md:text-tinta"
+          className="-ml-1 rounded-lg p-1 md:ml-0 md:rounded-xl md:border md:border-borde md:bg-superficie md:p-2 md:text-tinta md:shadow-suave md:hover:bg-slate-50"
         >
           <Icono nombre="flechaIzq" />
         </button>
       )}
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-white/70 md:text-[10px] md:text-suave">
-          {rotulo}
-        </p>
-        <p className="truncate text-[15px] font-semibold md:text-xl">{titulo}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75 md:text-suave">{rotulo}</p>
+        <h1 className="truncate text-base font-bold md:text-2xl">{titulo}</h1>
       </div>
       {accion && <div className="md:hidden">{accion}</div>}
     </header>
@@ -110,5 +121,5 @@ export function PaginaVecino({ children, ancho = 'max-w-2xl' }: { children: Reac
 }
 
 export function TarjetaVecino({ children }: { children: React.ReactNode }) {
-  return <div className="md:overflow-hidden md:rounded-xl md:border md:border-borde md:bg-white md:shadow-sm">{children}</div>
+  return <div className="md:overflow-hidden md:rounded-2xl md:border md:border-borde md:bg-superficie md:shadow-suave">{children}</div>
 }

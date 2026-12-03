@@ -155,7 +155,8 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Mapa de gestión con semáforo de estado, detalle e historial por luminaria (RF-05, RF-14)
 * [ ] Alta de puntos de luz desde el mapa (RF-06)
 * [x] Armado de hoja de ruta (RF-19) y gestión de stock: alta, ingreso y egreso (RF-16)
-* [ ] Gestión de usuarios y cuadrillas
+* [x] Gestión de usuarios (RF-04): alta, edición, baja y asignación de técnicos a cuadrilla
+* [ ] Gestión de cuadrillas (alta/edición/baja)
 * [x] Panel de reportes (RF-21)
 
 ---

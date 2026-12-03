@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/client'
 import { componentesApi, hojasRutaApi, luminariasApi, materialesApi, reclamosApi } from '../../api/endpoints'
+import { useAviso } from '../../components/avisoContexto'
 import { BadgeEstado, BadgePrioridad } from '../../components/Badges'
 import { Cargando, MensajeError } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
@@ -14,7 +15,7 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode })
   return (
     <div className="flex items-baseline justify-between gap-4 py-2 text-sm">
       <dt className="text-suave">{etiqueta}</dt>
-      <dd className="text-right font-mono text-xs">{valor || '—'}</dd>
+      <dd className="text-right text-sm font-medium">{valor || '—'}</dd>
     </div>
   )
 }
@@ -26,6 +27,7 @@ const OPCIONES_ESCALAR: { estado: EstadoReclamo; texto: string }[] = [
 
 export default function DetalleReclamo() {
   const id = Number(useParams().id)
+  const avisar = useAviso()
 
   const { datos, error, cargando, recargar } = useCarga(async () => {
     const [paquete, componentes, materiales, hojas] = await Promise.all([
@@ -54,6 +56,7 @@ export default function DetalleReclamo() {
   const [estadoEscalar, setEstadoEscalar] = useState<EstadoReclamo>('ESPERA_EDEA')
   const [motivo, setMotivo] = useState('')
   const [errorEscalar, setErrorEscalar] = useState<string | null>(null)
+  const [escalando, setEscalando] = useState(false)
 
   const ultimoMantenimiento = useMemo(() => {
     const fechas = (datos?.historial?.reclamos ?? [])
@@ -100,19 +103,23 @@ export default function DetalleReclamo() {
   const escalar = async (e: FormEvent) => {
     e.preventDefault()
     setErrorEscalar(null)
+    setEscalando(true)
     try {
       await reclamosApi.cambiarEstado(id, estadoEscalar, motivo.trim())
       setEscalarAbierto(false)
       setMotivo('')
+      avisar(estadoEscalar === 'ESPERA_EDEA' ? 'Reclamo escalado a espera de EDEA.' : 'Reclamo devuelto a pendientes.')
       recargar()
     } catch (err) {
       setErrorEscalar(mensajeDeError(err))
+    } finally {
+      setEscalando(false)
     }
   }
 
   return (
     <>
-      <header className="border-b border-borde bg-white px-4 py-4 md:px-6">
+      <header className="border-b border-borde bg-superficie px-4 py-4 md:px-6">
         <Link to="/tecnico/hoja-de-ruta" className="mb-3 inline-flex items-center gap-1.5 text-xs text-marca-700 hover:underline">
           <Icono nombre="flechaIzq" width={14} height={14} />
           Volver a hoja de ruta
@@ -277,6 +284,7 @@ export default function DetalleReclamo() {
               <label key={o.estado} className="flex items-center gap-3 text-sm">
                 <input
                   type="radio"
+                  name="escalar"
                   className="accent-marca-700"
                   checked={estadoEscalar === o.estado}
                   onChange={() => setEstadoEscalar(o.estado)}
@@ -296,8 +304,8 @@ export default function DetalleReclamo() {
             />
           </div>
           {errorEscalar && <MensajeError mensaje={errorEscalar} />}
-          <button className="btn-primario w-full" disabled={!motivo.trim()}>
-            Confirmar
+          <button className="btn-primario w-full" disabled={escalando || !motivo.trim()}>
+            {escalando ? 'Guardando…' : 'Confirmar'}
           </button>
         </form>
       </Modal>
