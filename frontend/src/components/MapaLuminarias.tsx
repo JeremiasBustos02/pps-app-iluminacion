@@ -96,7 +96,8 @@ export function MapaLuminarias({
       zoom={ZOOM_INICIAL}
       preferCanvas
       className={`h-full w-full ${onElegirPunto ? 'cursor-crosshair' : ''}`}
-      data-testid="mapa"
+      // MapContainer no reenvía atributos data-* al div: se agrega sobre el contenedor de Leaflet
+      ref={(map) => map?.getContainer().setAttribute('data-testid', 'mapa')}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

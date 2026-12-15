@@ -105,6 +105,7 @@ class AutorizacionPorRolTest {
         // Luminarias (el mapa público se prueba aparte)
         l.add(ep(HttpMethod.GET, "/api/luminarias/1/detalle", T, A));
         l.add(ep(HttpMethod.GET, "/api/luminarias/1/historial", T, A));
+        l.add(ep(HttpMethod.GET, "/api/luminarias/1/reclamos-activos", V, T, A));
         l.add(ep(HttpMethod.POST, "/api/luminarias", A));
         l.add(ep(HttpMethod.PUT, "/api/luminarias/1", A));
         l.add(ep(HttpMethod.DELETE, "/api/luminarias/1", A));

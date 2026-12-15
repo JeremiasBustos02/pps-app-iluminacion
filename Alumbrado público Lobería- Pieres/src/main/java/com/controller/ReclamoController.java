@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,7 +43,7 @@ public class ReclamoController {
     @GetMapping("/{id}")
     public ResponseEntity<ReclamoResponseDTO> getById(@PathVariable Long id) {
         return reclamoService.findById(id)
-                .map(r -> ResponseEntity.ok(new ReclamoResponseDTO(r)))
+                .map(r -> ResponseEntity.ok(respuestaSegunRol(r)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -55,7 +56,7 @@ public class ReclamoController {
     @GetMapping("/seguimiento/{numeroSeguimiento}")
     public ResponseEntity<ReclamoResponseDTO> getBySeguimiento(@PathVariable String numeroSeguimiento) {
         return reclamoService.findByNumeroSeguimiento(numeroSeguimiento)
-                .map(r -> ResponseEntity.ok(new ReclamoResponseDTO(r)))
+                .map(r -> ResponseEntity.ok(respuestaSegunRol(r)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -103,5 +104,20 @@ public class ReclamoController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         reclamoService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Un vecino puede consultar reclamos ajenos por número, pero no ver quién los cargó
+    private ReclamoResponseDTO respuestaSegunRol(Reclamo reclamo) {
+        ReclamoResponseDTO dto = new ReclamoResponseDTO(reclamo);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean esVecino = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_VECINO"));
+        boolean esPropio = reclamo.getUsuario() != null
+                && String.valueOf(reclamo.getUsuario().getDni()).equals(auth.getName());
+        if (esVecino && !esPropio) {
+            dto.setUsuarioId(null);
+            dto.setUsuarioNombre(null);
+        }
+        return dto;
     }
 }

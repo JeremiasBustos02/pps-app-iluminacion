@@ -6,6 +6,8 @@ const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8080/api'
 /** Busca la luminaria por número en el mapa público y abre su tarjeta. */
 async function seleccionarLuminaria(page: Page, id: number) {
   await page.goto('/')
+  // Buscar antes de que lleguen las luminarias no encuentra nada; mientras cargan el contador dice 0
+  await expect(page.getByText(/^[1-9][\d.]* luminarias en el sistema$/)).toBeVisible()
   const buscador = page.getByPlaceholder('Buscar luminaria por número…')
   await buscador.fill(String(id))
   await buscador.press('Enter')
