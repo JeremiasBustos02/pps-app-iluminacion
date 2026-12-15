@@ -196,8 +196,9 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 ### Fase 9 — Testing y calidad
 
 * [x] Tests unitarios de Services (`UsuarioServiceTest`, `JwtServiceTest`, `CustomUserDetailsServiceTest`, `AuthControllerTest`)
-* [ ] Tests de Controllers (incluyendo autorización por rol)
-* [ ] Tests de integración (Reclamo → Reparación → Stock end-to-end)
+* [x] Tests de Controllers con autorización por rol (`AutorizacionPorRolTest`): matriz completa de la API (401 sin token, 403 con rol no permitido, pasa con rol permitido), mapa público y endpoints de auth públicos
+* [x] Tests de integración Reclamo → Reparación → Stock (`FlujoReclamoReparacionStockIntegrationTest`, 7 casos con app, JWT, JPA y Flyway reales): flujo con stock, falta de material → `ESPERA_MATERIAL` y reposición, permisos del técnico, validaciones y stock no negativo. Usan la base propia `alumbrado_it` del Postgres del `docker-compose` (no tocan `alumbrado_db`) y se omiten si no hay Postgres
+* [x] Cerrada la brecha de endpoints sin `@PreAuthorize` (un VECINO podía, p. ej., registrar movimientos de stock): `/api/movimientos-stock/**`, `/api/hojas-de-ruta` (salvo `mi-hoja-del-dia`, que sigue siendo TECNICO), `/api/hoja-ruta-reclamos/**`, `POST/PUT/DELETE /api/zonas` y `POST/DELETE /api/tc` quedan solo para ADMINISTRADOR; `/api/reparacion-materiales` y `/api/reparacion-tecnicos` para TECNICO y ADMINISTRADOR; los `GET` de zonas y tipos de reclamo siguen abiertos a cualquier sesión
 * [ ] Documentación con Swagger/OpenAPI
 * [ ] Validación de endpoints con Postman
 

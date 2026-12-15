@@ -18,6 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/hojas-de-ruta")
+@PreAuthorize("hasRole('ADMINISTRADOR')") // armar hojas de ruta es del Administrador; mi-hoja-del-dia y atender tienen su propio rol (TECNICO)
 public class HojaDeRutaController {
 
     @Autowired

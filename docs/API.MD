@@ -20,6 +20,21 @@ de requisitos.
 
 ---
 
+## Permisos por rol (resumen)
+
+Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `GET /api/luminarias/mapa`) exige `Authorization: Bearer <token>`: sin token responde `401`, con un rol no permitido `403`. La matriz está verificada por `AutorizacionPorRolTest`.
+
+| Recurso | VECINO | TECNICO | ADMINISTRADOR |
+|---------|:------:|:-------:|:-------------:|
+| `GET /api/zonas`, `GET /api/tc` (lectura) | ✅ | ✅ | ✅ |
+| `POST/PUT/DELETE /api/zonas`, `POST/DELETE /api/tc` | ❌ | ❌ | ✅ |
+| `/api/movimientos-stock/**` (también los `GET`) | ❌ | ❌ | ✅ |
+| `/api/hojas-de-ruta` (listar, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
+| `GET /api/hojas-de-ruta/mi-hoja-del-dia` y `POST …/mi-hoja-del-dia/reclamos/{id}/atender` | ❌ | ✅ | ❌ |
+| `/api/reparacion-materiales/**`, `/api/reparacion-tecnicos/**` | ❌ | ✅ | ✅ |
+
+---
+
 ## Usuarios
 
 Base: `/api/usuarios`
