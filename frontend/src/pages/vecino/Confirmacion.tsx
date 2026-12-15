@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { fotosApi } from '../../api/endpoints'
 import { Icono } from '../../components/Icono'
 import { EncabezadoVecino, PaginaVecino, TarjetaVecino } from '../../layouts/VecinoLayout'
 import type { Reclamo } from '../../types/api'
@@ -6,9 +8,19 @@ import { horasATexto } from '../../utils/format'
 
 export default function Confirmacion() {
   const navigate = useNavigate()
-  const estado = useLocation().state as { reclamo: Reclamo; zona: string | null } | null
+  const estado = useLocation().state as { reclamo: Reclamo; zona: string | null; fotosPendientes?: Blob[] } | null
+  const [reintentando, setReintentando] = useState(false)
   if (!estado?.reclamo) return <Navigate to="/vecino/mapa" replace />
   const { reclamo, zona } = estado
+  const pendientes = estado.fotosPendientes ?? []
+
+  const reintentar = async () => {
+    setReintentando(true)
+    const fotosPendientes = await fotosApi.subirVarias(reclamo.id, pendientes)
+    // Se guarda en el historial para que recargar la pantalla no vuelva a subir las que ya llegaron
+    navigate('.', { replace: true, state: { ...estado, fotosPendientes } })
+    setReintentando(false)
+  }
 
   return (
     <PaginaVecino ancho="max-w-lg">
@@ -47,6 +59,18 @@ export default function Confirmacion() {
             </div>
           </dl>
         </div>
+
+        {pendientes.length > 0 && (
+          <div role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-left text-sm text-amber-800">
+            <p>
+              El reclamo quedó registrado, pero{' '}
+              {pendientes.length === 1 ? 'no se pudo subir 1 foto.' : `no se pudieron subir ${pendientes.length} fotos.`}
+            </p>
+            <button className="btn-chico mt-2" onClick={reintentar} disabled={reintentando}>
+              {reintentando ? 'Subiendo…' : 'Reintentar'}
+            </button>
+          </div>
+        )}
 
         <button
           className="btn-primario mt-6 w-full py-3"

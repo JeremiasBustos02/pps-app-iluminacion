@@ -2,9 +2,11 @@ package com.repository;
 
 import com.entity.Reclamo;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 
 import com.enums.EstadoReclamo;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -18,6 +20,11 @@ public interface ReclamoRepository extends JpaRepository<Reclamo, Long> {
     List<Reclamo> findByUsuarioId(Long usuarioId);
     List<Reclamo> findByLuminariaIdOrderByFechaDesc(Long luminariaId);
     List<Reclamo> findByEstado(String estado);
+
+    // Bloquea la fila hasta el fin de la transacción
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Reclamo r WHERE r.id = :id")
+    Optional<Reclamo> bloquearPorId(@Param("id") Long id);
 
     @Query("SELECT r FROM Reclamo r LEFT JOIN r.luminaria l LEFT JOIN l.zona z WHERE "
             + "(:estado IS NULL OR r.estado = :estado) AND "

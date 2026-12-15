@@ -10,6 +10,7 @@ import { Modal } from '../../components/Modal'
 import type { EstadoReclamo, ReparacionResponse } from '../../types/api'
 import { fecha, fechaHora } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
+import { FotosReclamo } from './FotosReclamo'
 
 function Fila({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
   return (
@@ -155,6 +156,7 @@ export default function DetalleReclamo() {
               {enHoja.observacionVecino}
             </div>
           )}
+          <FotosReclamo reclamoId={id} />
           {paquete.historial.length > 0 && (
             <div className="mt-5">
               <p className="rotulo mb-2">Historial de estados</p>

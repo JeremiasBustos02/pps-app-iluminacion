@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/client'
-import { luminariasApi, reclamosApi, tiposReclamoApi, zonasApi } from '../../api/endpoints'
+import { fotosApi, luminariasApi, reclamosApi, tiposReclamoApi, zonasApi } from '../../api/endpoints'
 import { BadgeEstado } from '../../components/Badges'
 import { Cargando, MensajeError } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
@@ -9,17 +9,19 @@ import { EncabezadoVecino } from '../../layouts/VecinoLayout'
 import type { Reclamo, ReclamoActivo, TipoReclamo } from '../../types/api'
 import { TELEFONOS_EMERGENCIA } from '../../utils/emergencias'
 import { fecha, horasATexto } from '../../utils/format'
+import { comprimirFoto } from '../../utils/imagen'
 import { useCarga } from '../../utils/useCarga'
 import { useMediaQuery } from '../../utils/useEsDesktop'
+import { FotosNuevoReclamo, MAX_FOTOS, type FotoElegida } from './FotosNuevoReclamo'
 import { avisoDe, horasMinimas, presentacionDe } from './tiposProblema'
 
 /** Tamaño a partir del cual los dos pasos entran juntos sin scroll. */
-const PANTALLA_AMPLIA = '(min-width: 1024px) and (min-height: 880px)'
+const PANTALLA_AMPLIA = '(min-width: 1024px) and (min-height: 900px)'
 
 /**
  * Alta de un reclamo en dos pasos: elegir el problema y completar los datos. El paso vive en la URL
  * (?tipo=N) para que "Atrás" vuelva al primero sin salir de la pantalla. El componente no se desmonta
- * al cambiar de paso, así que la observación se conserva.
+ * al cambiar de paso, así que la observación y las fotos se conservan.
  */
 export default function NuevoReclamo() {
   const { luminariaId } = useParams()
@@ -41,6 +43,11 @@ export default function NuevoReclamo() {
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState<Reclamo | null>(null)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
+  const [fotos, setFotos] = useState<FotoElegida[]>([])
+  const [preparando, setPreparando] = useState(false)
+  const [errorFotos, setErrorFotos] = useState<string | null>(null)
+  // Fotos que no se pudieron subir con el reclamo ya creado: se reintentan en la confirmación
+  const [fotosPendientes, setFotosPendientes] = useState<Blob[]>([])
 
   const [luminaria, tipos] = datos ?? [null, []]
   const tipoId = enviado?.tipoReclamoId ?? Number(params.get('tipo'))
@@ -64,8 +71,12 @@ export default function NuevoReclamo() {
   useEffect(() => {
     if (!enviado) return
     if (apilado) navigate(-1)
-    else navigate('/vecino/reclamo/confirmacion', { replace: true, state: { reclamo: enviado, zona: zonaNombre } })
-  }, [enviado, apilado, zonaNombre, navigate])
+    else
+      navigate('/vecino/reclamo/confirmacion', {
+        replace: true,
+        state: { reclamo: enviado, zona: zonaNombre, fotosPendientes },
+      })
+  }, [enviado, apilado, zonaNombre, fotosPendientes, navigate])
 
   const elegir = (tipo: TipoReclamo) => {
     if (enviando) return
@@ -81,22 +92,42 @@ export default function NuevoReclamo() {
     else setParams({}, { replace: true })
   }
 
+  const agregarFotos = async (archivos: File[]) => {
+    const libres = MAX_FOTOS - fotos.length
+    let problema = archivos.length > libres ? `Podés adjuntar hasta ${MAX_FOTOS} fotos.` : null
+    setErrorFotos(null)
+    setPreparando(true)
+    for (const archivo of archivos.slice(0, libres)) {
+      try {
+        const blob = await comprimirFoto(archivo)
+        setFotos((previas) => [...previas, { clave: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, blob }])
+      } catch {
+        problema = 'No se pudo leer una de las fotos. Probá con otra en JPG o PNG.'
+      }
+    }
+    setErrorFotos(problema)
+    setPreparando(false)
+  }
+
   const enviar = async () => {
     if (!elegido) return
     setEnviando(true)
     setErrorEnvio(null)
+    let reclamo: Reclamo
     try {
-      setEnviado(
-        await reclamosApi.crear({
-          luminariaId: id,
-          tipoReclamoId: elegido.id,
-          observacion: observacion.trim() || undefined,
-        }),
-      )
+      reclamo = await reclamosApi.crear({
+        luminariaId: id,
+        tipoReclamoId: elegido.id,
+        observacion: observacion.trim() || undefined,
+      })
     } catch (e) {
       setErrorEnvio(mensajeDeError(e))
       setEnviando(false)
+      return
     }
+    // El reclamo ya existe: si una foto falla no se vuelve a ofrecer el envío
+    setFotosPendientes(await fotosApi.subirVarias(reclamo.id, fotos.map((f) => f.blob)))
+    setEnviado(reclamo)
   }
 
   const aviso = elegido ? avisoDe(elegido) : null
@@ -106,7 +137,7 @@ export default function NuevoReclamo() {
       <p className="text-sm font-semibold" id="titulo-problema">¿Cuál es el problema?</p>
       <p className="mt-0.5 text-xs text-suave">Elegí el tipo de inconveniente que observaste</p>
       <div
-        className={`mt-3 grid gap-2 ${todoJunto ? '' : 'md:grid-cols-2'}`}
+        className={`mt-3 grid ${todoJunto ? 'gap-1.5' : 'gap-2 md:grid-cols-2'}`}
         role="group"
         aria-labelledby="titulo-problema"
       >
@@ -122,6 +153,22 @@ export default function NuevoReclamo() {
         ))}
       </div>
     </>
+  )
+
+  // En el paso 2 van después de la observación; con todo junto, debajo de los problemas, donde sobra alto
+  const fotosDelReclamo = (
+    <FotosNuevoReclamo
+      fotos={fotos}
+      preparando={preparando}
+      error={errorFotos}
+      deshabilitado={enviando}
+      peligro={aviso === 'peligro'}
+      onAgregar={agregarFotos}
+      onQuitar={(clave) => {
+        setFotos((previas) => previas.filter((f) => f.clave !== clave))
+        setErrorFotos(null)
+      }}
+    />
   )
 
   const detalle = (
@@ -147,7 +194,7 @@ export default function NuevoReclamo() {
         />
       </div>
 
-      {/* Reservado para las fotos del reclamo (se agregan en otra rama) */}
+      {!todoJunto && fotosDelReclamo}
 
       {elegido && (
         <p className="flex items-start gap-2 text-sm">
@@ -170,7 +217,7 @@ export default function NuevoReclamo() {
       )}
       <button
         className="btn-primario w-full py-3 md:ml-auto md:flex md:w-auto md:px-8"
-        disabled={!elegido || enviando}
+        disabled={!elegido || enviando || preparando}
         onClick={enviar}
       >
         {enviando ? 'Enviando…' : 'Enviar reclamo'}
@@ -217,7 +264,10 @@ export default function NuevoReclamo() {
 
             {todoJunto ? (
               <div className="grid grid-cols-2 items-start gap-6 p-4">
-                <div>{tarjetas}</div>
+                <div className="space-y-3">
+                  {tarjetas}
+                  {fotosDelReclamo}
+                </div>
                 <div>
                   {detalle}
                   <div className="mt-3">{envio}</div>
@@ -277,7 +327,7 @@ function OpcionProblema({
       aria-pressed={seleccionable ? marcada : undefined}
       aria-current={!seleccionable && marcada ? 'true' : undefined}
       className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl border-2 text-left transition ${
-        compacta ? 'p-2' : 'p-3.5'
+        compacta ? 'p-1.5' : 'p-3.5'
       } ${marcada ? 'border-marca-600 bg-marca-50' : 'border-borde hover:bg-fondo'}`}
     >
       <span

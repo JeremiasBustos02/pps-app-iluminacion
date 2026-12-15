@@ -164,6 +164,13 @@ export interface ReclamoRequest {
   observacion?: string
 }
 
+export interface FotoReclamo {
+  id: number
+  tipoMime: string
+  tamanioBytes: number
+  fechaCarga: string
+}
+
 export interface Reclamo {
   id: number
   numeroSeguimiento: string

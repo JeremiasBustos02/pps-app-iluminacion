@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { archivoJpg, fotoDePrueba } from './fotos'
 import { Api, entrarCon, luminariaAlAzar, PASSWORD_PRUEBA } from './utils'
 
 /**
@@ -31,6 +32,8 @@ test.describe.serial('Flujo completo de un reclamo', () => {
 
     await page.getByRole('button', { name: 'Luminaria apagada', exact: true }).click()
     await page.getByLabel(/Observación/).fill('Frente a la plaza, prueba E2E')
+    await page.getByLabel('Elegir de la galería').setInputFiles(archivoJpg(await fotoDePrueba(page)))
+    await expect(page.getByRole('img', { name: 'Foto 1 a enviar' })).toBeVisible()
     await page.getByRole('button', { name: 'Enviar reclamo' }).click()
 
     await expect(page).toHaveURL(/\/vecino\/reclamo\/confirmacion$/)
@@ -75,6 +78,13 @@ test.describe.serial('Flujo completo de un reclamo', () => {
 
     await tarjeta.getByRole('link', { name: 'Ver detalle' }).click()
     await expect(page.getByRole('heading', { name: 'Luminaria apagada' })).toBeVisible()
+
+    // La foto se pide con la sesión y llega a dibujarse
+    const miniatura = page.getByRole('img', { name: 'Foto 1 del reclamo' })
+    await expect(miniatura).toHaveJSProperty('naturalWidth', 320)
+    await page.getByRole('button', { name: 'Ampliar foto 1' }).click()
+    await expect(page.getByRole('img', { name: 'Foto 1 ampliada' })).toBeVisible()
+    await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
 
     const cerrar = page.getByRole('button', { name: 'Cerrar reparación' })
     await expect(cerrar).toBeDisabled()
