@@ -76,6 +76,12 @@ export class Api {
     return res.json()
   }
 
+  async archivo(ruta: string): Promise<Buffer> {
+    const res = await this.ctx.get(ruta)
+    expect(res.ok(), `GET ${ruta}: ${res.status()}`).toBeTruthy()
+    return res.body()
+  }
+
   async post<T>(ruta: string, data: unknown): Promise<T> {
     const res = await this.ctx.post(ruta, { data })
     expect(res.ok(), `POST ${ruta}: ${await res.text()}`).toBeTruthy()

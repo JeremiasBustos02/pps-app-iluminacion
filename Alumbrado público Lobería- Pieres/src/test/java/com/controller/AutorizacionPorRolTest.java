@@ -13,6 +13,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -58,6 +59,7 @@ class AutorizacionPorRolTest {
     @MockBean private MapaLuminariaService mapaLuminariaService;
     @MockBean private MaterialService materialService;
     @MockBean private MovimientoStockService movimientoStockService;
+    @MockBean private ReclamoFotoService reclamoFotoService;
     @MockBean private ReclamoService reclamoService;
     @MockBean private ReparacionMaterialService reparacionMaterialService;
     @MockBean private ReparacionService reparacionService;
@@ -126,6 +128,11 @@ class AutorizacionPorRolTest {
         l.add(ep(HttpMethod.PATCH, "/api/reclamos/1/estado?estado=ASIGNADO&observacion=x", T, A));
         l.add(ep(HttpMethod.DELETE, "/api/reclamos/1", A));
 
+        // Fotos de reclamos (que un vecino solo acceda a las suyas lo verifica FotosReclamoIntegrationTest)
+        l.add(ep(HttpMethod.POST, "/api/reclamos/1/fotos", V, A));
+        l.add(ep(HttpMethod.GET, "/api/reclamos/1/fotos", V, T, A));
+        l.add(ep(HttpMethod.GET, "/api/reclamos/1/fotos/1", V, T, A));
+
         // Reparaciones
         l.add(ep(HttpMethod.GET, "/api/reparaciones", T, A));
         l.add(ep(HttpMethod.GET, "/api/reparaciones/1", T, A));
@@ -183,9 +190,13 @@ class AutorizacionPorRolTest {
 
     /** Status de la respuesta; 0 si el controller falló después de autorizar (la autorización ya pasó). */
     private int llamar(Endpoint e, String rol) {
-        MockHttpServletRequestBuilder req = MockMvcRequestBuilders.request(e.metodo(), e.ruta())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{}");
+        // La carga de archivos necesita un multipart: con JSON fallaría antes de llegar a la autorización
+        MockHttpServletRequestBuilder req =
+                e.metodo().equals(HttpMethod.POST) && e.ruta().endsWith("/fotos")
+                        ? MockMvcRequestBuilders.multipart(e.ruta()).file(new MockMultipartFile("foto", new byte[]{1}))
+                        : MockMvcRequestBuilders.request(e.metodo(), e.ruta())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}");
         if (rol != null) {
             sesionDe(rol);
             req.header("Authorization", "Bearer token-" + rol);

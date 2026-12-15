@@ -33,6 +33,8 @@ Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `GET
 | `/api/hojas-de-ruta` (listar, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
 | `GET /api/hojas-de-ruta/mi-hoja-del-dia` y `POST …/mi-hoja-del-dia/reclamos/{id}/atender` | ❌ | ✅ | ❌ |
 | `/api/reparacion-materiales/**`, `/api/reparacion-tecnicos/**` | ❌ | ✅ | ✅ |
+| `POST /api/reclamos/{id}/fotos` (solo sobre un reclamo propio) | ✅ | ❌ | ✅ |
+| `GET /api/reclamos/{id}/fotos` y `…/fotos/{fotoId}` | Solo las propias | ✅ | ✅ |
 
 ---
 
@@ -112,6 +114,32 @@ Base: `/api/reclamos`
 
 **Pendiente:** `GET /api/reclamos/propios` (RF: consulta de reclamos propios), filtros por estado/zona/
 prioridad, endpoint "Paquete de Reclamo" (RF-11).
+
+---
+
+## Fotos de reclamos
+
+Base: `/api/reclamos/{reclamoId}/fotos`. Todos exigen sesión.
+
+| Método | Path | Body | Respuesta | Notas |
+|--------|------|------|-----------|-------|
+| POST | `…/fotos` | `multipart/form-data`, campo `foto` | `201` `{id, tipoMime, tamanioBytes, fechaCarga}` | Una foto por request. Solo quien cargó el reclamo |
+| GET | `…/fotos` | — | `200` lista con el mismo formato | Autor, TECNICO o ADMINISTRADOR |
+| GET | `…/fotos/{fotoId}` | — | `200` `image/jpeg` o `image/png`, con `Cache-Control: no-store` | Mismos permisos. Como `<img>` no envía el token, el frontend la pide con `fetch` y la muestra desde memoria |
+
+Errores: `400` (no es JPG ni PNG, archivo dañado, más de 30 megapíxeles o el reclamo ya tiene 3 fotos),
+`403` (reclamo de otro vecino), `404` (reclamo o foto inexistente), `413` (más de 5 MB).
+
+- **Validación:** el formato se decide por el contenido, no por el nombre ni el `Content-Type`.
+- **Metadatos:** la imagen se vuelve a generar a partir de los píxeles, así que se descartan EXIF y GPS.
+  El servidor **no** aplica la orientación EXIF: el frontend endereza, achica a 1600 px y pasa a JPEG
+  antes de subir. Otro cliente que suba fotos tiene que hacer lo mismo.
+- **Almacenamiento:** los archivos van a la carpeta de la variable de entorno `FOTOS_DIR` (por defecto
+  `./data/fotos`, relativa a donde se ejecuta el backend), con nombre aleatorio; los datos, a la tabla
+  `reclamo_foto` (migración V16). En producción conviene una ruta absoluta e **incluirla en el backup**
+  junto con la base.
+- **Retención: por definir.** No hay borrado automático de fotos. Mientras no haya una política, un
+  reclamo con fotos tampoco se puede borrar con `DELETE /api/reclamos/{id}` (lo impide la clave foránea).
 
 ---
 
