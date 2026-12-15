@@ -43,7 +43,7 @@ export const NOMBRE_COMPLETO = 'Sistema Integral de Gestión de Alumbrado Públi
 
 /**
  * Marca del sistema para las barras de color: isotipo municipal + sigla y nombre del sistema.
- * Es un enlace al inicio: el de cada rol si hay sesión, o el ingreso si no la hay.
+ * Es un enlace al inicio: el de cada rol si hay sesión, o el mapa público si no la hay.
  * `oscura` usa texto oscuro (para fondos claros). `subtitulo` reemplaza al nombre completo.
  */
 export function Marca({ subtitulo, oscura, tamano = 40 }: { subtitulo?: string; oscura?: boolean; tamano?: number }) {
@@ -51,7 +51,7 @@ export function Marca({ subtitulo, oscura, tamano = 40 }: { subtitulo?: string; 
   const bajada = subtitulo ?? NOMBRE_COMPLETO
   return (
     <Link
-      to={usuario ? INICIO_POR_ROL[usuario.rol] : '/login'}
+      to={usuario ? INICIO_POR_ROL[usuario.rol] : '/'}
       className="group flex items-center gap-3 rounded-xl"
       aria-label={`${NOMBRE_SISTEMA}, ir al inicio`}
       title="Ir al inicio"

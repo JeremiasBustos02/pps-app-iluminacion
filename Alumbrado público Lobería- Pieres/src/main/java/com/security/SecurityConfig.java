@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 
 @Configuration
@@ -35,6 +36,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Endpoints publicos: registro de vecino (RF-01) e inicio de sesion (RF-03)
                         .requestMatchers("/api/auth/**").permitAll()
+                        // Mapa publico: solo los puntos minimos de las luminarias (RF-05), unicamente por GET
+                        .requestMatchers(HttpMethod.GET, "/api/luminarias/mapa").permitAll()
                         // Deja que la pagina de error renderice el status real en vez de forzar 401
                         .requestMatchers("/error").permitAll()
                         // El resto exige un token valido; el rol se controla con @PreAuthorize

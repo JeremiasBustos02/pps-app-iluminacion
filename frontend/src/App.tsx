@@ -10,6 +10,7 @@ import { Cargando } from './components/Estados'
 import Login from './pages/Login'
 import Registro from './pages/Registro'
 const Cuadrillas = lazy(() => import('./pages/admin/Cuadrillas'))
+const MapaPublico = lazy(() => import('./pages/MapaPublico'))
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const MapaGestion = lazy(() => import('./pages/admin/MapaGestion'))
 const NuevaHojaRuta = lazy(() => import('./pages/admin/NuevaHojaRuta'))
@@ -34,9 +35,10 @@ const MENU_ADMIN: ItemMenu[] = [
   { a: '/admin/cuadrillas', texto: 'Cuadrillas', icono: 'usuario' },
 ]
 
+// "/": sin sesión es el mapa público; con sesión, el inicio de cada rol
 function Inicio() {
   const { usuario } = useAuth()
-  return <Navigate to={usuario ? INICIO_POR_ROL[usuario.rol] : '/login'} replace />
+  return usuario ? <Navigate to={INICIO_POR_ROL[usuario.rol]} replace /> : <MapaPublico />
 }
 
 export default function App() {
@@ -46,6 +48,7 @@ export default function App() {
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Suspense fallback={<Cargando />}>
         <Routes>
+          <Route path="/" element={<Inicio />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Registro />} />
 
@@ -100,7 +103,7 @@ export default function App() {
             </Route>
           </Route>
 
-          <Route path="*" element={<Inicio />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
       </BrowserRouter>

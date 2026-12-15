@@ -11,8 +11,15 @@ import { COLOR_TEXTO, colorVisible } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 import { useEsDesktop } from '../../utils/useEsDesktop'
 
-export default function MapaVecino() {
+interface Props {
+  /** Mapa sin sesión (inicio público): sin encabezado propio y con otra acción al reportar. */
+  publico?: boolean
+  onReportar?: (luminariaId: number) => void
+}
+
+export default function MapaVecino({ publico, onReportar }: Props = {}) {
   const navigate = useNavigate()
+  const reportar = (id: number) => (onReportar ? onReportar(id) : navigate(`/vecino/reclamo/nuevo/${id}`))
   const esDesktop = useEsDesktop()
   const { datos, error, cargando, recargar } = useCarga(() => luminariasApi.mapa())
   const [seleccionada, setSeleccionada] = useState<LuminariaMapa | null>(null)
@@ -64,7 +71,7 @@ export default function MapaVecino() {
           <Icono nombre="cerrar" width={16} height={16} />
         </button>
       </div>
-      <button className="btn-primario mt-3 w-full" onClick={() => navigate(`/vecino/reclamo/nuevo/${seleccionada.id}`)}>
+      <button className="btn-primario mt-3 w-full" onClick={() => reportar(seleccionada.id)}>
         Reportar un problema
       </button>
     </div>
@@ -135,11 +142,13 @@ export default function MapaVecino() {
 
   return (
     <div className="flex h-full flex-col">
-      <EncabezadoVecino
-        rotulo="Municipio de Lobería"
-        titulo="SIGAPM"
-        accion={<Icono nombre="campana" className="text-white/80" />}
-      />
+      {!publico && (
+        <EncabezadoVecino
+          rotulo="Municipio de Lobería"
+          titulo="SIGAPM"
+          accion={<Icono nombre="campana" className="text-white/80" />}
+        />
+      )}
       <div className="border-b border-borde px-4 py-3">{buscador}</div>
       {mapa}
       <div className="border-t border-borde px-4 py-3">

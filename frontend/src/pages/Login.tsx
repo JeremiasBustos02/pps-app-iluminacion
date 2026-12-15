@@ -17,7 +17,15 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  if (usuario) return <Navigate to={INICIO_POR_ROL[usuario.rol]} replace />
+  // Con sesión iniciada se vuelve a la pantalla que se quería abrir (si corresponde a su rol).
+  // Este redirect también se dispara al ingresar, así que tiene que respetar "desde".
+  const destino = (rol: keyof typeof INICIO_POR_ROL) => {
+    const inicio = INICIO_POR_ROL[rol]
+    const desde = estado?.desde
+    return desde && desde.startsWith(inicio.split('/').slice(0, 2).join('/')) ? desde : inicio
+  }
+
+  if (usuario) return <Navigate to={destino(usuario.rol)} replace />
 
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -34,11 +42,7 @@ export default function Login() {
     setEnviando(true)
     try {
       const u = await ingresar(Number(dniForm), passwordForm)
-      const inicio = INICIO_POR_ROL[u.rol]
-      const desde = estado?.desde
-      navigate(desde && desde.startsWith(inicio.split('/').slice(0, 2).join('/')) ? desde : inicio, {
-        replace: true,
-      })
+      navigate(destino(u.rol), { replace: true })
     } catch (err) {
       setError(mensajeDeError(err))
     } finally {
@@ -92,7 +96,7 @@ export default function Login() {
       </form>
       <p className="mt-5 text-center text-sm text-suave">
         ¿Sos vecino y no tenés cuenta?{' '}
-        <Link to="/registro" className="font-semibold text-marca-700 hover:underline">
+        <Link to="/registro" state={estado?.desde ? { desde: estado.desde } : undefined} className="font-semibold text-marca-700 hover:underline">
           Registrate
         </Link>
       </p>
