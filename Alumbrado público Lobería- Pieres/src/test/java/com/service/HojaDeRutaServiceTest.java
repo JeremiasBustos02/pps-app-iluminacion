@@ -63,7 +63,7 @@ class HojaDeRutaServiceTest {
         cuadrilla.setNombre("Cuadrilla Norte");
         CuadrillaTecnico ct = new CuadrillaTecnico();
         ct.setCuadrilla(cuadrilla);
-        when(cuadrillaTecnicoRepository.findByUsuarioId(TECNICO_ID)).thenReturn(List.of(ct));
+        when(cuadrillaTecnicoRepository.findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(TECNICO_ID)).thenReturn(List.of(ct));
 
         hoja = new HojaDeRuta();
         hoja.setId(HOJA_ID);

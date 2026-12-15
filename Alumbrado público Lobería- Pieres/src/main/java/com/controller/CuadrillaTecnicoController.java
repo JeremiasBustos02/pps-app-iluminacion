@@ -6,12 +6,14 @@ import com.service.CuadrillaTecnicoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/cuadrilla-tecnicos")
+@PreAuthorize("hasRole('ADMINISTRADOR')")
 public class CuadrillaTecnicoController {
 
     @Autowired
@@ -30,6 +32,13 @@ public class CuadrillaTecnicoController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> remove(@PathVariable Long id) {
         cuadrillaTecnicoService.removeTecnico(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Desasigna al técnico de la cuadrilla sin dar de baja al usuario
+    @DeleteMapping("/cuadrilla/{cuadrillaId}/tecnico/{tecnicoId}")
+    public ResponseEntity<Void> removeFromCuadrilla(@PathVariable Long cuadrillaId, @PathVariable Long tecnicoId) {
+        cuadrillaTecnicoService.quitarTecnico(cuadrillaId, tecnicoId);
         return ResponseEntity.noContent().build();
     }
 

@@ -342,12 +342,25 @@ class UsuarioServiceTest {
             CuadrillaTecnico ct = new CuadrillaTecnico();
             ct.setCuadrilla(cuadrilla(2L, "Cuadrilla A"));
             ct.setUsuario(tecnico);
-            when(cuadrillaTecnicoRepository.findByUsuarioId(4L)).thenReturn(List.of(ct));
+            when(cuadrillaTecnicoRepository.findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(4L)).thenReturn(List.of(ct));
 
             UsuarioResponseDTO dto = usuarioService.toResponseDTO(tecnico);
 
             assertThat(dto.getCuadrillaId()).isEqualTo(2L);
             assertThat(dto.getCuadrillaNombre()).isEqualTo("Cuadrilla A");
+        }
+
+        @Test
+        @DisplayName("sin asignaciones vigentes (p. ej. solo una cuadrilla dada de baja) no informa cuadrilla")
+        void sinAsignacionVigente() {
+            Usuario tecnico = usuarioExistente(4L, Rol.TECNICO, 30111222L);
+            when(cuadrillaTecnicoRepository.findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(4L))
+                    .thenReturn(List.of());
+
+            UsuarioResponseDTO dto = usuarioService.toResponseDTO(tecnico);
+
+            assertThat(dto.getCuadrillaId()).isNull();
+            assertThat(dto.getCuadrillaNombre()).isNull();
         }
 
         @Test
@@ -359,7 +372,7 @@ class UsuarioServiceTest {
 
             assertThat(dto.getCuadrillaId()).isNull();
             assertThat(dto.getCuadrillaNombre()).isNull();
-            verify(cuadrillaTecnicoRepository, never()).findByUsuarioId(anyLong());
+            verify(cuadrillaTecnicoRepository, never()).findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(anyLong());
         }
     }
 

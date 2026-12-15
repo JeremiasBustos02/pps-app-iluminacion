@@ -142,7 +142,7 @@ public class UsuarioService {
     public UsuarioResponseDTO toResponseDTO(Usuario usuario) {
         Cuadrilla cuadrilla = null;
         if (usuario.getRol() == Rol.TECNICO) {
-            cuadrilla = cuadrillaTecnicoRepository.findByUsuarioId(usuario.getId()).stream()
+            cuadrilla = cuadrillaTecnicoRepository.findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(usuario.getId()).stream()
                     .findFirst()
                     .map(CuadrillaTecnico::getCuadrilla)
                     .orElse(null);

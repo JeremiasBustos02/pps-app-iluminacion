@@ -82,6 +82,15 @@ export const usuariosApi = {
 
 export const cuadrillasApi = {
   listar: () => api.get<Cuadrilla[]>('/cuadrillas'),
+  crear: (nombre: string) => api.post<Cuadrilla>('/cuadrillas', { nombre }),
+  actualizar: (id: number, nombre: string) => api.put<Cuadrilla>(`/cuadrillas/${id}`, { nombre }),
+  eliminar: (id: number) => api.delete<void>(`/cuadrillas/${id}`),
+  /** Asigna al técnico; si estaba en otra cuadrilla, lo mueve. */
+  asignarTecnico: (cuadrillaId: number, tecnicoId: number) =>
+    api.post<unknown>('/cuadrilla-tecnicos', { cuadrillaId, tecnicoId }, { ignorarCuerpo: true }),
+  /** Solo quita la asignación: el usuario no se da de baja. */
+  quitarTecnico: (cuadrillaId: number, tecnicoId: number) =>
+    api.delete<void>(`/cuadrilla-tecnicos/cuadrilla/${cuadrillaId}/tecnico/${tecnicoId}`),
 }
 
 export const materialesApi = {
