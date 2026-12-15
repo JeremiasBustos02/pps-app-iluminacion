@@ -87,6 +87,15 @@ export interface Luminaria {
   longitud: number
 }
 
+export interface LuminariaAlta {
+  latitud: number
+  longitud: number
+  tipo: 'LED' | 'Halógeno'
+  zonaId: number
+  potencia?: string
+  columna?: string
+}
+
 export interface ObservacionVecino {
   reclamoId: number
   numeroSeguimiento: string

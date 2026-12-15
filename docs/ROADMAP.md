@@ -17,7 +17,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 1. ~~**Seguridad real**~~ ✅ Implementado: JWT + `@PreAuthorize` + `GlobalExceptionHandler`. Login con DNI/contraseña, BCrypt, filtro de autenticación.
 2. **Reglas de negocio pendientes**: validación de transiciones y pausa de SLA en ESPERA_EDEA (RF-17) completadas; el tiempo estimado considera prioridad, zona y carga de cuadrillas (RF-10).
 3. **Notificaciones** (RF-12): no hay dependencia de mail ni templates todavía.
-4. **Frontend**: base implementada en `frontend/` (React + Vite, versión desktop y mobile para los tres roles). Falta gestión de usuarios/cuadrillas y alta de luminarias por clic en el mapa.
+4. **Frontend**: base implementada en `frontend/` (React + Vite, versión desktop y mobile para los tres roles). Gestión de usuarios/cuadrillas y alta de luminarias por clic en el mapa implementadas.
 5. ~~**Reportes** (RF-21)~~ ✅ Endpoints de agregación listos; falta el dashboard en el frontend.
 
 ---
@@ -31,7 +31,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 | RF-03 | Autenticación (DNI + contraseña) | 🟢 Completo | Login con `POST /api/auth/login` (DNI + contraseña). JWT firmado con HS256, filtro `JwtAuthenticationFilter`, `SecurityConfig` protege todos los endpoints excepto `/api/auth/**`. DNI obligatorio y único (migración V8) |
 | RF-04 | Alta/baja/edición de usuarios (Admin) | 🟢 Completo | CRUD con soft delete, restringido a ADMINISTRADOR con `@PreAuthorize`. Validación de unicidad de DNI y email. Validación de rol TECNICO al asignar a cuadrilla |
 | RF-05 | Mapa de luminarias con semáforo de estado | 🟢 Backend listo | `GET /api/luminarias/mapa` devuelve cada punto con color (verde: sin reclamos activos; amarillo: reclamo activo de prioridad media/baja; rojo: prioridad alta o sin servicio confirmado —ESPERA_EDEA o luminaria fuera de servicio—) y `marcaGris` para zonas con `area_urbana = false` (Napaleufú, Paraje Dos Naciones; migración V10). `GET /api/luminarias/{id}/detalle` (solo TECNICO/ADMINISTRADOR) expone tecnología (LED/Halógeno), potencia, columna y la observación del vecino de los reclamos activos (`Reclamo.observacion`). `GET /api/luminarias` oculta tipo/potencia/columna al rol Vecino. Falta el frontend |
-| RF-06 | Alta de nuevos puntos de luz | 🟢 Backend listo | `POST /api/luminarias` (solo ADMINISTRADOR) exige coordenadas (con validación de rango), tipo (`LED` o `Halógeno`, se normaliza) y zona activa; estado inicial "Funciona". Devuelve `LuminariaResponseDTO` y el punto aparece de inmediato en `GET /api/luminarias/mapa`. Falta el alta por clic en el mapa (frontend) |
+| RF-06 | Alta de nuevos puntos de luz | 🟢 Completo | `POST /api/luminarias` (solo ADMINISTRADOR) exige coordenadas (con validación de rango), tipo (`LED` o `Halógeno`, se normaliza) y zona activa; estado inicial "Funciona". Devuelve `LuminariaResponseDTO` y el punto aparece de inmediato en `GET /api/luminarias/mapa`. Alta por clic en el mapa de gestión (frontend): el administrador activa "Agregar luminaria", elige el punto, completa zona/tecnología, confirma el resumen y se guarda con `POST /api/luminarias`; los errores del servidor se muestran en el diálogo |
 | RF-07 | Creación de reclamo por tipificación | 🟢 Completo | `ReclamoService.saveFromDTO()` exige luminaria (punto en el mapa) y tipo de reclamo del catálogo `tipo_reclamo` (7 opciones exigidas); el usuario se toma del JWT, no del body |
 | RF-08 | Número de seguimiento único | 🟢 Completo | Secuencia `reclamo_numero_seq` + formato `REC-YYYY-NNNNN`, búsqueda por `GET /api/reclamos/seguimiento/{n}` |
 | RF-09 | Prioridad automática por tipo | 🟢 Completo (dato) | `TipoReclamo.prioridad` seedeado; falta que el color del mapa (RF-05) y el orden de cola de trabajo lo usen |
@@ -153,10 +153,10 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 **Administrador**
 * [x] Mapa de gestión con semáforo de estado, detalle e historial por luminaria (RF-05, RF-14)
-* [ ] Alta de puntos de luz desde el mapa (RF-06)
+* [x] Alta de puntos de luz desde el mapa (RF-06), con confirmación previa y errores del servidor visibles
 * [x] Armado de hoja de ruta (RF-19) y gestión de stock: alta, ingreso y egreso (RF-16)
 * [x] Gestión de usuarios (RF-04): alta, edición, baja y asignación de técnicos a cuadrilla
-* [ ] Gestión de cuadrillas (alta/edición/baja)
+* [x] Gestión de cuadrillas (alta/edición/baja) y de sus técnicos
 * [x] Panel de reportes (RF-21)
 
 ---
@@ -168,7 +168,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Marca gris para puntos fuera de Área Urbana (Napaleufú, Paraje Dos Naciones): campo `marcaGris` según `zona.area_urbana`
 * [x] Detalle por clic con datos técnicos (LED/Halógeno) visible solo para Técnico/Admin: `GET /api/luminarias/{id}/detalle`
 * [x] Endpoint de alta de luminaria con validación (RF-06): `POST /api/luminarias`
-* [ ] Alta de luminaria haciendo clic en el mapa (RF-06, frontend)
+* [x] Alta de luminaria haciendo clic en el mapa (RF-06, frontend)
 * [x] Filtrar luminarias por estado y zona con query params en `GET /api/luminarias`
 * [ ] Optimizar consultas espaciales con índices GIST (ya existe `idx_luminaria_coordenadas`)
 
@@ -246,5 +246,5 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 2. ~~**Paquete de Reclamo (RF-11)**~~ ✅ Completado.
 3. ~~**Alta masiva en hoja de ruta (RF-19)**~~ ✅ Completado.
 4. ~~**Pausa de SLA en ESPERA_EDEA** (RF-17)~~ ✅ Completado.
-5. ~~Iniciar el **frontend**~~ ✅ Base implementada en `frontend/`. Siguiente: gestión de usuarios/cuadrillas y alta de luminarias desde el mapa.
+5. ~~Iniciar el **frontend**~~ ✅ Base implementada en `frontend/`. Gestión de usuarios/cuadrillas y alta de luminarias desde el mapa también completadas.
 6. Notificaciones y reportes, una vez estabilizado el flujo core.

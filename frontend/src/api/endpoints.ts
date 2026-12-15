@@ -7,6 +7,7 @@ import type {
   HojaDelDia,
   LoginResponse,
   Luminaria,
+  LuminariaAlta,
   LuminariaDetalle,
   LuminariaHistorial,
   LuminariaMapa,
@@ -37,6 +38,8 @@ export const luminariasApi = {
   obtener: (id: number) => api.get<Luminaria>(`/luminarias/${id}`),
   detalle: (id: number) => api.get<LuminariaDetalle>(`/luminarias/${id}/detalle`),
   historial: (id: number) => api.get<LuminariaHistorial>(`/luminarias/${id}/historial`),
+  /** RF-06: alta de un punto de luz (solo administrador). */
+  crear: (datos: LuminariaAlta) => api.post<Luminaria>('/luminarias', datos),
 }
 
 export const zonasApi = {
