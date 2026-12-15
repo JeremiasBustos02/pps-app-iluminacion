@@ -1,5 +1,6 @@
 package com.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.entity.HojaDeRutaReclamo;
 import com.service.HojaDeRutaReclamoService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/hoja-ruta-reclamos")
+@PreAuthorize("hasRole('ADMINISTRADOR')") // armar hojas de ruta es tarea del Administrador
 public class HojaDeRutaReclamoController {
 
     @Autowired

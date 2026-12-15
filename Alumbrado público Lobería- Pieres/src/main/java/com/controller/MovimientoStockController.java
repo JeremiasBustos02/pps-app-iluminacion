@@ -1,5 +1,6 @@
 package com.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.entity.MovimientoStock;
 import com.service.MovimientoStockService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/movimientos-stock")
+@PreAuthorize("hasRole('ADMINISTRADOR')") // solo el Administrador consulta y registra movimientos de stock
 public class MovimientoStockController {
 
     @Autowired

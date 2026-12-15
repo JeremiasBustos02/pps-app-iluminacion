@@ -1,5 +1,6 @@
 package com.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.entity.ReparacionMaterial;
 import com.service.ReparacionMaterialService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/reparacion-materiales")
+@PreAuthorize("hasAnyRole('TECNICO', 'ADMINISTRADOR')") // el trabajo de campo lo cargan Técnico o Administrador
 public class ReparacionMaterialController {
 
     @Autowired
