@@ -100,7 +100,7 @@ prioridad, endpoint "Paquete de Reclamo" (RF-11).
 
 ## Cuadrillas
 
-Base: `/api/cuadrillas`
+Base: `/api/cuadrillas` (solo `ADMINISTRADOR`)
 
 | Método | Path | Body | Respuesta | Notas |
 |--------|------|------|-----------|-------|
@@ -112,13 +112,14 @@ Base: `/api/cuadrillas`
 
 ### Asignación de técnicos a cuadrillas
 
-Base: `/api/cuadrilla-tecnicos`
+Base: `/api/cuadrilla-tecnicos` (solo `ADMINISTRADOR`)
 
 | Método | Path | Body | Respuesta | Notas |
 |--------|------|------|-----------|-------|
 | GET | `/api/cuadrilla-tecnicos/cuadrilla/{cuadrillaId}` | — | `200` `CuadrillaTecnico[]` | |
 | GET | `/api/cuadrilla-tecnicos/tecnico/{tecnicoId}` | — | `200` `CuadrillaTecnico[]` | |
-| POST | `/api/cuadrilla-tecnicos` | `CuadrillaTecnicoRequest` (cuadrillaId, tecnicoId) | `201` `CuadrillaTecnico` | Rechaza duplicados (técnico ya en la cuadrilla) con `RuntimeException`. ⚠️ No valida todavía que el usuario tenga rol `TECNICO` |
+| POST | `/api/cuadrilla-tecnicos` | `CuadrillaTecnicoRequest` (cuadrillaId, tecnicoId) | `201` `CuadrillaTecnico` | Exige rol `TECNICO` y rechaza duplicados en la misma cuadrilla. Si el técnico estaba en otra cuadrilla, lo mueve |
+| DELETE | `/api/cuadrilla-tecnicos/cuadrilla/{cuadrillaId}/tecnico/{tecnicoId}` | — | `204` | Desasigna al técnico sin dar de baja al usuario |
 | DELETE | `/api/cuadrilla-tecnicos/{id}` | — | `204` | |
 
 ---

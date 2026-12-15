@@ -13,7 +13,8 @@ import java.util.Optional;
 @Repository
 public interface CuadrillaTecnicoRepository extends JpaRepository<CuadrillaTecnico, Long> {
     List<CuadrillaTecnico> findByCuadrillaId(Long cuadrillaId);
-    List<CuadrillaTecnico> findByUsuarioId(Long usuarioId);
+    // Solo asignaciones a cuadrillas vigentes (las dadas de baja se ignoran); la más reciente primero
+    List<CuadrillaTecnico> findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(Long usuarioId);
 
     Optional<CuadrillaTecnico> findByCuadrillaIdAndUsuarioId(
             Long cuadrillaId,
@@ -24,4 +25,9 @@ public interface CuadrillaTecnicoRepository extends JpaRepository<CuadrillaTecni
     @Modifying
     @Query("DELETE FROM CuadrillaTecnico ct WHERE ct.usuario.id = :usuarioId")
     void deleteByUsuarioId(@Param("usuarioId") Long usuarioId);
+
+    // Al dar de baja una cuadrilla se liberan sus técnicos
+    @Modifying
+    @Query("DELETE FROM CuadrillaTecnico ct WHERE ct.cuadrilla.id = :cuadrillaId")
+    void deleteByCuadrillaId(@Param("cuadrillaId") Long cuadrillaId);
 }

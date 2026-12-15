@@ -121,7 +121,7 @@ public class HojaDeRutaService {
     }
 
     private Long cuadrillaDelTecnico(Long usuarioId) {
-        CuadrillaTecnico ct = cuadrillaTecnicoRepository.findByUsuarioId(usuarioId).stream()
+        CuadrillaTecnico ct = cuadrillaTecnicoRepository.findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(usuarioId).stream()
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("El técnico no pertenece a ninguna cuadrilla"));
         return ct.getCuadrilla().getId();

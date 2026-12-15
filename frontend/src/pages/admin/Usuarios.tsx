@@ -1,17 +1,15 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { mensajeDeError } from '../../api/client'
 import { cuadrillasApi, usuariosApi } from '../../api/endpoints'
 import { ROL_TEXTO, useAuth } from '../../auth/sesion'
 import { useAviso } from '../../components/avisoContexto'
-import { CampoPassword } from '../../components/CampoPassword'
+import { FormularioUsuario, ROLES } from '../../components/FormularioUsuario'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
 import { Modal } from '../../components/Modal'
 import { EncabezadoPagina } from '../../layouts/PanelLayout'
-import type { Rol, UsuarioRequest, UsuarioResponse } from '../../types/api'
+import type { Rol, UsuarioResponse } from '../../types/api'
 import { useCarga } from '../../utils/useCarga'
-
-const ROLES: Rol[] = ['ADMINISTRADOR', 'TECNICO', 'VECINO']
 
 const ROL_CLASES: Record<Rol, string> = {
   ADMINISTRADOR: 'bg-violet-50 text-violet-700 ring-violet-600/20',
@@ -31,63 +29,6 @@ function BadgeRol({ rol }: { rol: Rol }) {
 
 const cantidad = (n: number, singular: string, plural: string) => `${n} ${n === 1 ? singular : plural}`
 
-interface Formulario {
-  nombre: string
-  rol: Rol
-  email: string
-  password: string
-  dni: string
-  celular: string
-  calle: string
-  numeroCalle: string
-  referenciaDomicilio: string
-  cuadrillaId: string
-}
-
-const VACIO: Formulario = {
-  nombre: '',
-  rol: 'TECNICO',
-  email: '',
-  password: '',
-  dni: '',
-  celular: '',
-  calle: '',
-  numeroCalle: '',
-  referenciaDomicilio: '',
-  cuadrillaId: '',
-}
-
-function desdeUsuario(u: UsuarioResponse): Formulario {
-  return {
-    nombre: u.nombre,
-    rol: u.rol,
-    email: u.email,
-    password: '',
-    dni: String(u.dni),
-    celular: u.celular ?? '',
-    calle: u.calle ?? '',
-    numeroCalle: u.numeroCalle != null ? String(u.numeroCalle) : '',
-    referenciaDomicilio: u.referenciaDomicilio ?? '',
-    cuadrillaId: u.cuadrillaId != null ? String(u.cuadrillaId) : '',
-  }
-}
-
-function aRequest(f: Formulario): UsuarioRequest {
-  const texto = (v: string) => v.trim() || null
-  return {
-    nombre: f.nombre.trim(),
-    rol: f.rol,
-    email: f.email.trim(),
-    password: f.password || undefined,
-    dni: Number(f.dni),
-    celular: texto(f.celular),
-    calle: texto(f.calle),
-    numeroCalle: f.numeroCalle ? Number(f.numeroCalle) : null,
-    referenciaDomicilio: texto(f.referenciaDomicilio),
-    cuadrillaId: f.rol === 'TECNICO' && f.cuadrillaId ? Number(f.cuadrillaId) : null,
-  }
-}
-
 export default function Usuarios() {
   const { usuario: sesion } = useAuth()
   const avisar = useAviso()
@@ -101,7 +42,6 @@ export default function Usuarios() {
 
   // null: cerrado · 'nuevo': alta · UsuarioResponse: edición
   const [editando, setEditando] = useState<UsuarioResponse | 'nuevo' | null>(null)
-  const [form, setForm] = useState<Formulario>(VACIO)
   const [aEliminar, setAEliminar] = useState<UsuarioResponse | null>(null)
   const [errorForm, setErrorForm] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -128,57 +68,21 @@ export default function Usuarios() {
     return c
   }, [datos])
 
-  const abrirAlta = () => {
-    setErrorForm(null)
-    setForm(VACIO)
-    setEditando('nuevo')
-  }
-
-  const abrirEdicion = (u: UsuarioResponse) => {
-    setErrorForm(null)
-    setForm(desdeUsuario(u))
-    setEditando(u)
-  }
-
-  const campo = <K extends keyof Formulario>(k: K) => ({
-    value: form[k],
-    onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value })),
-  })
+  const abrirAlta = () => setEditando('nuevo')
+  const abrirEdicion = (u: UsuarioResponse) => setEditando(u)
 
   const esAlta = editando === 'nuevo'
   const usuarioEditado = editando && editando !== 'nuevo' ? editando : null
   const esUnoMismo = !!usuarioEditado && usuarioEditado.id === sesion?.id
-  const formValido =
-    form.nombre.trim() &&
-    form.email.trim() &&
-    Number(form.dni) > 0 &&
-    (!esAlta || form.password.length >= 6) &&
-    (form.password === '' || form.password.length >= 6)
 
-  const guardar = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!editando) return
-    setEnviando(true)
-    setErrorForm(null)
-    try {
-      const datosReq = aRequest(form)
-      if (editando === 'nuevo') {
-        const creado = await usuariosApi.crear(datosReq)
-        setDatos((prev) => (prev ? { ...prev, usuarios: [...prev.usuarios, creado] } : prev))
-        avisar(`Usuario ${creado.nombre} creado.`)
-      } else {
-        const actualizado = await usuariosApi.actualizar(editando.id, datosReq)
-        setDatos((prev) =>
-          prev ? { ...prev, usuarios: prev.usuarios.map((x) => (x.id === actualizado.id ? actualizado : x)) } : prev,
-        )
-        avisar(`Cambios de ${actualizado.nombre} guardados.`)
-      }
-      setEditando(null)
-    } catch (err) {
-      setErrorForm(mensajeDeError(err))
-    } finally {
-      setEnviando(false)
-    }
+  const alGuardar = (u: UsuarioResponse, alta: boolean) => {
+    setDatos((prev) =>
+      prev
+        ? { ...prev, usuarios: alta ? [...prev.usuarios, u] : prev.usuarios.map((x) => (x.id === u.id ? u : x)) }
+        : prev,
+    )
+    avisar(alta ? `Usuario ${u.nombre} creado.` : `Cambios de ${u.nombre} guardados.`)
+    setEditando(null)
   }
 
   const eliminar = async () => {
@@ -344,92 +248,12 @@ export default function Usuarios() {
         abierto={!!editando}
         onCerrar={() => setEditando(null)}
       >
-        <form onSubmit={guardar} className="space-y-4">
-          <div>
-            <label className="etiqueta" htmlFor="u-nombre">Nombre y apellido</label>
-            <input id="u-nombre" className="campo" required {...campo('nombre')} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="etiqueta" htmlFor="u-dni">DNI</label>
-              <input id="u-dni" type="number" min={1} className="campo" required {...campo('dni')} />
-            </div>
-            <div>
-              <label className="etiqueta" htmlFor="u-rol">Rol</label>
-              <select
-                id="u-rol"
-                className="campo"
-                disabled={esUnoMismo}
-                value={form.rol}
-                onChange={(e) => setForm((f) => ({ ...f, rol: e.target.value as Rol }))}
-              >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {ROL_TEXTO[r]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          {esUnoMismo && <p className="-mt-2 text-xs text-suave">No podés cambiar tu propio rol.</p>}
-
-          {form.rol === 'TECNICO' && (
-            <div>
-              <label className="etiqueta" htmlFor="u-cuadrilla">Cuadrilla</label>
-              <select id="u-cuadrilla" className="campo" {...campo('cuadrillaId')}>
-                <option value="">{esAlta ? 'Sin asignar' : 'Sin cambios'}</option>
-                {cuadrillas.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="etiqueta" htmlFor="u-email">Email</label>
-              <input id="u-email" type="email" className="campo" required {...campo('email')} />
-            </div>
-            <div>
-              <label className="etiqueta" htmlFor="u-celular">Celular</label>
-              <input id="u-celular" type="tel" className="campo" {...campo('celular')} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-[1fr_6rem] gap-3">
-            <div>
-              <label className="etiqueta" htmlFor="u-calle">Calle</label>
-              <input id="u-calle" className="campo" {...campo('calle')} />
-            </div>
-            <div>
-              <label className="etiqueta" htmlFor="u-numero">Número</label>
-              <input id="u-numero" type="number" min={0} className="campo" {...campo('numeroCalle')} />
-            </div>
-          </div>
-          <div>
-            <label className="etiqueta" htmlFor="u-ref">Referencia del domicilio</label>
-            <input id="u-ref" className="campo" {...campo('referenciaDomicilio')} />
-          </div>
-
-          <div>
-            <label className="etiqueta" htmlFor="u-pass">{esAlta ? 'Contraseña' : 'Nueva contraseña'}</label>
-            <CampoPassword
-              id="u-pass"
-              autoComplete="new-password"
-              required={esAlta}
-              minLength={6}
-              placeholder={esAlta ? 'Mínimo 6 caracteres' : 'Dejar vacío para no cambiarla'}
-              {...campo('password')}
-            />
-          </div>
-
-          {errorForm && <MensajeError mensaje={errorForm} />}
-          <button className="btn-primario w-full" disabled={enviando || !formValido}>
-            {enviando ? 'Guardando…' : esAlta ? 'Crear usuario' : 'Guardar cambios'}
-          </button>
-        </form>
+        <FormularioUsuario
+          usuario={usuarioEditado}
+          cuadrillas={cuadrillas}
+          esUnoMismo={esUnoMismo}
+          onGuardado={alGuardar}
+        />
       </Modal>
 
       <Modal titulo="Dar de baja usuario" abierto={!!aEliminar} onCerrar={() => setAEliminar(null)}>
