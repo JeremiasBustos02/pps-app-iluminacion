@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { luminariasApi, zonasApi } from '../../api/endpoints'
+import { AltaLuminaria } from '../../components/AltaLuminaria'
+import { useAviso } from '../../components/avisoContexto'
 import { BadgeEstado } from '../../components/Badges'
 import { Cargando, MensajeError } from '../../components/Estados'
 import { Leyenda, Punto } from '../../components/Leyenda'
 import { MapaLuminarias } from '../../components/MapaLuminarias'
-import type { ColorLuminaria, LuminariaMapa } from '../../types/api'
+import type { ColorLuminaria, Luminaria, LuminariaMapa } from '../../types/api'
 import { COLOR_TEXTO, colorVisible, fecha } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 
@@ -107,6 +109,9 @@ export default function MapaGestion() {
   const [zonaId, setZonaId] = useState('')
   const [color, setColor] = useState<FiltroColor>('TODOS')
   const [seleccionada, setSeleccionada] = useState<LuminariaMapa | null>(null)
+  const [modoAlta, setModoAlta] = useState(false)
+  const [puntoNuevo, setPuntoNuevo] = useState<[number, number] | null>(null)
+  const avisar = useAviso()
 
   const zonas = useCarga(() => zonasApi.listar())
   const mapa = useCarga(() => luminariasApi.mapa(zonaId ? Number(zonaId) : undefined), [zonaId])
@@ -116,11 +121,28 @@ export default function MapaGestion() {
     [mapa.datos, color],
   )
 
+  function cancelarAlta() {
+    setModoAlta(false)
+    setPuntoNuevo(null)
+  }
+
+  function altaCreada(l: Luminaria) {
+    cancelarAlta()
+    mapa.recargar()
+    avisar(`Luminaria #${l.id} dada de alta.`)
+  }
+
   return (
     <div className="flex flex-col md:h-screen">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borde bg-superficie px-4 py-3.5 md:px-6">
         <h1 className="text-[15px] font-semibold">Mapa de gestión</h1>
         <div className="flex flex-wrap gap-2">
+          <button
+            className={modoAlta ? 'btn-secundario py-1.5 text-xs' : 'btn-primario py-1.5 text-xs'}
+            onClick={() => (modoAlta ? cancelarAlta() : setModoAlta(true))}
+          >
+            {modoAlta ? 'Cancelar alta' : 'Agregar luminaria'}
+          </button>
           <select
             className="campo w-auto py-1.5 text-xs"
             aria-label="Filtrar por zona"
@@ -156,11 +178,21 @@ export default function MapaGestion() {
               seleccionadaId={seleccionada?.id}
               onSeleccionar={setSeleccionada}
               encuadrarClave={mapa.cargando || (!zonaId && color === 'TODOS') ? null : `${zonaId}|${color}`}
+              onElegirPunto={modoAlta ? setPuntoNuevo : undefined}
+              puntoNuevo={puntoNuevo}
             />
           )}
           {!mapa.cargando && !mapa.error && visibles.length === 0 && (
             <div className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-superficie px-3 py-1 text-xs text-suave shadow">
               Ninguna luminaria coincide con el filtro.
+            </div>
+          )}
+          {modoAlta && !puntoNuevo && (
+            <div
+              role="status"
+              className="absolute inset-x-0 top-3 z-[400] mx-auto w-fit rounded-full bg-marca-600 px-3 py-1 text-xs font-medium text-white shadow"
+            >
+              Hacé clic en el mapa donde va la nueva luminaria.
             </div>
           )}
           {mapa.cargando && (
@@ -179,6 +211,13 @@ export default function MapaGestion() {
           )}
         </aside>
       </div>
+
+      <AltaLuminaria
+        punto={puntoNuevo}
+        zonas={zonas.datos ?? []}
+        onCerrar={() => setPuntoNuevo(null)}
+        onCreada={altaCreada}
+      />
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-borde bg-superficie px-4 py-2.5 md:px-6">
         <Leyenda compacta />

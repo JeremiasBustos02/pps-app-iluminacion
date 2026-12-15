@@ -13,6 +13,10 @@ interface Props {
   enfocar?: [number, number] | null
   /** Cada vez que cambia, el mapa se encuadra en las luminarias visibles (p. ej. al aplicar un filtro). */
   encuadrarClave?: string | null
+  /** Si se informa, el mapa pasa a modo alta: un clic en cualquier lugar elige una posición (RF-06). */
+  onElegirPunto?: (punto: [number, number]) => void
+  /** Posición elegida para una luminaria nueva, aún sin guardar. */
+  puntoNuevo?: [number, number] | null
 }
 
 const ZOOM_INICIAL = 16
@@ -52,6 +56,11 @@ function Puntos({ luminarias, seleccionadaId, onSeleccionar }: Omit<Props, 'enfo
   )
 }
 
+function ClicEnMapa({ onElegir }: { onElegir: (punto: [number, number]) => void }) {
+  useMapEvents({ click: (e) => onElegir([e.latlng.lat, e.latlng.lng]) })
+  return null
+}
+
 function Enfocar({ punto }: { punto: [number, number] | null | undefined }) {
   const map = useMap()
   useEffect(() => {
@@ -72,16 +81,39 @@ function Encuadrar({ clave, luminarias }: { clave: string | null | undefined; lu
   return null
 }
 
-export function MapaLuminarias({ luminarias, seleccionadaId, onSeleccionar, enfocar, encuadrarClave }: Props) {
+export function MapaLuminarias({
+  luminarias,
+  seleccionadaId,
+  onSeleccionar,
+  enfocar,
+  encuadrarClave,
+  onElegirPunto,
+  puntoNuevo,
+}: Props) {
   return (
-    <MapContainer center={CENTRO_LOBERIA} zoom={ZOOM_INICIAL} preferCanvas className="h-full w-full">
+    <MapContainer
+      center={CENTRO_LOBERIA}
+      zoom={ZOOM_INICIAL}
+      preferCanvas
+      className={`h-full w-full ${onElegirPunto ? 'cursor-crosshair' : ''}`}
+      data-testid="mapa"
+    >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Enfocar punto={enfocar} />
       <Encuadrar clave={encuadrarClave} luminarias={luminarias} />
-      <Puntos luminarias={luminarias} seleccionadaId={seleccionadaId} onSeleccionar={onSeleccionar} />
+      <Puntos luminarias={luminarias} seleccionadaId={seleccionadaId} onSeleccionar={onElegirPunto ? undefined : onSeleccionar} />
+      {onElegirPunto && <ClicEnMapa onElegir={onElegirPunto} />}
+      {puntoNuevo && (
+        <CircleMarker
+          center={puntoNuevo}
+          radius={10}
+          interactive={false}
+          pathOptions={{ color: '#1d44c7', weight: 3, dashArray: '4 3', fillColor: '#2556e8', fillOpacity: 0.35 }}
+        />
+      )}
     </MapContainer>
   )
 }

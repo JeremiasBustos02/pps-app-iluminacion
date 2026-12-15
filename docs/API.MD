@@ -59,7 +59,7 @@ Base: `/api/luminarias`
 | GET | `/api/luminarias` | — | `200` `LuminariaResponseDTO[]` | Incluye `latitud`/`longitud` planos y `zonaNombre` |
 | GET | `/api/luminarias/{id}` | — | `200` `LuminariaResponseDTO` / `404` | |
 | GET | `/api/luminarias/zona/{zonaId}` | — | `200` `LuminariaResponseDTO[]` | Soporta filtro por zona (RF-06 / mapa) |
-| POST | `/api/luminarias` | `LuminariaDTO` (potencia, columna, tipo, estado, zonaId, latitud, longitud) | `201` `Luminaria` | RF-06. ⚠️ Devuelve la entidad completa, no el `ResponseDTO` |
+| POST | `/api/luminarias` | `LuminariaDTO` (potencia, columna, tipo, estado, zonaId, latitud, longitud) | `201` `LuminariaResponseDTO` / `400` con `message` | RF-06. Solo ADMINISTRADOR; exige coordenadas, `tipo` (`LED`/`Halógeno`) y zona activa |
 | PUT | `/api/luminarias/{id}` | `LuminariaDTO` | `200` `Luminaria` | |
 | DELETE | `/api/luminarias/{id}` | — | `204` | Soft delete |
 
