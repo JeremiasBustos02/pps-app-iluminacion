@@ -196,6 +196,55 @@ class FlujoReclamoReparacionStockIntegrationTest {
         assertThat(tipos).containsExactlyInAnyOrder(TipoMovimiento.INGRESO, TipoMovimiento.EGRESO);
     }
 
+    // --- lo que el vecino ve antes y después de reclamar ----------------------------------------
+
+    @Test
+    @DisplayName("un vecino no ve quién cargó un reclamo ajeno; el autor, el técnico y el administrador sí")
+    void autorOcultoSoloParaOtroVecino() throws Exception {
+        String numero = reclamoRepository.findById(reclamoId).orElseThrow().getNumeroSeguimiento();
+        String tokenOtroVecino = login(usuario(Rol.VECINO));
+
+        for (String ruta : List.of("/api/reclamos/" + reclamoId, "/api/reclamos/seguimiento/" + numero)) {
+            String ajeno = cuerpo(ruta, tokenOtroVecino);
+            assertThat(JsonPath.<String>read(ajeno, "$.numeroSeguimiento")).isEqualTo(numero);
+            assertThat(JsonPath.<Object>read(ajeno, "$.usuarioId")).isNull();
+            assertThat(JsonPath.<Object>read(ajeno, "$.usuarioNombre")).isNull();
+
+            for (String token : List.of(tokenVecino, tokenTecnico, tokenAdmin)) {
+                String completo = cuerpo(ruta, token);
+                assertThat(JsonPath.<String>read(completo, "$.usuarioNombre")).isEqualTo(vecino.getNombre());
+                assertThat(JsonPath.<Integer>read(completo, "$.usuarioId").longValue()).isEqualTo(vecino.getId());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("cualquier vecino ve los reclamos activos de una luminaria, sin datos personales")
+    void reclamosActivosDeLaLuminaria() throws Exception {
+        String numero = reclamoRepository.findById(reclamoId).orElseThrow().getNumeroSeguimiento();
+
+        String activos = cuerpo("/api/luminarias/1/reclamos-activos", login(usuario(Rol.VECINO)));
+
+        assertThat(JsonPath.<List<String>>read(activos, "$[*].numeroSeguimiento")).contains(numero);
+        assertThat(activos).doesNotContain("usuario", "observacion", vecino.getNombre());
+    }
+
+    @Test
+    @DisplayName("el catálogo de tipos llega con su descripción y los más comunes primero")
+    void tiposOrdenadosConDescripcion() throws Exception {
+        String tipos = cuerpo("/api/tc", tokenVecino);
+
+        assertThat(JsonPath.<List<String>>read(tipos, "$[*].nombre")).startsWith(
+                "Luminaria apagada", "Parpadeo intermitente", "Caída de rama", "Poste dañado o caído",
+                "Cableado expuesto", "Corte de luz general", "Otro");
+        assertThat(JsonPath.<String>read(tipos, "$[0].descripcion")).isNotBlank();
+    }
+
+    private String cuerpo(String ruta, String token) throws Exception {
+        return enviar(get(ruta), token, null).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     // --- reglas y permisos del flujo ----------------------------------------------------------
 
     @Test

@@ -168,6 +168,27 @@ class MapaLuminariaServiceTest {
     }
 
     @Test
+    @DisplayName("getReclamosActivos: devuelve número, estado y tipo, sin datos del autor ni observación")
+    void reclamosActivosSinDatosPersonales() {
+        TipoReclamo tipo = new TipoReclamo();
+        tipo.setNombre("Luminaria apagada");
+        Reclamo r = new Reclamo();
+        r.setNumeroSeguimiento("REC-2026-00011");
+        r.setEstado(EstadoReclamo.ASIGNADO);
+        r.setTipoReclamo(tipo);
+        r.setObservacion("Frente a mi casa");
+
+        when(luminariaRepository.findById(7L)).thenReturn(Optional.of(luminaria(7L, "Funciona", true)));
+        when(reclamoRepository.findByLuminariaIdAndEstadoInOrderByFechaDesc(eq(7L), any())).thenReturn(List.of(r));
+
+        assertThat(mapaService.getReclamosActivos(7L)).singleElement().satisfies(a -> {
+            assertThat(a.getNumeroSeguimiento()).isEqualTo("REC-2026-00011");
+            assertThat(a.getEstado()).isEqualTo(EstadoReclamo.ASIGNADO);
+            assertThat(a.getTipoReclamoNombre()).isEqualTo("Luminaria apagada");
+        });
+    }
+
+    @Test
     @DisplayName("getDetalle: falla si la luminaria no existe o está dada de baja")
     void getDetalleLuminariaInexistente() {
         when(luminariaRepository.findById(99L)).thenReturn(Optional.empty());

@@ -147,6 +147,15 @@ export interface TipoReclamo {
   id: number
   nombre: string
   prioridad: number
+  descripcion: string | null
+}
+
+/** Reclamo abierto sobre una luminaria, sin datos de quién lo cargó. */
+export interface ReclamoActivo {
+  numeroSeguimiento: string
+  estado: EstadoReclamo
+  tipoReclamoNombre: string
+  fecha: string
 }
 
 export interface ReclamoRequest {

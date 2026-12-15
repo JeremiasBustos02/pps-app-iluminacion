@@ -13,6 +13,7 @@ import type {
   LuminariaMapa,
   Material,
   Reclamo,
+  ReclamoActivo,
   ReclamoPaquete,
   ReclamoRequest,
   RegistroRequest,
@@ -36,6 +37,7 @@ export const authApi = {
 export const luminariasApi = {
   mapa: (zonaId?: number) => api.get<LuminariaMapa[]>('/luminarias/mapa', { zonaId }),
   obtener: (id: number) => api.get<Luminaria>(`/luminarias/${id}`),
+  reclamosActivos: (id: number) => api.get<ReclamoActivo[]>(`/luminarias/${id}/reclamos-activos`),
   detalle: (id: number) => api.get<LuminariaDetalle>(`/luminarias/${id}/detalle`),
   historial: (id: number) => api.get<LuminariaHistorial>(`/luminarias/${id}/historial`),
   /** RF-06: alta de un punto de luz (solo administrador). */

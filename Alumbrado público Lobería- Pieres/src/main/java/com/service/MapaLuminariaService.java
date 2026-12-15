@@ -2,6 +2,7 @@ package com.service;
 
 import com.dto.LuminariaDetalleMapaDTO;
 import com.dto.LuminariaMapaDTO;
+import com.dto.ReclamoActivoDTO;
 import com.entity.Luminaria;
 import com.entity.Reclamo;
 import com.enums.ColorLuminaria;
@@ -92,6 +93,18 @@ public class MapaLuminariaService {
         }).toList());
 
         return dto;
+    }
+
+    // Reclamos abiertos sobre una luminaria, para avisarle al vecino antes de que cargue otro
+    @Transactional(readOnly = true)
+    public List<ReclamoActivoDTO> getReclamosActivos(Long luminariaId) {
+        luminariaRepository.findById(luminariaId)
+                .filter(l -> l.getDeletedAt() == null)
+                .orElseThrow(() -> new RuntimeException("Luminaria no encontrada: " + luminariaId));
+
+        return reclamoRepository.findByLuminariaIdAndEstadoInOrderByFechaDesc(luminariaId, ESTADOS_ACTIVOS).stream()
+                .map(ReclamoActivoDTO::new)
+                .toList();
     }
 
     private LuminariaMapaDTO toMapaDTO(Luminaria luminaria, List<ReclamoActivoView> activos) {

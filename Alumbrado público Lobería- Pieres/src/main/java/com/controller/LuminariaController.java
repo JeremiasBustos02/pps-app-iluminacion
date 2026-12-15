@@ -5,6 +5,7 @@ import com.dto.LuminariaDetalleMapaDTO;
 import com.dto.LuminariaMapaDTO;
 import com.dto.LuminariaHistorialDTO;
 import com.dto.LuminariaResponseDTO;
+import com.dto.ReclamoActivoDTO;
 import com.dto.ReclamoResponseDTO;
 import com.entity.Luminaria;
 import com.enums.EstadoReclamo;
@@ -52,6 +53,12 @@ public class LuminariaController {
     @PreAuthorize("hasAnyRole('TECNICO', 'ADMINISTRADOR')")
     public ResponseEntity<LuminariaDetalleMapaDTO> getDetalle(@PathVariable Long id) {
         return ResponseEntity.ok(mapaLuminariaService.getDetalle(id));
+    }
+
+    // Visible para todos los roles: solo número, estado, tipo y fecha de los reclamos abiertos
+    @GetMapping("/{id}/reclamos-activos")
+    public ResponseEntity<List<ReclamoActivoDTO>> getReclamosActivos(@PathVariable Long id) {
+        return ResponseEntity.ok(mapaLuminariaService.getReclamosActivos(id));
     }
 
     @GetMapping("/{id}")

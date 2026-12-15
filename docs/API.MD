@@ -27,6 +27,7 @@ Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `GET
 | Recurso | VECINO | TECNICO | ADMINISTRADOR |
 |---------|:------:|:-------:|:-------------:|
 | `GET /api/zonas`, `GET /api/tc` (lectura) | ✅ | ✅ | ✅ |
+| `GET /api/luminarias/{id}/reclamos-activos` | ✅ | ✅ | ✅ |
 | `POST/PUT/DELETE /api/zonas`, `POST/DELETE /api/tc` | ❌ | ❌ | ✅ |
 | `/api/movimientos-stock/**` (también los `GET`) | ❌ | ❌ | ✅ |
 | `/api/hojas-de-ruta` (listar, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
@@ -73,6 +74,7 @@ Base: `/api/luminarias`
 |--------|------|------|-----------|-------|
 | GET | `/api/luminarias` | — | `200` `LuminariaResponseDTO[]` | Incluye `latitud`/`longitud` planos y `zonaNombre` |
 | GET | `/api/luminarias/{id}` | — | `200` `LuminariaResponseDTO` / `404` | |
+| GET | `/api/luminarias/{id}/reclamos-activos` | — | `200` `ReclamoActivoDTO[]` (numeroSeguimiento, estado, tipoReclamoNombre, fecha) | Reclamos abiertos, del más nuevo al más viejo. Sin datos del autor ni observación |
 | GET | `/api/luminarias/zona/{zonaId}` | — | `200` `LuminariaResponseDTO[]` | Soporta filtro por zona (RF-06 / mapa) |
 | POST | `/api/luminarias` | `LuminariaDTO` (potencia, columna, tipo, estado, zonaId, latitud, longitud) | `201` `LuminariaResponseDTO` / `400` con `message` | RF-06. Solo ADMINISTRADOR; exige coordenadas, `tipo` (`LED`/`Halógeno`) y zona activa |
 | PUT | `/api/luminarias/{id}` | `LuminariaDTO` | `200` `Luminaria` | |
@@ -85,14 +87,14 @@ expuesto en el controller); cálculo de color/prioridad para el mapa (RF-05).
 
 ## Tipos de reclamo
 
-Base: `/api/tipos-reclamos`
+Base: `/api/tc`
 
 | Método | Path | Body | Respuesta | Notas |
 |--------|------|------|-----------|-------|
-| GET | `/api/tipos-reclamos` | — | `200` `TipoReclamo[]` | Catálogo seedeado (RF-07): Luminaria apagada, Parpadeo intermitente, Caída de rama, Corte de luz general, Poste dañado o caído, Cableado expuesto, Otro |
-| GET | `/api/tipos-reclamos/{id}` | — | `200` `TipoReclamo` / `404` | |
-| POST | `/api/tipos-reclamos` | `TipoReclamo` (nombre, prioridad) | `201` `TipoReclamo` | |
-| DELETE | `/api/tipos-reclamos/{id}` | — | `204` | ⚠️ Hard delete (`TipoReclamo` no tiene `deletedAt`) |
+| GET | `/api/tc` | — | `200` `TipoReclamo[]` (incluye `descripcion` y `orden`) | Ordenado por `orden` (los sin orden al final). Catálogo seedeado (RF-07): Luminaria apagada, Parpadeo intermitente, Caída de rama, Poste dañado o caído, Cableado expuesto, Corte de luz general, Otro |
+| GET | `/api/tc/{id}` | — | `200` `TipoReclamo` / `404` | |
+| POST | `/api/tc` | `TipoReclamo` (nombre, prioridad, descripcion, orden) | `201` `TipoReclamo` | |
+| DELETE | `/api/tc/{id}` | — | `204` | ⚠️ Hard delete (`TipoReclamo` no tiene `deletedAt`) |
 
 ---
 
@@ -103,8 +105,8 @@ Base: `/api/reclamos`
 | Método | Path | Body | Respuesta | Notas |
 |--------|------|------|-----------|-------|
 | GET | `/api/reclamos` | — | `200` `Reclamo[]` | Sin filtro por usuario/rol todavía (RF-04.2, pendiente) |
-| GET | `/api/reclamos/{id}` | — | `200` `Reclamo` / `404` | |
-| GET | `/api/reclamos/seguimiento/{numeroSeguimiento}` | — | `200` `Reclamo` / `404` | RF-08 |
+| GET | `/api/reclamos/{id}` | — | `200` `Reclamo` / `404` | A un VECINO que consulta un reclamo ajeno le llegan `usuarioId` y `usuarioNombre` en `null` |
+| GET | `/api/reclamos/seguimiento/{numeroSeguimiento}` | — | `200` `Reclamo` / `404` | RF-08. Mismo ocultamiento del autor que el `GET` por id |
 | POST | `/api/reclamos` | `ReclamoRequest` (luminariaId, tipoReclamoId) | `201` `ReclamoResponse` | RF-07/RF-08/RF-09/RF-10. Genera `numeroSeguimiento`, `estado=PENDIENTE` y `tiempoEstimado` automáticamente. ⚠️ `usuarioId` queda `null` hasta que exista JWT |
 | PATCH | `/api/reclamos/{id}/estado?estado=...` | — (query param) | `200` `Reclamo` | RF-20. `estado` es texto libre, sin validación contra una máquina de estados (RF-17 pendiente) |
 

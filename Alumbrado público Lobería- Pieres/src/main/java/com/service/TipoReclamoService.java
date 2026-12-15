@@ -15,7 +15,7 @@ public class TipoReclamoService {
     private TipoReclamoRepository tipoReclamoRepository;
 
     public List<TipoReclamo> findAll() {
-        return tipoReclamoRepository.findAll();
+        return tipoReclamoRepository.findAllByOrderByOrdenAscIdAsc();
     }
 
     public Optional<TipoReclamo> findById(Long id) {

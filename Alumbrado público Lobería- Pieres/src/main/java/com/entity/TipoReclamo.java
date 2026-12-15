@@ -15,6 +15,13 @@ public class TipoReclamo {
     private String nombre;
     private Integer prioridad;
 
+    // Línea de ejemplo que ve el vecino al elegir el problema
+    @Column(length = 200)
+    private String descripcion;
+
+    // Posición en la lista (los más comunes primero); sin orden van al final
+    private Integer orden;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
