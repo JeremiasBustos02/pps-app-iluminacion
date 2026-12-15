@@ -49,3 +49,12 @@ export function avisoDe(tipo: TipoReclamo): 'peligro' | 'red' | null {
   if (tipo.nombre === 'Corte de luz general') return 'red'
   return tipo.prioridad >= PRIORIDAD_ALTA ? 'peligro' : null
 }
+
+/**
+ * Plazo mínimo que se le muestra al vecino antes de enviar. Repite la base de TiempoEstimadoService
+ * (prioridad y zona rural); el backend suma además la carga de las cuadrillas al crear el reclamo.
+ */
+export function horasMinimas(tipo: TipoReclamo, zonaRural: boolean) {
+  const base = tipo.prioridad === 3 ? 24 : tipo.prioridad === 2 ? 72 : 168
+  return base + (zonaRural ? 24 : 0)
+}

@@ -29,11 +29,9 @@ test.describe.serial('Flujo completo de un reclamo', () => {
     await entrarCon(page, vecino, `/vecino/reclamo/nuevo/${luminariaId}`)
     await expect(page.getByText(`Luminaria #${luminariaId}`).first()).toBeVisible()
 
-    const enviar = page.getByRole('button', { name: 'Enviar reclamo' })
-    await expect(enviar).toBeDisabled()
-    await page.getByRole('radio', { name: 'Luminaria apagada' }).check()
+    await page.getByRole('button', { name: 'Luminaria apagada', exact: true }).click()
     await page.getByLabel(/Observación/).fill('Frente a la plaza, prueba E2E')
-    await enviar.click()
+    await page.getByRole('button', { name: 'Enviar reclamo' }).click()
 
     await expect(page).toHaveURL(/\/vecino\/reclamo\/confirmacion$/)
     const textoNumero = page.getByText(/REC-\d{4}-\d{5}/).first()

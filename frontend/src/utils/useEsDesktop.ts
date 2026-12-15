@@ -1,13 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
-const CONSULTA = '(min-width: 768px)'
-
-function suscribir(cb: () => void) {
-  const mq = window.matchMedia(CONSULTA)
-  mq.addEventListener('change', cb)
-  return () => mq.removeEventListener('change', cb)
+export function useMediaQuery(consulta: string): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(consulta)
+      mq.addEventListener('change', cb)
+      return () => mq.removeEventListener('change', cb)
+    },
+    () => window.matchMedia(consulta).matches,
+  )
 }
 
 export function useEsDesktop(): boolean {
-  return useSyncExternalStore(suscribir, () => window.matchMedia(CONSULTA).matches)
+  return useMediaQuery('(min-width: 768px)')
 }
