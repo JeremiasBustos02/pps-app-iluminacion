@@ -206,6 +206,65 @@ export interface Reclamo {
   usuarioNombre: string | null
 }
 
+/** Una página de un listado; la primera es la 1. */
+export interface Pagina<T> {
+  items: T[]
+  pagina: number
+  tamano: number
+  total: number
+  totalPaginas: number
+}
+
+/** Hoja de ruta por la que pasó un reclamo. Vigente: de hoy o futura, de una cuadrilla activa. */
+export interface HojaDeReclamo {
+  id: number
+  fecha: string
+  cuadrilla: string
+  vigente: boolean
+}
+
+/** Un reclamo en el listado del administrador. */
+export interface ReclamoListado {
+  id: number
+  numeroSeguimiento: string
+  estado: EstadoReclamo
+  fecha: string
+  slaPausadoDesde: string | null
+  /** null con el plazo en pausa. */
+  fechaEstimadaResolucion: string | null
+  vencido: boolean
+  /** Figura asignado a una cuadrilla pero no está en ninguna hoja vigente: nadie lo va a ver. */
+  sinAtender: boolean
+  tipoReclamoId: number
+  tipoReclamoNombre: string
+  prioridad: number | null
+  luminariaId: number
+  zona: string | null
+  usuarioNombre: string | null
+  /** La vigente o, si no hay, la última. */
+  hoja: HojaDeReclamo | null
+}
+
+export type OrdenReclamos = 'ANTIGUEDAD' | 'VENCIMIENTO'
+
+export interface FiltrosReclamos {
+  estados?: EstadoReclamo[]
+  zonaId?: number
+  /** AAAA-MM-DD, los dos días inclusive. */
+  desde?: string
+  hasta?: string
+  vencidos?: boolean
+  sinAtender?: boolean
+  texto?: string
+  orden?: OrdenReclamos
+}
+
+export interface ResumenReclamos {
+  sinAtender: number
+  vencidos: number
+  esperaEdea: number
+}
+
 export interface DisponibilidadMateriales {
   bloqueadoPorMaterial: boolean
   repuestos: {
@@ -226,6 +285,9 @@ export interface ReclamoPaquete {
   slaPausado: boolean
   fechaEstimadaResolucion: string | null
   minutosPausa: number | null
+  vencido: boolean
+  sinAtender: boolean
+  observacionVecino: string | null
   tipoReclamo: { id: number; nombre: string; prioridad: number }
   vecino: { id: number; nombre: string; dni: number; email: string } | null
   luminaria: { id: number; tipo: string | null; estado: string | null; zona: string | null }
@@ -235,6 +297,8 @@ export interface ReclamoPaquete {
     observacion: string | null
     fechaCambio: string
   }[]
+  /** De la más nueva a la más vieja. */
+  hojas: HojaDeReclamo[]
   observacionesCuadrilla: ReparacionResumen[]
   disponibilidadMateriales: DisponibilidadMateriales | null
 }

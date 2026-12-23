@@ -348,6 +348,16 @@ class ReclamoServiceTest {
         org.mockito.Mockito.verifyNoInteractions(reclamoHistorialRepository, notificacionService);
     }
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.NullSource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"", "   "})
+    @DisplayName("rechazar exige contar el motivo")
+    void rechazarSinMotivo(String motivo) {
+        assertThatThrownBy(() -> reclamoService.updateEstado(10L, EstadoReclamo.RECHAZADO, motivo))
+                .hasMessageContaining("por qué se rechaza");
+        org.mockito.Mockito.verifyNoInteractions(reclamoRepository, reclamoHistorialRepository, notificacionService);
+    }
+
     // --- RF-12: avisos al vecino ---
 
     @Test

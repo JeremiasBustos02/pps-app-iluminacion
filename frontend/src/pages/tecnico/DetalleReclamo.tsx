@@ -6,6 +6,8 @@ import { useAviso } from '../../components/avisoContexto'
 import { BadgeEstado, BadgePrioridad } from '../../components/Badges'
 import { AreaConLimite } from '../../components/AreaConLimite'
 import { Cargando, MensajeError } from '../../components/Estados'
+import { FotosReclamo } from '../../components/FotosReclamo'
+import { HistorialReclamo } from '../../components/HistorialReclamo'
 import { Icono } from '../../components/Icono'
 import { Modal } from '../../components/Modal'
 import { RespuestaEdea } from '../../components/RespuestaEdea'
@@ -14,7 +16,6 @@ import { SIN_CUADRILLA } from '../../utils/cuadrilla'
 import { fecha, fechaHora } from '../../utils/format'
 import { enlaceComoLlegar } from '../../utils/mapa'
 import { useCarga } from '../../utils/useCarga'
-import { FotosReclamo } from './FotosReclamo'
 
 function Fila({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
   return (
@@ -176,23 +177,7 @@ export default function DetalleReclamo() {
             </div>
           )}
           <FotosReclamo reclamoId={id} />
-          {paquete.historial.length > 0 && (
-            <div className="mt-5">
-              <p className="rotulo mb-2">Historial de estados</p>
-              <ol className="space-y-1.5 text-xs">
-                {paquete.historial.map((h, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="font-mono text-suave">{fechaHora(h.fechaCambio)}</span>
-                    <span>
-                      {h.estadoAnterior ? `${h.estadoAnterior} → ` : ''}
-                      <strong>{h.estadoNuevo}</strong>
-                      {h.observacion && <span className="text-suave"> · {h.observacion}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
+          <HistorialReclamo historial={paquete.historial} />
         </section>
 
         <section className="tarjeta p-5">

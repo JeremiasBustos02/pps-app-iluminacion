@@ -16,6 +16,8 @@ const MapaPublico = lazy(() => import('./pages/MapaPublico'))
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const MapaGestion = lazy(() => import('./pages/admin/MapaGestion'))
 const NuevaHojaRuta = lazy(() => import('./pages/admin/NuevaHojaRuta'))
+const Reclamos = lazy(() => import('./pages/admin/Reclamos'))
+const DetalleReclamoAdmin = lazy(() => import('./pages/admin/DetalleReclamoAdmin'))
 const Stock = lazy(() => import('./pages/admin/Stock'))
 const Usuarios = lazy(() => import('./pages/admin/Usuarios'))
 const DetalleReclamo = lazy(() => import('./pages/tecnico/DetalleReclamo'))
@@ -30,6 +32,7 @@ const MENU_TECNICO: ItemMenu[] = [{ a: '/tecnico/hoja-de-ruta', texto: 'Hoja de 
 
 const MENU_ADMIN: ItemMenu[] = [
   { a: '/admin/mapa', texto: 'Mapa de gestión', icono: 'pin' },
+  { a: '/admin/reclamos', texto: 'Reclamos', icono: 'portapapeles' },
   { a: '/admin/hojas-de-ruta/nueva', texto: 'Hojas de ruta', icono: 'ruta' },
   { a: '/admin/stock', texto: 'Stock de materiales', icono: 'caja' },
   { a: '/admin/dashboard', texto: 'Dashboard', icono: 'grafico' },
@@ -100,6 +103,8 @@ export default function App() {
             >
               <Route index element={<Navigate to="mapa" replace />} />
               <Route path="mapa" element={<MapaGestion />} />
+              <Route path="reclamos" element={<Reclamos />} />
+              <Route path="reclamos/:id" element={<DetalleReclamoAdmin />} />
               <Route path="hojas-de-ruta/nueva" element={<NuevaHojaRuta />} />
               <Route path="stock" element={<Stock />} />
               <Route path="dashboard" element={<Dashboard />} />

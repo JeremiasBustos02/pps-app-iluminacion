@@ -92,7 +92,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Crear reclamo, asociar luminaria/tipo, generar número de seguimiento y tiempo estimado
 * [x] Asociar automáticamente el usuario autenticado al reclamo (sale del JWT, no del body)
 * [x] Consultar reclamos propios (Vecino) e impedir ver reclamos de terceros: `GET /api/reclamos/mis-reclamos` (solo VECINO, toma el usuario del JWT)
-* [x] Filtros: por estado, zona y tipo de reclamo en `GET /api/reclamos` (query params opcionales combinables con `LEFT JOIN`)
+* [x] Filtros: por estado, zona y tipo de reclamo en `GET /api/reclamos` (solo ADMINISTRADOR, paginado; también por fecha, vencidos, sin atender y texto)
 * [x] Definir máquina de estados de `Reclamo` con enum `EstadoReclamo` y validación de transiciones
 * [x] Estado "Espera de conexión / Alta por EDEA": pausa de SLA + recálculo de tiempo estimado (RF-17)
 * [x] Tiempo estimado considerando carga de cuadrillas y zona, no solo prioridad (RF-10): `TiempoEstimadoService`

@@ -25,14 +25,6 @@ public interface ReclamoRepository extends JpaRepository<Reclamo, Long> {
     @Query("SELECT r FROM Reclamo r WHERE r.id = :id")
     Optional<Reclamo> bloquearPorId(@Param("id") Long id);
 
-    @Query("SELECT r FROM Reclamo r LEFT JOIN r.luminaria l LEFT JOIN l.zona z WHERE "
-            + "(:estado IS NULL OR r.estado = :estado) AND "
-            + "(:zonaId IS NULL OR z.id = :zonaId) AND "
-            + "(:tipoReclamoId IS NULL OR r.tipoReclamo.id = :tipoReclamoId)")
-    List<Reclamo> filtrar(@Param("estado") EstadoReclamo estado,
-                          @Param("zonaId") Long zonaId,
-                          @Param("tipoReclamoId") Long tipoReclamoId);
-
     // RF-05: reclamos activos de todas las luminarias en una sola consulta, para calcular el color del mapa
     @Query("SELECT r.luminaria.id AS luminariaId, r.estado AS estado, t.prioridad AS prioridad "
             + "FROM Reclamo r LEFT JOIN r.tipoReclamo t "

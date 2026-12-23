@@ -62,6 +62,7 @@ class AutorizacionPorRolTest {
     @MockBean private MovimientoStockService movimientoStockService;
     @MockBean private PreferenciasAvisosService preferenciasAvisosService;
     @MockBean private ReclamoFotoService reclamoFotoService;
+    @MockBean private ReclamoListadoService reclamoListadoService;
     @MockBean private ReclamoService reclamoService;
     @MockBean private RecuperacionPasswordService recuperacionPasswordService;
     @MockBean private ReparacionMaterialService reparacionMaterialService;
@@ -124,11 +125,14 @@ class AutorizacionPorRolTest {
         l.add(ep(HttpMethod.DELETE, "/api/materiales/1", A));
 
         // Reclamos
-        l.add(ep(HttpMethod.GET, "/api/reclamos", T, A));
+        l.add(ep(HttpMethod.GET, "/api/reclamos", A));
+        l.add(ep(HttpMethod.GET, "/api/reclamos/resumen", A));
         l.add(ep(HttpMethod.GET, "/api/reclamos/1/paquete", T, A));
         l.add(ep(HttpMethod.GET, "/api/reclamos/mis-reclamos", V));
         l.add(ep(HttpMethod.POST, "/api/reclamos", V, A));
         l.add(ep(HttpMethod.PATCH, "/api/reclamos/1/estado?estado=ASIGNADO&observacion=x", T, A));
+        l.add(ep(HttpMethod.PATCH, "/api/reclamos/1/estado?estado=RECHAZADO&observacion=x", A));
+        l.add(ep(HttpMethod.PATCH, "/api/reclamos/1/estado?estado=CERRADO&observacion=x", A));
         l.add(ep(HttpMethod.POST, "/api/reclamos/1/respuesta-edea", T, A));
         l.add(ep(HttpMethod.DELETE, "/api/reclamos/1", A));
 

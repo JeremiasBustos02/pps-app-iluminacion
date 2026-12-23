@@ -1,24 +1,33 @@
 package com.controller;
 
+import com.dto.FiltroReclamos;
+import com.dto.PaginaDTO;
 import com.dto.ReclamoDTO;
+import com.dto.ReclamoListadoDTO;
 import com.dto.ReclamoPaqueteDTO;
 import com.dto.ReclamoResponseDTO;
 import com.dto.RespuestaEdeaRequest;
+import com.dto.ResumenReclamosDTO;
 import com.entity.Reclamo;
 import com.entity.Usuario;
 import com.enums.EstadoReclamo;
+import com.enums.OrdenReclamos;
 import com.enums.Rol;
 import com.service.HojaDeRutaService;
+import com.service.ReclamoListadoService;
 import com.service.ReclamoService;
 import com.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -29,21 +38,36 @@ public class ReclamoController {
     private ReclamoService reclamoService;
 
     @Autowired
+    private ReclamoListadoService reclamoListadoService;
+
+    @Autowired
     private UsuarioService usuarioService;
 
     @Autowired
     private HojaDeRutaService hojaDeRutaService;
 
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'TECNICO')")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @GetMapping
-    public ResponseEntity<List<ReclamoResponseDTO>> getAll(
-            @RequestParam(required = false) EstadoReclamo estado,
+    public PaginaDTO<ReclamoListadoDTO> listar(
+            @RequestParam(required = false) List<EstadoReclamo> estado,
             @RequestParam(required = false) Long zonaId,
-            @RequestParam(required = false) Long tipoReclamoId) {
-        List<ReclamoResponseDTO> list = reclamoService.filtrar(estado, zonaId, tipoReclamoId).stream()
-                .map(ReclamoResponseDTO::new)
-                .toList();
-        return ResponseEntity.ok(list);
+            @RequestParam(required = false) Long tipoReclamoId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(defaultValue = "false") boolean vencidos,
+            @RequestParam(defaultValue = "false") boolean sinAtender,
+            @RequestParam(required = false) String texto,
+            @RequestParam(defaultValue = "ANTIGUEDAD") OrdenReclamos orden,
+            @RequestParam(defaultValue = "1") int pagina,
+            @RequestParam(defaultValue = "20") int tamano) {
+        return reclamoListadoService.listar(new FiltroReclamos(estado, zonaId, tipoReclamoId, desde, hasta,
+                vencidos, sinAtender, texto), orden, pagina, tamano);
+    }
+
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @GetMapping("/resumen")
+    public ResumenReclamosDTO resumen() {
+        return reclamoListadoService.resumen();
     }
 
     @GetMapping("/{id}")
@@ -95,7 +119,12 @@ public class ReclamoController {
 
     @PatchMapping("/{id}/estado")
     @PreAuthorize("hasAnyRole('TECNICO', 'ADMINISTRADOR')")
-    public ResponseEntity<ReclamoResponseDTO> updateEstado(@PathVariable Long id, @RequestParam EstadoReclamo estado, @RequestParam String observacion) {
+    public ResponseEntity<ReclamoResponseDTO> updateEstado(@PathVariable Long id, @RequestParam EstadoReclamo estado, @RequestParam String observacion,
+                                                            Authentication auth) {
+        // Rechazar y cerrar son decisiones del administrador; el técnico escala o reagenda
+        if ((estado == EstadoReclamo.RECHAZADO || estado == EstadoReclamo.CERRADO) && !tieneRol(auth, Rol.ADMINISTRADOR)) {
+            throw new AccessDeniedException("Solo un administrador puede rechazar o cerrar un reclamo");
+        }
         // RF-20: la resolución siempre pasa por el diagnóstico (RF-13) y las observaciones (RF-14)
         if (estado == EstadoReclamo.RESUELTO) {
             throw new IllegalArgumentException(
@@ -130,8 +159,7 @@ public class ReclamoController {
     private ReclamoResponseDTO respuestaSegunRol(Reclamo reclamo) {
         ReclamoResponseDTO dto = new ReclamoResponseDTO(reclamo);
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean esVecino = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_VECINO"));
+        boolean esVecino = tieneRol(auth, Rol.VECINO);
         boolean esPropio = reclamo.getUsuario() != null
                 && String.valueOf(reclamo.getUsuario().getDni()).equals(auth.getName());
         if (esVecino && !esPropio) {
@@ -139,5 +167,9 @@ public class ReclamoController {
             dto.setUsuarioNombre(null);
         }
         return dto;
+    }
+
+    private static boolean tieneRol(Authentication auth, Rol rol) {
+        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + rol));
     }
 }
