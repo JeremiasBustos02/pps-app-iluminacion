@@ -23,7 +23,6 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class HojaDeRutaService {
@@ -38,14 +37,6 @@ public class HojaDeRutaService {
     private ReclamoService reclamoService;
     @Autowired
     private ReparacionService reparacionService;
-
-    public List<HojaDeRuta> findAll() {
-        return hojaDeRutaRepository.findAll();
-    }
-
-    public Optional<HojaDeRuta> findById(Long id) {
-        return hojaDeRutaRepository.findById(id);
-    }
 
     public HojaDeRuta save(HojaDeRuta hojaDeRuta) {
         return hojaDeRutaRepository.save(hojaDeRuta);

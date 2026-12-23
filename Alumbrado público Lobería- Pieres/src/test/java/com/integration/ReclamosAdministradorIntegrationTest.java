@@ -2,51 +2,20 @@ package com.integration;
 
 import com.entity.Cuadrilla;
 import com.entity.HojaDeRuta;
-import com.entity.HojaDeRutaReclamo;
-import com.entity.Luminaria;
 import com.entity.Reclamo;
 import com.entity.ReclamoHistorial;
-import com.entity.Usuario;
 import com.enums.EstadoReclamo;
 import com.enums.Rol;
 import com.jayway.jsonpath.JsonPath;
-import com.notificacion.NotificacionRepository;
-import com.repository.CuadrillaRepository;
-import com.repository.HojaDeRutaReclamoRepository;
-import com.repository.HojaDeRutaRepository;
-import com.repository.LuminariaRepository;
-import com.repository.ReclamoHistorialRepository;
-import com.repository.ReclamoRepository;
-import com.repository.TipoReclamoRepository;
-import com.repository.UsuarioRepository;
-import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.ResultSet;
-import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -55,65 +24,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Pantalla "Reclamos" del administrador con la app real. Igual que los otros tests de integración: base propia
- * ({@code alumbrado_admin_it}) y se omite si no hay Postgres. Cada test busca por el nombre de su vecino, que es único,
- * así no lo afectan los reclamos de los demás.
- */
-@SpringBootTest(properties = {"notificaciones.proceso.enabled=false", "spring.jpa.properties.hibernate.generate_statistics=true"})
-@AutoConfigureMockMvc
+/** Pantalla "Reclamos" del administrador. Cada test busca por el nombre de su vecino, que es único. */
 @DisplayName("Integración: reclamos del administrador")
-class ReclamosAdministradorIntegrationTest {
-
-    private static final String HOST = System.getProperty("it.db.host", "localhost:5432");
-    private static final String BD = "alumbrado_admin_it";
-    private static final String PASSWORD = "clave-de-prueba-123";
-    private static final AtomicLong DNIS = new AtomicLong(System.currentTimeMillis() * 100); // distinto en cada corrida
-
-    @DynamicPropertySource
-    static void baseDeDatos(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> "jdbc:postgresql://" + HOST + "/" + BD);
-    }
-
-    @BeforeAll
-    static void crearBase() {
-        try (Connection c = DriverManager.getConnection("jdbc:postgresql://" + HOST + "/postgres", "postgres", "postgres");
-             Statement st = c.createStatement()) {
-            ResultSet rs = st.executeQuery("SELECT 1 FROM pg_database WHERE datname = '" + BD + "'");
-            if (!rs.next()) {
-                st.execute("CREATE DATABASE " + BD);
-            }
-        } catch (Exception e) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(false, "Sin Postgres en " + HOST + ": " + e.getMessage());
-        }
-    }
-
-    @Autowired private MockMvc mockMvc;
-    @Autowired private EntityManagerFactory emf;
-    @Autowired private UsuarioRepository usuarioRepository;
-    @Autowired private ReclamoRepository reclamoRepository;
-    @Autowired private ReclamoHistorialRepository historialRepository;
-    @Autowired private LuminariaRepository luminariaRepository;
-    @Autowired private TipoReclamoRepository tipoReclamoRepository;
-    @Autowired private CuadrillaRepository cuadrillaRepository;
-    @Autowired private HojaDeRutaRepository hojaDeRutaRepository;
-    @Autowired private HojaDeRutaReclamoRepository hojaDeRutaReclamoRepository;
-    @Autowired private NotificacionRepository notificacionRepository;
-    @Autowired private PasswordEncoder passwordEncoder;
-
-    private final LocalDateTime ahora = LocalDateTime.now().withNano(0);
-    private Usuario vecino;
-    private Cuadrilla cuadrilla;
-    private String clave, tokenAdmin, tokenTecnico;
-
-    @BeforeEach
-    void escenario() throws Exception {
-        clave = "García" + DNIS.incrementAndGet();
-        vecino = usuario(Rol.VECINO, clave);
-        tokenAdmin = login(usuario(Rol.ADMINISTRADOR, "Admin IT"));
-        tokenTecnico = login(usuario(Rol.TECNICO, "Técnico IT"));
-        cuadrilla = cuadrilla();
-    }
+class ReclamosAdministradorIntegrationTest extends PanelAdministradorBase {
 
     // --- filtros, orden y páginas ---------------------------------------------------------------
 
@@ -363,10 +276,7 @@ class ReclamosAdministradorIntegrationTest {
     }
 
     private long consultasAlListar(int esperados) throws Exception {
-        Statistics estadisticas = emf.unwrap(SessionFactory.class).getStatistics();
-        estadisticas.clear();
-        listar("tamano=100&texto={t}", clave).andExpect(jsonPath("$.items.length()").value(esperados));
-        return estadisticas.getPrepareStatementCount();
+        return consultas(() -> listar("tamano=100&texto={t}", clave).andExpect(jsonPath("$.items.length()").value(esperados)));
     }
 
     private ResultActions listar(String consulta, Object... valores) throws Exception {
@@ -386,11 +296,6 @@ class ReclamosAdministradorIntegrationTest {
         return leerIds(listar("tamano=100&texto={t}", texto), "$.items[*].id");
     }
 
-    private static List<Long> leerIds(ResultActions r, String ruta) throws Exception {
-        List<Number> ids = JsonPath.read(r.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), ruta);
-        return ids.stream().map(Number::longValue).toList();
-    }
-
     private String resumenJson() throws Exception {
         return enviar(get("/api/reclamos/resumen"), tokenAdmin, null).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -402,75 +307,5 @@ class ReclamosAdministradorIntegrationTest {
 
     private ResultActions cambiar(String token, Reclamo r, String estado, String motivo) throws Exception {
         return enviar(patch("/api/reclamos/" + r.getId() + "/estado").param("estado", estado).param("observacion", motivo), token, null);
-    }
-
-    private EstadoReclamo estado(Reclamo r) {
-        return reclamoRepository.findById(r.getId()).orElseThrow().getEstado();
-    }
-
-    private Reclamo reclamo(EstadoReclamo estado, LocalDateTime fecha, long tipoId) {
-        Luminaria luminaria = luminariaRepository.findById(1L).orElseThrow();
-        Reclamo r = new Reclamo();
-        r.setNumeroSeguimiento("REC-IT-" + DNIS.incrementAndGet());
-        r.setLuminaria(luminaria);
-        r.setTipoReclamo(tipoReclamoRepository.findById(tipoId).orElseThrow());
-        r.setUsuario(vecino);
-        r.setEstado(estado);
-        r.setFecha(fecha);
-        if (estado == EstadoReclamo.ESPERA_EDEA) {
-            r.setSlaPausadoDesde(fecha);
-        }
-        return reclamoRepository.save(r);
-    }
-
-    private Reclamo conLimite(Reclamo r, LocalDateTime limite) {
-        r.setFechaLimite(limite);
-        return reclamoRepository.save(r);
-    }
-
-    private Reclamo enHoja(Reclamo r, Cuadrilla c, LocalDateTime fecha) {
-        HojaDeRutaReclamo hr = new HojaDeRutaReclamo();
-        hr.setHojaDeRuta(hoja(c, fecha));
-        hr.setReclamo(r);
-        hojaDeRutaReclamoRepository.save(hr);
-        return r;
-    }
-
-    private HojaDeRuta hoja(Cuadrilla c, LocalDateTime fecha) {
-        HojaDeRuta h = new HojaDeRuta();
-        h.setCuadrilla(c);
-        h.setFecha(fecha);
-        return hojaDeRutaRepository.save(h);
-    }
-
-    private Cuadrilla cuadrilla() {
-        Cuadrilla c = new Cuadrilla();
-        c.setNombre("Cuadrilla admin " + DNIS.incrementAndGet());
-        return cuadrillaRepository.save(c);
-    }
-
-    private Usuario usuario(Rol rol, String nombre) {
-        long dni = DNIS.incrementAndGet();
-        Usuario u = new Usuario();
-        u.setNombre(nombre);
-        u.setEmail("it." + dni + "@test.local");
-        u.setDni(dni);
-        u.setRol(rol);
-        u.setPasswordHash(passwordEncoder.encode(PASSWORD));
-        return usuarioRepository.save(u);
-    }
-
-    private String login(Usuario u) throws Exception {
-        return JsonPath.read(mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"dni\":" + u.getDni() + ",\"password\":\"" + PASSWORD + "\"}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
-    }
-
-    private ResultActions enviar(MockHttpServletRequestBuilder req, String token, String json) throws Exception {
-        req.header("Authorization", "Bearer " + token).characterEncoding(StandardCharsets.UTF_8);
-        if (json != null) {
-            req.contentType(MediaType.APPLICATION_JSON).content(json);
-        }
-        return mockMvc.perform(req);
     }
 }

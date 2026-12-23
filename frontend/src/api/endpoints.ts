@@ -3,10 +3,12 @@ import type {
   Componente,
   Cuadrilla,
   EstadoReclamo,
+  FiltrosHojas,
   FiltrosReclamos,
   FotoReclamo,
-  HojaDeRuta,
   HojaDelDia,
+  HojaDetalle,
+  HojaListado,
   LoginResponse,
   Luminaria,
   LuminariaAlta,
@@ -74,16 +76,6 @@ export const reclamosApi = {
   /** Solo administrador. */
   listar: ({ estados, ...filtros }: FiltrosReclamos, pagina = 1, tamano = 20) =>
     api.get<Pagina<ReclamoListado>>('/reclamos', { ...filtros, estado: estados?.join(','), pagina, tamano }),
-  /** Recorre todas las páginas: para armar una hoja de ruta hay que poder elegir entre todos. */
-  listarTodos: async (filtros: FiltrosReclamos) => {
-    const todos: ReclamoListado[] = []
-    for (let pagina = 1, total = 1; pagina <= total; pagina++) {
-      const p = await reclamosApi.listar(filtros, pagina, 100)
-      todos.push(...p.items)
-      total = p.totalPaginas
-    }
-    return todos
-  },
   resumen: () => api.get<ResumenReclamos>('/reclamos/resumen'),
   obtener: (id: number) => api.get<Reclamo>(`/reclamos/${id}`),
   paquete: (id: number) => api.get<ReclamoPaquete>(`/reclamos/${id}/paquete`, undefined, 'No encontramos ese reclamo.'),
@@ -130,10 +122,13 @@ export const hojasRutaApi = {
       `/hojas-de-ruta/mi-hoja-del-dia/reclamos/${reclamoId}/atender`,
       datos,
     ),
-  crear: (cuadrillaId: number, fecha: string) =>
-    api.post<HojaDeRuta>('/hojas-de-ruta', { cuadrilla: { id: cuadrillaId }, fecha }),
-  agregarReclamos: (hojaDeRutaId: number, reclamoIds: number[]) =>
-    api.post<void>('/hoja-ruta-reclamos/batch', { hojaDeRutaId, reclamoIds }, { ignorarCuerpo: true }),
+  /** Solo administrador. */
+  listar: (filtros: FiltrosHojas, pagina = 1, tamano = 20) =>
+    api.get<Pagina<HojaListado>>('/hojas-de-ruta', { ...filtros, pagina, tamano }),
+  detalle: (id: number) => api.get<HojaDetalle>(`/hojas-de-ruta/${id}`, undefined, 'No encontramos esa hoja de ruta.'),
+  /** Crea la hoja y asigna los reclamos, o no hace nada. 409: alguno ya no se puede asignar (el mensaje dice cuál). */
+  crearConReclamos: (cuadrillaId: number, fecha: string, reclamoIds: number[]) =>
+    api.post<HojaListado>('/hojas-de-ruta/con-reclamos', { cuadrillaId, fecha, reclamoIds }),
 }
 
 export const usuariosApi = {

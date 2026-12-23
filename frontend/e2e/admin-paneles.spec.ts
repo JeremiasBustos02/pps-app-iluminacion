@@ -96,7 +96,7 @@ test.describe('Navegación', () => {
     await entrarCon(page, admin, '/admin/mapa')
     const secciones: [string, RegExp, string][] = [
       ['Reclamos', /\/admin\/reclamos$/, 'Reclamos'],
-      ['Hojas de ruta', /\/admin\/hojas-de-ruta\/nueva$/, 'Nueva hoja de ruta'],
+      ['Hojas de ruta', /\/admin\/hojas-de-ruta$/, 'Hojas de ruta'],
       ['Stock de materiales', /\/admin\/stock$/, 'Gestión de stock'],
       ['Dashboard', /\/admin\/dashboard$/, 'Dashboard de reportes'],
       ['Usuarios', /\/admin\/usuarios$/, 'Usuarios'],

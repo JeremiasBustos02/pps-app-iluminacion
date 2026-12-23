@@ -147,7 +147,8 @@ public class ReclamoService {
             throw new IllegalArgumentException("Contá por qué se rechaza el reclamo");
         }
 
-        Reclamo reclamo = findById(id)
+        // Bloqueado: si a la vez lo están sumando a una hoja de ruta, se decide sobre cómo quedó y no se pisa
+        Reclamo reclamo = reclamoRepository.bloquearPorId(id)
                 .orElseThrow(() -> new RuntimeException("Reclamo no encontrado: " + id));
 
         EstadoReclamo estadoAnterior = reclamo.getEstado();
@@ -284,11 +285,21 @@ public class ReclamoService {
     }
 
     /**
-     * El reclamo pasó a otra hoja de ruta sin cambiar de estado: queda en el historial y, como para el vecino no
-     * cambió nada, no se le avisa.
+     * RF-19: deja asentado que el reclamo se sumó a una hoja de ruta. El pendiente pasa a asignado. El que ya estaba en
+     * manos de una cuadrilla conserva el estado: queda en el historial y, como para el vecino no cambió nada, no se le
+     * avisa.
      */
     @Transactional
-    public void registrarReasignacion(Reclamo reclamo, Long hojaDeRutaId) {
+    public void asignarAHoja(Reclamo reclamo, Long hojaDeRutaId) {
+        if (reclamo.getEstado() == EstadoReclamo.PENDIENTE) {
+            cambiarEstado(reclamo, EstadoReclamo.ASIGNADO, "Asignado a la hoja de ruta #" + hojaDeRutaId,
+                    EventoNotificacion.ESTADO_CAMBIADO);
+        } else if (reclamo.getEstado().enManosDeCuadrilla()) {
+            registrarReasignacion(reclamo, hojaDeRutaId);
+        }
+    }
+
+    private void registrarReasignacion(Reclamo reclamo, Long hojaDeRutaId) {
         ReclamoHistorial historial = new ReclamoHistorial();
         historial.setReclamo(reclamo);
         historial.setEstadoAnterior(reclamo.getEstado());

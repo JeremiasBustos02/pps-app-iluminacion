@@ -3,7 +3,6 @@ package com.service;
 import com.entity.HojaDeRuta;
 import com.entity.HojaDeRutaReclamo;
 import com.entity.Reclamo;
-import com.enums.EstadoReclamo;
 import com.repository.HojaDeRutaReclamoRepository;
 import com.repository.HojaDeRutaRepository;
 import com.repository.ReclamoRepository;
@@ -49,7 +48,7 @@ public class HojaDeRutaReclamoService {
         List<HojaDeRutaReclamo> creados = new ArrayList<>();
 
         for (Long reclamoId : reclamoIds) {
-            Reclamo reclamo = reclamoRepository.findById(reclamoId)
+            Reclamo reclamo = reclamoRepository.bloquearPorId(reclamoId)
                     .orElseThrow(() -> new RuntimeException("Reclamo no encontrado: " + reclamoId));
 
             if (hojaDeRutaReclamoRepository.findByHojaDeRutaIdAndReclamoId(hojaDeRutaId, reclamoId).isPresent()) {
@@ -61,14 +60,7 @@ public class HojaDeRutaReclamoService {
             hdr.setReclamo(reclamo);
             creados.add(hojaDeRutaReclamoRepository.save(hdr));
 
-            // Al quedar en una hoja de ruta el reclamo deja de estar pendiente (RF-19),
-            // así no se vuelve a ofrecer para otra hoja
-            if (reclamo.getEstado() == EstadoReclamo.PENDIENTE) {
-                reclamoService.updateEstado(reclamoId, EstadoReclamo.ASIGNADO,
-                        "Asignado a la hoja de ruta #" + hojaDeRutaId);
-            } else if (reclamo.getEstado().enManosDeCuadrilla()) {
-                reclamoService.registrarReasignacion(reclamo, hojaDeRutaId);
-            }
+            reclamoService.asignarAHoja(reclamo, hojaDeRutaId);
         }
 
         return creados;

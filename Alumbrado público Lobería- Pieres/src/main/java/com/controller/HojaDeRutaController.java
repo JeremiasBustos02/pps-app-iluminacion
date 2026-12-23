@@ -1,19 +1,27 @@
 package com.controller;
 
+import com.dto.FiltroHojas;
 import com.dto.HojaDelDiaDTO;
+import com.dto.HojaDetalleDTO;
+import com.dto.HojaListadoDTO;
+import com.dto.NuevaHojaRequest;
+import com.dto.PaginaDTO;
 import com.dto.ReparacionDTO;
 import com.dto.ReparacionResponseDTO;
 import com.entity.HojaDeRuta;
 import com.entity.Usuario;
+import com.service.HojaDeRutaAdminService;
 import com.service.HojaDeRutaService;
 import com.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -24,18 +32,30 @@ public class HojaDeRutaController {
     @Autowired
     private HojaDeRutaService hojaDeRutaService;
     @Autowired
+    private HojaDeRutaAdminService hojaDeRutaAdminService;
+    @Autowired
     private UsuarioService usuarioService;
 
     @GetMapping
-    public ResponseEntity<List<HojaDeRuta>> getAll() {
-        return ResponseEntity.ok(hojaDeRutaService.findAll());
+    public PaginaDTO<HojaListadoDTO> listar(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(required = false) Long cuadrillaId,
+            @RequestParam(defaultValue = "1") int pagina,
+            @RequestParam(defaultValue = "20") int tamano) {
+        return hojaDeRutaAdminService.listar(new FiltroHojas(desde, hasta, cuadrillaId), pagina, tamano);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<HojaDeRuta> getById(@PathVariable Long id) {
-        return hojaDeRutaService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public HojaDetalleDTO getById(@PathVariable Long id) {
+        return hojaDeRutaAdminService.detalle(id);
+    }
+
+    // RF-19: la hoja y sus reclamos en una sola operación
+    @PostMapping("/con-reclamos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public HojaListadoDTO crearConReclamos(@RequestBody NuevaHojaRequest pedido) {
+        return hojaDeRutaAdminService.crearConReclamos(pedido);
     }
 
     @PostMapping

@@ -15,6 +15,8 @@ const Cuadrillas = lazy(() => import('./pages/admin/Cuadrillas'))
 const MapaPublico = lazy(() => import('./pages/MapaPublico'))
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const MapaGestion = lazy(() => import('./pages/admin/MapaGestion'))
+const HojasRuta = lazy(() => import('./pages/admin/HojasRuta'))
+const DetalleHojaRuta = lazy(() => import('./pages/admin/DetalleHojaRuta'))
 const NuevaHojaRuta = lazy(() => import('./pages/admin/NuevaHojaRuta'))
 const Reclamos = lazy(() => import('./pages/admin/Reclamos'))
 const DetalleReclamoAdmin = lazy(() => import('./pages/admin/DetalleReclamoAdmin'))
@@ -33,7 +35,7 @@ const MENU_TECNICO: ItemMenu[] = [{ a: '/tecnico/hoja-de-ruta', texto: 'Hoja de 
 const MENU_ADMIN: ItemMenu[] = [
   { a: '/admin/mapa', texto: 'Mapa de gestión', icono: 'pin' },
   { a: '/admin/reclamos', texto: 'Reclamos', icono: 'portapapeles' },
-  { a: '/admin/hojas-de-ruta/nueva', texto: 'Hojas de ruta', icono: 'ruta' },
+  { a: '/admin/hojas-de-ruta', texto: 'Hojas de ruta', icono: 'ruta' },
   { a: '/admin/stock', texto: 'Stock de materiales', icono: 'caja' },
   { a: '/admin/dashboard', texto: 'Dashboard', icono: 'grafico' },
   { a: '/admin/usuarios', texto: 'Usuarios', icono: 'usuario' },
@@ -105,7 +107,9 @@ export default function App() {
               <Route path="mapa" element={<MapaGestion />} />
               <Route path="reclamos" element={<Reclamos />} />
               <Route path="reclamos/:id" element={<DetalleReclamoAdmin />} />
+              <Route path="hojas-de-ruta" element={<HojasRuta />} />
               <Route path="hojas-de-ruta/nueva" element={<NuevaHojaRuta />} />
+              <Route path="hojas-de-ruta/:id" element={<DetalleHojaRuta />} />
               <Route path="stock" element={<Stock />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="usuarios" element={<Usuarios />} />

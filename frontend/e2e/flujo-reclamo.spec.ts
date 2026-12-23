@@ -53,6 +53,7 @@ test.describe.serial('Flujo completo de un reclamo', () => {
 
   test('el administrador lo asigna a una hoja de ruta de hoy', async ({ page }) => {
     await entrarCon(page, admin, '/admin/hojas-de-ruta/nueva')
+    await page.getByLabel('Buscar reclamos').fill(numero)
     const casilla = page.getByRole('checkbox', { name: new RegExp(`Seleccionar ${numero}`) })
     await casilla.check()
     await expect(page.getByRole('button', { name: `Quitar ${numero}` })).toBeVisible()
@@ -61,8 +62,11 @@ test.describe.serial('Flujo completo de un reclamo', () => {
     await page.getByRole('button', { name: 'Confirmar hoja de ruta' }).click()
 
     await expect(page.getByTestId('aviso')).toContainText(`para ${cuadrilla.nombre} con 1 reclamo.`)
+    await expect(page).toHaveURL(/\/admin\/hojas-de-ruta\/\d+$/)
     // Ya asignado: deja de ofrecerse como pendiente
-    await expect(casilla).toBeHidden()
+    await page.goto('/admin/hojas-de-ruta/nueva')
+    await page.getByLabel('Buscar reclamos').fill(numero)
+    await expect(page.getByText('Ningún reclamo coincide con los filtros.')).toBeVisible()
 
     const { items } = await admin.get<{ items: { estado: string }[] }>(`reclamos?texto=${numero}`)
     expect(items.map((r) => r.estado)).toEqual(['ASIGNADO'])

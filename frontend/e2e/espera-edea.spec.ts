@@ -92,6 +92,8 @@ test('el administrador destraba uno de una hoja vieja y lo suma a otra', async (
   const fila = espera.getByRole('listitem').filter({ hasText: reclamo.numeroSeguimiento })
   await expect(fila).toContainText(/Espera desde el \d{2}\/\d{2}\/\d{4}/)
   const casilla = page.getByRole('checkbox', { name: new RegExp(`Seleccionar ${reclamo.numeroSeguimiento}`) })
+  await page.getByLabel('Buscar reclamos').fill(reclamo.numeroSeguimiento)
+  await expect(page.getByText('Ningún reclamo coincide con los filtros.')).toBeVisible()
   await expect(casilla).toHaveCount(0)
 
   await fila.getByRole('button', { name: /^EDEA no lo resolvió/ }).click()

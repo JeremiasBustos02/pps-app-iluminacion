@@ -35,7 +35,7 @@ Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `/ap
 | `GET /api/reclamos`, `GET /api/reclamos/resumen` | ❌ | ❌ | ✅ |
 | `PATCH /api/reclamos/{id}/estado` | ❌ | ✅ salvo `RECHAZADO` y `CERRADO` | ✅ |
 | `GET /api/reclamos/{id}/paquete` | ❌ | ✅ | ✅ |
-| `/api/hojas-de-ruta` (listar, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
+| `/api/hojas-de-ruta` (listar, detalle, `con-reclamos`, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
 | `GET /api/hojas-de-ruta/mi-hoja-del-dia` y `POST …/mi-hoja-del-dia/reclamos/{id}/atender` | ❌ | ✅ | ❌ |
 | `/api/reparacion-materiales/**`, `/api/reparacion-tecnicos/**` | ❌ | ✅ | ✅ |
 | `POST /api/reclamos/{id}/fotos` (solo sobre un reclamo propio) | ✅ | ❌ | ✅ |
@@ -152,11 +152,13 @@ Base: `/api/reclamos`
 |-----------|-------|
 | `estado` | Uno o varios separados por coma: `PENDIENTE,ASIGNADO` |
 | `zonaId`, `tipoReclamoId` | Id |
+| `prioridad` | `ALTA` (3 o más), `MEDIA` (2) o `BAJA` (1 o sin prioridad) |
 | `desde`, `hasta` | Fecha de carga, `AAAA-MM-DD`. Los dos días entran completos |
 | `vencidos=true` | Con el plazo pasado y corriendo: no cuentan los de `ESPERA_EDEA` ni los terminados |
 | `sinAtender=true` | Ver abajo |
+| `porAsignar=true` | Los que necesitan una hoja de ruta: `PENDIENTE` y los sin atender |
 | `texto` | Número de seguimiento, vecino, tipo o número de luminaria. No distingue mayúsculas ni tildes |
-| `orden` | `ANTIGUEDAD` (por defecto) o `VENCIMIENTO` |
+| `orden` | `ANTIGUEDAD` (por defecto), `VENCIMIENTO`, `PRIORIDAD` (y a igual prioridad, antigüedad) o `ESPERA_EDEA` (primero los que esperan a EDEA hace más tiempo) |
 | `pagina`, `tamano` | Desde 1; 20 por página, máximo 100 |
 
 Responde `{items, pagina, tamano, total, totalPaginas}`. Cada item trae `id`, `numeroSeguimiento`, `estado`, `fecha`,
@@ -248,10 +250,25 @@ Base: `/api/hojas-de-ruta`
 
 | Método | Path | Body | Respuesta | Notas |
 |--------|------|------|-----------|-------|
-| GET | `/api/hojas-de-ruta` | — | `200` `HojaDeRuta[]` | |
-| GET | `/api/hojas-de-ruta/{id}` | — | `200` `HojaDeRuta` / `404` | |
-| POST | `/api/hojas-de-ruta` | `HojaDeRuta` (cuadrillaId, fecha) | `201` `HojaDeRuta` | RF-19 |
+| GET | `/api/hojas-de-ruta?desde=&hasta=&cuadrillaId=&pagina=&tamano=` | — | `200` `Pagina<HojaListado>` / `400` | Todos los parámetros son opcionales. De la fecha más nueva a la más vieja; 20 por página, máximo 100 |
+| GET | `/api/hojas-de-ruta/{id}` | — | `200` `{hoja: HojaListado, reclamos: ReclamoDeHoja[]}` / `404` | Los reclamos van de mayor a menor prioridad |
+| POST | `/api/hojas-de-ruta/con-reclamos` | `{cuadrillaId, fecha: "AAAA-MM-DD", reclamoIds: []}` | `201` `HojaListado` / `400` / `409` | RF-19. Crea la hoja y asigna los reclamos en una sola operación. Ver abajo |
+| POST | `/api/hojas-de-ruta` | `HojaDeRuta` (cuadrillaId, fecha) | `201` `HojaDeRuta` | RF-19. Hoja vacía; el panel usa `con-reclamos` |
 | DELETE | `/api/hojas-de-ruta/{id}` | — | `204` | ⚠️ Hard delete |
+
+**`HojaListado`:** `id`, `fecha`, `cuadrillaId`, `cuadrilla`, `vigente` (de hoy o futura, de una cuadrilla activa),
+`reclamos` (cuántos se le asignaron) y `pendientes` (cuántos siguen abiertos sin haber pasado después a otra hoja).
+
+**`ReclamoDeHoja`:** los mismos campos que cada item de `GET /api/reclamos`, más `pasoA` (`{id, fecha, cuadrilla, vigente}`):
+la última hoja a la que se lo reasignó después de esta, o `null`.
+
+**`con-reclamos`:** o queda todo hecho o no queda nada.
+
+- Acepta lo mismo que devuelve `GET /api/reclamos?porAsignar=true`: los `PENDIENTE` (pasan a `ASIGNADO` y se avisa al
+  vecino) y los sin atender (conservan el estado, sin aviso). Los repetidos cuentan una vez.
+- `409` si alguno ya está en otra hoja vigente o cambió de estado; `message` dice cuáles. Si dos personas asignan el
+  mismo reclamo a la vez, entra una sola.
+- `400` si falta un dato, la fecha es anterior a hoy, la cuadrilla no existe o está de baja, o un reclamo no existe.
 
 ### Hoja del día del técnico
 
@@ -267,7 +284,8 @@ Base: `/api/hoja-ruta-reclamos`
 | Método | Path | Body | Respuesta | Notas |
 |--------|------|------|-----------|-------|
 | GET | `/api/hoja-ruta-reclamos/hoja/{hojaDeRutaId}` | — | `200` `HojaDeRutaReclamo[]` | RF-20 |
-| POST | `/api/hoja-ruta-reclamos` | `HojaDeRutaReclamo` (reclamoId, hojaDeRutaId) | `201` `HojaDeRutaReclamo` | Un reclamo por request; no hay alta masiva todavía (RF-19) |
+| POST | `/api/hoja-ruta-reclamos` | `HojaDeRutaReclamo` (reclamoId, hojaDeRutaId) | `201` `HojaDeRutaReclamo` | Un reclamo por request |
+| POST | `/api/hoja-ruta-reclamos/batch` | `{hojaDeRutaId, reclamoIds: []}` | `201` | Suma reclamos a una hoja que ya existe, sin revisar si están en otra. El panel usa `con-reclamos` |
 | DELETE | `/api/hoja-ruta-reclamos/{id}` | — | `204` | |
 
 ---
@@ -331,7 +349,6 @@ Base: `/api/movimientos-stock`
 |--------------------|----|-----------|
 | `POST /api/auth/login` | RF-03 | Login con DNI + contraseña, devuelve JWT |
 | `GET /api/reclamos/propios` | — | Listar reclamos del usuario autenticado |
-| `POST /api/hojas-de-ruta/{id}/reclamos/batch` | RF-19 | Alta masiva de reclamos a una hoja de ruta |
 | `GET /api/componentes` | RF-13 | Catálogo de componentes (lámpara, fotocontrol, balasto, cableado) |
 | `GET /api/reportes/reclamos-por-zona` | RF-21 | Indicador para dashboard administrativo |
 | `GET /api/reportes/tiempo-promedio-resolucion` | RF-21 | Indicador para dashboard administrativo |

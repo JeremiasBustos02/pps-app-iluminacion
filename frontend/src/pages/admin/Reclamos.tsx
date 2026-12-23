@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { reclamosApi, zonasApi } from '../../api/endpoints'
-import { BadgeEstado, BadgePrioridad, BadgeSinAtender, BadgeVencimiento } from '../../components/Badges'
+import { BadgePrioridad } from '../../components/Badges'
+import { Buscador } from '../../components/Buscador'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
-import { Icono } from '../../components/Icono'
 import { Paginacion } from '../../components/Paginacion'
+import { MarcasReclamo, PlazoReclamo } from '../../components/ResumenReclamo'
 import { EncabezadoPagina } from '../../layouts/PanelLayout'
 import type { EstadoReclamo, OrdenReclamos, ReclamoListado } from '../../types/api'
 import { ESTADO_TEXTO, ESTADOS_ABIERTOS, fecha } from '../../utils/format'
@@ -43,26 +44,6 @@ function Atajo({ texto, ayuda, cantidad, activo, urgente, onClick }: {
   )
 }
 
-function Marcas({ r }: { r: ReclamoListado }) {
-  return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      <BadgeEstado estado={r.estado} />
-      {r.sinAtender && <BadgeSinAtender />}
-    </span>
-  )
-}
-
-function Plazo({ r }: { r: ReclamoListado }) {
-  if (r.estado === 'ESPERA_EDEA') return <>En pausa desde el {fecha(r.slaPausadoDesde)}</>
-  if (!ESTADOS_ABIERTOS.includes(r.estado)) return <>—</>
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      {fecha(r.fechaEstimadaResolucion)}
-      <BadgeVencimiento fechaLimite={r.fechaEstimadaResolucion} />
-    </span>
-  )
-}
-
 const hojaTexto = (r: ReclamoListado) => (r.hoja ? `${r.hoja.cuadrilla} · ${fecha(r.hoja.fecha)}` : 'Sin hoja')
 
 export default function Reclamos() {
@@ -94,21 +75,8 @@ export default function Reclamos() {
       { replace: true },
     )
 
-  // La búsqueda se dispara un rato después de tipear: tiene que partir de los filtros de ese momento, no de los que
-  // había al escribir (si no, pisaría el filtro que se cambió en el medio)
-  const cambiarActual = useRef(cambiar)
-  useEffect(() => {
-    cambiarActual.current = cambiar
-  })
-
   const textoAplicado = valor('texto')
-  const [texto, setTexto] = useState(textoAplicado)
-  useEffect(() => {
-    if (texto.trim() === textoAplicado) return
-    const espera = setTimeout(() => cambiarActual.current({ texto: texto.trim() }), 350)
-    return () => clearTimeout(espera)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [texto])
+  const [limpiezas, setLimpiezas] = useState(0)
 
   const zonas = useCarga(() => zonasApi.listar())
   const resumen = useCarga(() => reclamosApi.resumen())
@@ -142,7 +110,7 @@ export default function Reclamos() {
   }, [datos])
 
   const limpiar = () => {
-    setTexto('')
+    setLimpiezas((n) => n + 1) // también descarta lo escrito que todavía no se buscó
     setParams(orden === 'VENCIMIENTO' ? { orden } : {}, { replace: true })
   }
   const irAPagina = (n: number) => {
@@ -187,22 +155,13 @@ export default function Reclamos() {
 
         <div className="tarjeta mb-4 p-4">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <Icono
-                nombre="buscar"
-                width={16}
-                height={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-suave"
-              />
-              <input
-                type="search"
-                className="campo min-h-11 pl-9"
-                placeholder="Número, vecino, problema o luminaria"
-                aria-label="Buscar reclamos"
-                value={texto}
-                onChange={(e) => setTexto(e.target.value)}
-              />
-            </div>
+            <Buscador
+              key={limpiezas}
+              valor={textoAplicado}
+              etiqueta="Buscar reclamos"
+              placeholder="Número, vecino, problema o luminaria"
+              onBuscar={(texto) => cambiar({ texto })}
+            />
             <select
               className="campo min-h-11 sm:w-52"
               aria-label="Ordenar por"
@@ -286,7 +245,7 @@ export default function Reclamos() {
             <ul className="space-y-3 lg:hidden">
               {items.map((r) => (
                 <li key={r.id} className="tarjeta relative p-4">
-                  <Marcas r={r} />
+                  <MarcasReclamo r={r} />
                   {/* El enlace cubre toda la tarjeta */}
                   <Link {...detalle(r)} className="mt-2 block text-sm font-semibold after:absolute after:inset-0">
                     {r.tipoReclamoNombre}
@@ -300,7 +259,7 @@ export default function Reclamos() {
                     <dt className="text-suave">Cargado</dt>
                     <dd>{fecha(r.fecha)}</dd>
                     <dt className="text-suave">Plazo</dt>
-                    <dd><Plazo r={r} /></dd>
+                    <dd><PlazoReclamo r={r} /></dd>
                     <dt className="text-suave">Hoja</dt>
                     <dd className="break-words">{hojaTexto(r)}</dd>
                   </dl>
@@ -330,14 +289,14 @@ export default function Reclamos() {
                           <BadgePrioridad prioridad={r.prioridad} />
                         </span>
                       </td>
-                      <td className="px-4 py-3"><Marcas r={r} /></td>
+                      <td className="px-4 py-3"><MarcasReclamo r={r} /></td>
                       <td className="px-4 py-3 text-xs">
                         #{r.luminariaId}
                         {r.zona && <span className="block text-suave">{r.zona}</span>}
                       </td>
                       <td className="px-4 py-3 text-xs">{r.usuarioNombre ?? '—'}</td>
                       <td className="px-4 py-3 text-xs tabular-nums">{fecha(r.fecha)}</td>
-                      <td className="px-4 py-3 text-xs tabular-nums"><Plazo r={r} /></td>
+                      <td className="px-4 py-3 text-xs tabular-nums"><PlazoReclamo r={r} /></td>
                       <td className="px-4 py-3 text-xs">{hojaTexto(r)}</td>
                     </tr>
                   ))}
