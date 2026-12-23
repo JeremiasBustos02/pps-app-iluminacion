@@ -138,7 +138,29 @@ Base: `/api/reclamos`
 | GET | `/api/reclamos/{id}` | — | `200` `Reclamo` / `404` | A un VECINO que consulta un reclamo ajeno le llegan `usuarioId` y `usuarioNombre` en `null` |
 | GET | `/api/reclamos/seguimiento/{numeroSeguimiento}` | — | `200` `Reclamo` / `404` | RF-08. Mismo ocultamiento del autor que el `GET` por id |
 | POST | `/api/reclamos` | `ReclamoRequest` (luminariaId, tipoReclamoId) | `201` `ReclamoResponse` | RF-07/RF-08/RF-09/RF-10. Genera `numeroSeguimiento`, `estado=PENDIENTE` y `tiempoEstimado` automáticamente. ⚠️ `usuarioId` queda `null` hasta que exista JWT |
-| PATCH | `/api/reclamos/{id}/estado?estado=...` | — (query param) | `200` `Reclamo` | RF-20. `estado` es texto libre, sin validación contra una máquina de estados (RF-17 pendiente) |
+| PATCH | `/api/reclamos/{id}/estado?estado=...&observacion=...` | — (query params) | `200` `Reclamo` / `400` si la transición no es válida | RF-20. TECNICO o ADMINISTRADOR. No sirve para pasar a `RESUELTO` ni para sacar un reclamo de `ESPERA_EDEA` |
+| POST | `/api/reclamos/{id}/respuesta-edea` | `{ resuelto: boolean, detalle?: string }` | `200` `Reclamo` / `400` / `404` / `409` si ya no espera a EDEA | RF-17. Ver abajo |
+
+**Transiciones** (`EstadoReclamo`):
+
+| Desde | Hacia |
+|-------|-------|
+| `PENDIENTE` | `ASIGNADO`, `RECHAZADO` |
+| `ASIGNADO` | `ESPERA_EDEA`, `ESPERA_MATERIAL`, `RESUELTO`, `PENDIENTE` |
+| `ESPERA_EDEA` | `RESUELTO`, `ASIGNADO`, `PENDIENTE`, solo con `respuesta-edea` |
+| `ESPERA_MATERIAL` | `ASIGNADO`, `RESUELTO` |
+| `RESUELTO` | `CERRADO`, `ASIGNADO` |
+| `RECHAZADO` | `PENDIENTE` |
+| `CERRADO` | — |
+
+**Respuesta de EDEA:** es la única salida de `ESPERA_EDEA`. El ADMINISTRADOR responde por cualquier reclamo; el TECNICO,
+solo por los de la hoja de hoy de su cuadrilla.
+
+- `resuelto: true` → `RESUELTO`, sin reparación ni consumo de stock. `detalle` es opcional.
+- `resuelto: false` → `ASIGNADO` si el reclamo está en una hoja de hoy o futura de una cuadrilla vigente; si no,
+  `PENDIENTE`. `detalle` es obligatorio.
+- `detalle` admite 200 caracteres y queda en el historial. En los dos casos se reanuda el plazo.
+- Mientras el reclamo espera, `Reclamo.slaPausadoDesde` trae la fecha de inicio de la pausa.
 
 **Pendiente:** `GET /api/reclamos/propios` (RF: consulta de reclamos propios), filtros por estado/zona/
 prioridad, endpoint "Paquete de Reclamo" (RF-11).

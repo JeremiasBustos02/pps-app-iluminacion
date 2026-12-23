@@ -11,7 +11,8 @@ reparación. **Los dos canales vienen apagados**: los avisos se escriben en el l
    reclamo: se reintenta a 1 min, 5 min, 30 min y 2 h, y al quinto fallo queda `FALLIDA`.
 3. Antes de cada envío se vuelve a mirar el consentimiento. Si el vecino se dio de baja, queda `CANCELADA`.
 
-- Al pasar a `RESUELTO` sale solo el aviso de reparación realizada, no también el de cambio de estado.
+- Al pasar a `RESUELTO` por una reparación sale solo el aviso de reparación realizada, no también el de cambio de
+  estado. Si lo resolvió EDEA es al revés: sale solo el de cambio de estado, porque la municipalidad no reparó nada.
 - Si hay un aviso sin enviar de un reclamo y llega otro, sale solo el último.
 - El envío es "al menos una vez": si el servidor se corta justo después de enviar, ese aviso se puede repetir.
 - `notificacion.enviada_por` dice con qué salió. `LOG` significa que fue simulado, así que al activar un

@@ -196,6 +196,8 @@ export interface Reclamo {
   fecha: string
   tiempoEstimado: number | null
   slaPausado: boolean
+  /** Desde cuándo espera a EDEA (null si no está esperando). */
+  slaPausadoDesde: string | null
   fechaEstimadaResolucion: string | null
   luminariaId: number
   tipoReclamoId: number

@@ -94,7 +94,7 @@ public class ReparacionService {
         // 1. Asociar Reclamo y resolverlo, o bloquearlo si falta algún repuesto
         if (dto.getReclamoId() != null) {
             // Pasa por updateEstado para validar la transición y dejar registro en el historial
-            // (un reclamo en ESPERA_EDEA no puede resolverse sin antes recibir el alta de EDEA, RF-17)
+            // (un reclamo en ESPERA_EDEA se rechaza hasta que se registre la respuesta de EDEA, RF-17)
             Reclamo reclamo = disponibilidad.isBloqueadoPorMaterial()
                     ? reclamoService.updateEstado(dto.getReclamoId(), EstadoReclamo.ESPERA_MATERIAL,
                             "Bloqueado por falta de material: " + repuestosFaltantes(disponibilidad))

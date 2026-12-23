@@ -3,9 +3,12 @@ package com.controller;
 import com.dto.ReclamoDTO;
 import com.dto.ReclamoPaqueteDTO;
 import com.dto.ReclamoResponseDTO;
+import com.dto.RespuestaEdeaRequest;
 import com.entity.Reclamo;
 import com.entity.Usuario;
 import com.enums.EstadoReclamo;
+import com.enums.Rol;
+import com.service.HojaDeRutaService;
 import com.service.ReclamoService;
 import com.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +30,9 @@ public class ReclamoController {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private HojaDeRutaService hojaDeRutaService;
 
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'TECNICO')")
     @GetMapping
@@ -97,6 +103,20 @@ public class ReclamoController {
         }
         Reclamo actualizado = reclamoService.updateEstado(id, estado, observacion);
         return ResponseEntity.ok(new ReclamoResponseDTO(actualizado));
+    }
+
+    // RF-17: "EDEA ya lo resolvió" o "EDEA no lo resolvió". El técnico, solo sobre su hoja de hoy (como al atender)
+    @PostMapping("/{id}/respuesta-edea")
+    @PreAuthorize("hasAnyRole('TECNICO', 'ADMINISTRADOR')")
+    public ResponseEntity<ReclamoResponseDTO> registrarRespuestaEdea(@PathVariable Long id,
+                                                                     @RequestBody RespuestaEdeaRequest respuesta) {
+        String dni = SecurityContextHolder.getContext().getAuthentication().getName();
+        Usuario usuario = usuarioService.findByDni(Long.valueOf(dni))
+                .orElseThrow(() -> new RuntimeException("Usuario autenticado no encontrado"));
+        if (usuario.getRol() == Rol.TECNICO) {
+            hojaDeRutaService.exigirEnMiHojaDelDia(usuario.getId(), id);
+        }
+        return ResponseEntity.ok(new ReclamoResponseDTO(reclamoService.registrarRespuestaEdea(id, respuesta)));
     }
 
     @DeleteMapping("/{id}")

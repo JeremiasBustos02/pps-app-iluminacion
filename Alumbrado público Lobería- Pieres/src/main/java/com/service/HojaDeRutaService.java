@@ -98,12 +98,7 @@ public class HojaDeRutaService {
             throw new IllegalArgumentException("Debe cargar las observaciones del trabajo realizado");
         }
 
-        boolean enHojaDelDia = findMiHojaDelDia(usuarioId).stream()
-                .anyMatch(hoja -> hojaDeRutaReclamoRepository
-                        .findByHojaDeRutaIdAndReclamoId(hoja.getId(), reclamoId).isPresent());
-        if (!enHojaDelDia) {
-            throw new IllegalArgumentException("El reclamo no está en la hoja de ruta del día de su cuadrilla");
-        }
+        exigirEnMiHojaDelDia(usuarioId, reclamoId);
 
         Reclamo reclamo = reclamoService.findById(reclamoId)
                 .orElseThrow(() -> new RuntimeException("Reclamo no encontrado: " + reclamoId));
@@ -120,6 +115,18 @@ public class HojaDeRutaService {
         diagnostico.setTecnicosIds(tecnicos);
 
         return reparacionService.registrarReparacion(diagnostico);
+    }
+
+    /**
+     * El técnico solo actúa sobre los reclamos de la hoja de hoy de su cuadrilla. Consulta sin cargar el reclamo:
+     * si quedara en la sesión de JPA, registrarRespuestaEdea lo vería como estaba antes de bloquearlo.
+     */
+    public void exigirEnMiHojaDelDia(Long usuarioId, Long reclamoId) {
+        boolean enHojaDelDia = findMiHojaDelDia(usuarioId).stream()
+                .anyMatch(hoja -> hojaDeRutaReclamoRepository.existsByHojaDeRutaIdAndReclamoId(hoja.getId(), reclamoId));
+        if (!enHojaDelDia) {
+            throw new IllegalArgumentException("El reclamo no está en la hoja de ruta del día de su cuadrilla");
+        }
     }
 
     private Long cuadrillaDelTecnico(Long usuarioId) {

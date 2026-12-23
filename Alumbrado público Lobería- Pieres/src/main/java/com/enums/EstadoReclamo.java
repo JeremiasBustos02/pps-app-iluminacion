@@ -5,7 +5,8 @@ import java.util.Set;
 public enum EstadoReclamo {
     PENDIENTE(Set.of("ASIGNADO", "RECHAZADO")),
     ASIGNADO(Set.of("ESPERA_EDEA", "ESPERA_MATERIAL", "RESUELTO", "PENDIENTE")),
-    ESPERA_EDEA(Set.of("ASIGNADO")),
+    // RF-17: solo se sale registrando la respuesta de EDEA (ReclamoService.registrarRespuestaEdea)
+    ESPERA_EDEA(Set.of("ASIGNADO", "PENDIENTE", "RESUELTO")),
     // RF-18: bloqueado por falta de repuesto en stock
     ESPERA_MATERIAL(Set.of("ASIGNADO", "RESUELTO")),
     RESUELTO(Set.of("CERRADO", "ASIGNADO")),

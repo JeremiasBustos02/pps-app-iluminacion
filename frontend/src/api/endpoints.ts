@@ -81,6 +81,9 @@ export const reclamosApi = {
   crear: (datos: ReclamoRequest) => api.post<Reclamo>('/reclamos', datos),
   cambiarEstado: (id: number, estado: EstadoReclamo, observacion: string) =>
     api.patch<Reclamo>(`/reclamos/${id}/estado`, { estado, observacion }),
+  /** Única forma de sacar un reclamo de ESPERA_EDEA. 409: otra persona ya registró la respuesta. */
+  responderEdea: (id: number, resuelto: boolean, detalle: string) =>
+    api.post<Reclamo>(`/reclamos/${id}/respuesta-edea`, { resuelto, detalle }),
 }
 
 export const fotosApi = {

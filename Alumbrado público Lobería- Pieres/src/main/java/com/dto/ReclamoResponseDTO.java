@@ -15,6 +15,7 @@ public class ReclamoResponseDTO {
     private Integer tiempoEstimado;
     // RF-17: con el SLA pausado (espera EDEA) no se informa fecha estimada al vecino
     private boolean slaPausado;
+    private LocalDateTime slaPausadoDesde;
     private LocalDateTime fechaEstimadaResolucion;
     private Long luminariaId;
     private Long tipoReclamoId;
@@ -28,7 +29,8 @@ public class ReclamoResponseDTO {
         this.estado = reclamo.getEstado();
         this.fecha = reclamo.getFecha();
         this.tiempoEstimado = reclamo.getTiempoEstimado();
-        this.slaPausado = reclamo.getSlaPausadoDesde() != null;
+        this.slaPausadoDesde = reclamo.getSlaPausadoDesde();
+        this.slaPausado = this.slaPausadoDesde != null;
         this.fechaEstimadaResolucion = this.slaPausado ? null : reclamo.getFechaLimite();
 
         if (reclamo.getLuminaria() != null) {

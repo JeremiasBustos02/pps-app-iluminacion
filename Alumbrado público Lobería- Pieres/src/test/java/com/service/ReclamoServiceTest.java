@@ -1,13 +1,16 @@
 package com.service;
 
 import com.dto.ReclamoDTO;
+import com.dto.RespuestaEdeaRequest;
 import com.entity.Luminaria;
 import com.entity.Reclamo;
+import com.entity.ReclamoHistorial;
 import com.entity.TipoReclamo;
 import com.entity.Usuario;
 import com.enums.EstadoReclamo;
 import com.notificacion.EventoNotificacion;
 import com.notificacion.NotificacionService;
+import com.repository.HojaDeRutaReclamoRepository;
 import com.repository.LuminariaRepository;
 import com.repository.ReclamoHistorialRepository;
 import com.repository.ReclamoRepository;
@@ -16,12 +19,21 @@ import com.repository.UsuarioRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,6 +50,7 @@ class ReclamoServiceTest {
     @Mock private TipoReclamoRepository tipoReclamoRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ReclamoHistorialRepository reclamoHistorialRepository;
+    @Mock private HojaDeRutaReclamoRepository hojaDeRutaReclamoRepository;
     @Mock private TiempoEstimadoService tiempoEstimadoService;
     @Mock private NotificacionService notificacionService;
 
@@ -213,21 +226,126 @@ class ReclamoServiceTest {
         assertThat(reclamo.getTiempoEstimado()).isEqualTo(72 + 48);
     }
 
-    @Test
-    @DisplayName("RF-17: volver a ASIGNADO desde ESPERA_EDEA registra el historial y reanuda el SLA")
-    void updateEstadoDesdeEsperaEdeaReanuda() {
+    // --- RF-17: respuesta de EDEA ---
+
+    private Reclamo esperandoAEdea(boolean enHojaVigente) {
         Reclamo reclamo = reclamoEnEstado(EstadoReclamo.ESPERA_EDEA);
         reclamo.setSlaPausadoDesde(java.time.LocalDateTime.now().minusHours(2));
-        when(reclamoRepository.findById(10L)).thenReturn(Optional.of(reclamo));
+        when(reclamoRepository.bloquearPorId(10L)).thenReturn(Optional.of(reclamo));
         when(reclamoRepository.save(org.mockito.ArgumentMatchers.any(Reclamo.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
+        org.mockito.Mockito.lenient().when(hojaDeRutaReclamoRepository
+                .existsByReclamoIdAndHojaDeRutaFechaGreaterThanEqualAndHojaDeRutaCuadrillaDeletedAtIsNull(
+                        10L, java.time.LocalDate.now().atStartOfDay())).thenReturn(enHojaVigente);
+        return reclamo;
+    }
 
-        Reclamo resultado = reclamoService.updateEstado(10L, EstadoReclamo.ASIGNADO, "Alta EDEA recibida");
+    static Stream<Arguments> respuestasDeEdea() {
+        return Stream.of(
+                Arguments.of(true, true, " ", EstadoReclamo.RESUELTO, "EDEA lo resolvió"),
+                Arguments.of(true, false, "Volvió la fase", EstadoReclamo.RESUELTO, "EDEA lo resolvió: Volvió la fase"),
+                Arguments.of(false, true, "Es interno", EstadoReclamo.ASIGNADO, "EDEA no lo resolvió: Es interno"),
+                Arguments.of(false, false, "Es interno", EstadoReclamo.PENDIENTE, "EDEA no lo resolvió: Es interno"));
+    }
 
+    @ParameterizedTest(name = "resuelto={0}, en hoja vigente={1} -> {3}")
+    @MethodSource("respuestasDeEdea")
+    @DisplayName("RF-17: la respuesta de EDEA cambia el estado, reanuda el plazo y deja un historial y un aviso")
+    void respuestaDeEdea(boolean resuelto, boolean enHoja, String detalle, EstadoReclamo destino, String observacion) {
+        Reclamo reclamo = esperandoAEdea(enHoja);
+
+        Reclamo resultado = reclamoService.registrarRespuestaEdea(10L, new RespuestaEdeaRequest(resuelto, detalle));
+
+        assertThat(resultado.getEstado()).isEqualTo(destino);
         assertThat(resultado.getSlaPausadoDesde()).isNull();
-        assertThat(resultado.getMinutosPausa()).isGreaterThanOrEqualTo(119);
-        assertThat(resultado.getFechaLimite()).isAfter(java.time.LocalDateTime.of(2026, 9, 4, 9, 59));
-        verify(reclamoHistorialRepository).save(org.mockito.ArgumentMatchers.any());
+        assertThat(resultado.getMinutosPausa()).isBetween(119, 121);
+        assertThat(resultado.getFechaLimite())
+                .isEqualTo(java.time.LocalDateTime.of(2026, 9, 4, 8, 0).plusMinutes(resultado.getMinutosPausa()));
+
+        ArgumentCaptor<ReclamoHistorial> historial = ArgumentCaptor.forClass(ReclamoHistorial.class);
+        verify(reclamoHistorialRepository).save(historial.capture());
+        assertThat(historial.getValue().getEstadoAnterior()).isEqualTo(EstadoReclamo.ESPERA_EDEA);
+        assertThat(historial.getValue().getEstadoNuevo()).isEqualTo(destino);
+        assertThat(historial.getValue().getObservacion()).isEqualTo(observacion);
+
+        // Nunca como reparación realizada: la municipalidad no reparó nada
+        verify(notificacionService).encolar(EventoNotificacion.ESTADO_CAMBIADO, reclamo);
+        org.mockito.Mockito.verifyNoMoreInteractions(notificacionService);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoReclamo.class, names = "ESPERA_EDEA", mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("RF-17: fuera de ESPERA_EDEA la respuesta se rechaza con 409 y no deja nada")
+    void respuestaDeEdeaFueraDeEspera(EstadoReclamo estado) {
+        Reclamo reclamo = reclamoEnEstado(estado);
+        when(reclamoRepository.bloquearPorId(10L)).thenReturn(Optional.of(reclamo));
+
+        for (boolean resuelto : new boolean[]{true, false}) {
+            assertThatThrownBy(() -> reclamoService.registrarRespuestaEdea(10L, new RespuestaEdeaRequest(resuelto, "x")))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            e -> assertThat(e.getStatusCode().value()).isEqualTo(409));
+        }
+
+        assertThat(reclamo.getEstado()).isEqualTo(estado);
+        org.mockito.Mockito.verifyNoInteractions(reclamoHistorialRepository, notificacionService);
+    }
+
+    @Test
+    @DisplayName("RF-17: exige decir si se resolvió, el detalle si no se resolvió, y respeta el tope")
+    void respuestaDeEdeaInvalida() {
+        assertThatThrownBy(() -> reclamoService.registrarRespuestaEdea(10L, new RespuestaEdeaRequest(null, "x")))
+                .hasMessageContaining("Indicá si EDEA");
+        assertThatThrownBy(() -> reclamoService.registrarRespuestaEdea(10L, new RespuestaEdeaRequest(false, "  ")))
+                .hasMessageContaining("Contá qué respondió EDEA");
+        assertThatThrownBy(() -> reclamoService.registrarRespuestaEdea(10L,
+                new RespuestaEdeaRequest(true, "x".repeat(ReclamoService.MAX_DETALLE_EDEA + 1))))
+                .hasMessageContaining("no puede superar los 200");
+        org.mockito.Mockito.verifyNoInteractions(reclamoRepository, reclamoHistorialRepository, notificacionService);
+
+        // El tope más el texto fijo entra en la columna del historial
+        assertThat("EDEA no lo resolvió: ".length() + ReclamoService.MAX_DETALLE_EDEA)
+                .isLessThanOrEqualTo(ReclamoHistorial.MAX_OBSERVACION);
+    }
+
+    // --- Máquina de estados: las 49 combinaciones por updateEstado ---
+
+    private static final Map<EstadoReclamo, Set<EstadoReclamo>> PERMITIDAS = Map.of(
+            EstadoReclamo.PENDIENTE, Set.of(EstadoReclamo.ASIGNADO, EstadoReclamo.RECHAZADO),
+            EstadoReclamo.ASIGNADO, Set.of(EstadoReclamo.ESPERA_EDEA, EstadoReclamo.ESPERA_MATERIAL,
+                    EstadoReclamo.RESUELTO, EstadoReclamo.PENDIENTE),
+            EstadoReclamo.ESPERA_EDEA, Set.of(), // solo con la respuesta de EDEA
+            EstadoReclamo.ESPERA_MATERIAL, Set.of(EstadoReclamo.ASIGNADO, EstadoReclamo.RESUELTO),
+            EstadoReclamo.RESUELTO, Set.of(EstadoReclamo.CERRADO, EstadoReclamo.ASIGNADO),
+            EstadoReclamo.CERRADO, Set.of(),
+            EstadoReclamo.RECHAZADO, Set.of(EstadoReclamo.PENDIENTE));
+
+    static Stream<Arguments> combinaciones() {
+        return Arrays.stream(EstadoReclamo.values())
+                .flatMap(desde -> Arrays.stream(EstadoReclamo.values()).map(hasta -> Arguments.of(desde, hasta)));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @MethodSource("combinaciones")
+    @DisplayName("cada transición se permite o se rechaza según la tabla, y la rechazada no deja nada")
+    void transiciones(EstadoReclamo desde, EstadoReclamo hasta) {
+        Reclamo reclamo = reclamoEnEstado(desde);
+        when(reclamoRepository.findById(10L)).thenReturn(Optional.of(reclamo));
+        org.mockito.Mockito.lenient().when(reclamoRepository.save(org.mockito.ArgumentMatchers.any(Reclamo.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        if (PERMITIDAS.get(desde).contains(hasta)) {
+            assertThat(reclamoService.updateEstado(10L, hasta, "x").getEstado()).isEqualTo(hasta);
+            verify(reclamoHistorialRepository).save(org.mockito.ArgumentMatchers.any());
+            return;
+        }
+        if (desde == hasta) {
+            assertThat(reclamoService.updateEstado(10L, hasta, "x").getEstado()).isEqualTo(desde);
+        } else {
+            assertThatThrownBy(() -> reclamoService.updateEstado(10L, hasta, "x"))
+                    .hasMessageContaining(desde == EstadoReclamo.ESPERA_EDEA ? "esperando a EDEA" : "No se puede pasar de");
+        }
+        assertThat(reclamo.getEstado()).isEqualTo(desde);
+        org.mockito.Mockito.verifyNoInteractions(reclamoHistorialRepository, notificacionService);
     }
 
     // --- RF-12: avisos al vecino ---

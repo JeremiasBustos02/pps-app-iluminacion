@@ -2,9 +2,11 @@ package com.service;
 
 import com.dto.DisponibilidadMaterialesDTO;
 import com.dto.ReclamoDTO;
+import com.dto.RespuestaEdeaRequest;
 import com.entity.*;
 import com.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com.enums.EstadoReclamo;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,8 +14,10 @@ import com.dto.ReclamoPaqueteDTO;
 import com.entity.ReclamoHistorial;
 import com.notificacion.EventoNotificacion;
 import com.notificacion.NotificacionService;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.List;
@@ -21,6 +25,9 @@ import java.util.Optional;
 
 @Service
 public class ReclamoService {
+
+    /** Deja lugar para "EDEA no lo resolvió: " en la observación del historial. El formulario usa el mismo. */
+    static final int MAX_DETALLE_EDEA = 200;
 
     @Autowired
     private ReclamoRepository reclamoRepository;
@@ -39,6 +46,9 @@ public class ReclamoService {
 
     @Autowired
     private ReparacionRepository reparacionRepository;
+
+    @Autowired
+    private HojaDeRutaReclamoRepository hojaDeRutaReclamoRepository;
 
     @Autowired
     private ReparacionService reparacionService;
@@ -142,6 +152,64 @@ public class ReclamoService {
             return reclamo;
         }
 
+        // RF-17: ni la reparación ni un cambio de estado directo pueden saltear la respuesta de EDEA
+        if (estadoAnterior == EstadoReclamo.ESPERA_EDEA) {
+            throw new IllegalArgumentException(
+                    "El reclamo está esperando a EDEA. Registrá primero si EDEA lo resolvió o no");
+        }
+
+        // RF-12: por acá, a RESUELTO solo se llega registrando la reparación (RF-14), así que ese cambio
+        // se avisa como reparación realizada y no también como cambio de estado
+        return cambiarEstado(reclamo, nuevoEstado, observacion, nuevoEstado == EstadoReclamo.RESUELTO
+                ? EventoNotificacion.REPARACION_REALIZADA : EventoNotificacion.ESTADO_CAMBIADO);
+    }
+
+    /**
+     * RF-17: única salida de ESPERA_EDEA. Si EDEA lo resolvió, el reclamo queda RESUELTO sin reparación ni consumo de
+     * stock. Si no, vuelve a la cuadrilla que lo tenga en una hoja de hoy o futura; sin hoja vigente queda PENDIENTE
+     * para que el administrador lo sume a otra (ASIGNADO en una hoja vieja no lo vería nadie).
+     */
+    @Transactional
+    public Reclamo registrarRespuestaEdea(Long id, RespuestaEdeaRequest respuesta) {
+        if (respuesta.resuelto() == null) {
+            throw new IllegalArgumentException("Indicá si EDEA resolvió el reclamo o no");
+        }
+        String detalle = respuesta.detalle() == null ? "" : respuesta.detalle().trim();
+        if (detalle.length() > MAX_DETALLE_EDEA) {
+            throw new IllegalArgumentException("El detalle no puede superar los " + MAX_DETALLE_EDEA + " caracteres");
+        }
+        if (!respuesta.resuelto() && detalle.isEmpty()) {
+            throw new IllegalArgumentException("Contá qué respondió EDEA para que la cuadrilla sepa cómo seguir");
+        }
+
+        // Con la fila bloqueada, de dos respuestas simultáneas solo entra una: un historial y un aviso
+        Reclamo reclamo = reclamoRepository.bloquearPorId(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reclamo no encontrado: " + id));
+        if (reclamo.getEstado() != EstadoReclamo.ESPERA_EDEA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El reclamo ya no está esperando a EDEA");
+        }
+
+        EstadoReclamo destino;
+        if (respuesta.resuelto()) {
+            destino = EstadoReclamo.RESUELTO;
+        } else {
+            boolean enHojaVigente = hojaDeRutaReclamoRepository
+                    .existsByReclamoIdAndHojaDeRutaFechaGreaterThanEqualAndHojaDeRutaCuadrillaDeletedAtIsNull(
+                            id, LocalDate.now().atStartOfDay());
+            destino = enHojaVigente ? EstadoReclamo.ASIGNADO : EstadoReclamo.PENDIENTE;
+        }
+
+        String observacion = (respuesta.resuelto() ? "EDEA lo resolvió" : "EDEA no lo resolvió")
+                + (detalle.isEmpty() ? "" : ": " + detalle);
+        // No se avisa como reparación realizada: la municipalidad no reparó nada
+        return cambiarEstado(reclamo, destino, observacion, EventoNotificacion.ESTADO_CAMBIADO);
+    }
+
+    // Todo cambio de estado pasa por acá: valida la transición, ajusta el plazo, deja historial y encola un aviso
+    private Reclamo cambiarEstado(Reclamo reclamo, EstadoReclamo nuevoEstado, String observacion,
+                                  EventoNotificacion evento) {
+        EstadoReclamo estadoAnterior = reclamo.getEstado();
+
         if (!estadoAnterior.puedeTransicionarA(nuevoEstado)) {
             throw new RuntimeException(
                     "No se puede pasar de " + estadoAnterior + " a " + nuevoEstado);
@@ -173,10 +241,8 @@ public class ReclamoService {
 
         reclamoHistorialRepository.save(historial);
 
-        // 3. RF-12: aviso al vecino. A RESUELTO solo se llega registrando la reparación (RF-14),
-        // así que ese cambio se avisa como reparación realizada y no también como cambio de estado
-        notificacionService.encolar(nuevoEstado == EstadoReclamo.RESUELTO
-                ? EventoNotificacion.REPARACION_REALIZADA : EventoNotificacion.ESTADO_CAMBIADO, reclamoGuardado);
+        // 3. RF-12: aviso al vecino
+        notificacionService.encolar(evento, reclamoGuardado);
 
         return reclamoGuardado;
     }
@@ -187,7 +253,7 @@ public class ReclamoService {
         }
     }
 
-    // RF-17 / RF-10: al recibir el alta de EDEA se corre el plazo por el tiempo pausado
+    // RF-17 / RF-10: al registrar la respuesta de EDEA se corre el plazo por el tiempo pausado
     // y se actualiza el tiempo estimado informado al vecino
     void reanudarSla(Reclamo reclamo, LocalDateTime ahora) {
         LocalDateTime desde = reclamo.getSlaPausadoDesde();
