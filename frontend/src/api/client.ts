@@ -47,25 +47,36 @@ function buildUrl(path: string, params?: Params) {
   return s ? `${url}?${s}` : url
 }
 
-async function extraerMensaje(res: Response): Promise<string> {
-  const texto = await res.text().catch(() => '')
-  if (texto) {
-    try {
-      const json = JSON.parse(texto)
-      if (json && typeof json.message === 'string' && json.message) return json.message
-    } catch {
-      return texto
-    }
+const SIN_CONEXION = 'No pudimos conectarnos. Revisá tu conexión y probá de nuevo.'
+const SERVIDOR_CAIDO = 'El servicio no está respondiendo. Probá de nuevo en un momento.'
+/** Un servidor que acepta el pedido y no contesta dejaría la pantalla cargando para siempre. */
+const ESPERA_MAXIMA_MS = 30_000
+
+/**
+ * Solo se muestra tal cual el `message` que arma nuestro backend para un pedido rechazado (4xx). Lo demás (texto
+ * suelto, HTML del proxy, errores 5xx) se reemplaza por un mensaje propio.
+ */
+async function extraerMensaje(res: Response, opts: RequestOptions): Promise<string> {
+  if (res.status >= 500) return SERVIDOR_CAIDO
+  try {
+    const json = await res.json()
+    if (json && typeof json.message === 'string' && json.message) return json.message
+  } catch {
+    // no es JSON: va el mensaje propio
   }
   switch (res.status) {
     case 401:
-      return 'Tu sesión expiró. Volvé a ingresar.'
+      return opts.auth === false ? 'DNI o contraseña incorrectos.' : 'Tu sesión venció. Ingresá de nuevo.'
     case 403:
-      return 'No tenés permisos para realizar esta operación.'
+      return 'No tenés permiso para hacer esto.'
     case 404:
-      return 'No se encontró el recurso solicitado.'
+      return opts.noEncontrado ?? 'No encontramos lo que buscabas.'
+    case 413:
+      return 'El archivo es demasiado grande.'
+    case 429:
+      return 'Hubo muchos intentos seguidos. Esperá unos minutos y probá de nuevo.'
     default:
-      return `Error ${res.status} al comunicarse con el servidor.`
+      return 'No pudimos completar el pedido. Revisá los datos y probá de nuevo.'
   }
 }
 
@@ -77,6 +88,8 @@ interface RequestOptions {
   ignorarCuerpo?: boolean
   /** La respuesta es un archivo, no JSON. */
   comoArchivo?: boolean
+  /** Qué decir si el servidor responde 404. */
+  noEncontrado?: string
 }
 
 async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
@@ -93,25 +106,32 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
       method,
       headers,
       body: formulario ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+      // Solo al consultar: cortar un envío que quizás llegó invitaría a cargarlo dos veces
+      signal: method === 'GET' ? AbortSignal.timeout?.(ESPERA_MAXIMA_MS) : undefined,
     })
-  } catch {
-    throw new ApiError(0, 'No se pudo conectar con el servidor.')
+  } catch (e) {
+    throw new ApiError(0, e instanceof DOMException && e.name === 'TimeoutError' ? SERVIDOR_CAIDO : SIN_CONEXION)
   }
 
   if (!res.ok) {
-    const mensaje = await extraerMensaje(res)
+    const mensaje = await extraerMensaje(res, opts)
     if (res.status === 401 && opts.auth !== false) onUnauthorized?.()
     throw new ApiError(res.status, mensaje)
   }
 
   if (res.status === 204 || opts.ignorarCuerpo) return undefined as T
-  if (opts.comoArchivo) return (await res.blob()) as T
-  const texto = await res.text()
-  return (texto ? JSON.parse(texto) : undefined) as T
+  try {
+    if (opts.comoArchivo) return (await res.blob()) as T
+    const texto = await res.text()
+    return (texto ? JSON.parse(texto) : undefined) as T
+  } catch {
+    // La respuesta se cortó, o llegó una página HTML en lugar de los datos
+    throw new ApiError(0, SERVIDOR_CAIDO)
+  }
 }
 
 export const api = {
-  get: <T>(path: string, params?: Params) => request<T>('GET', path, { params }),
+  get: <T>(path: string, params?: Params, noEncontrado?: string) => request<T>('GET', path, { params, noEncontrado }),
   archivo: (path: string) => request<Blob>('GET', path, { comoArchivo: true }),
   post: <T>(path: string, body?: unknown, opts?: Omit<RequestOptions, 'body'>) =>
     request<T>('POST', path, { ...opts, body }),
@@ -121,6 +141,6 @@ export const api = {
 }
 
 export function mensajeDeError(e: unknown): string {
-  if (e instanceof Error) return e.message
-  return 'Ocurrió un error inesperado.'
+  // Cualquier otro error es del navegador o del código: su texto es técnico y suele estar en inglés
+  return e instanceof ApiError ? e.message : 'Algo salió mal. Probá de nuevo.'
 }

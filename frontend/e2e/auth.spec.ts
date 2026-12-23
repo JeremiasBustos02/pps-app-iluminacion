@@ -53,7 +53,8 @@ test.describe('Ingreso', () => {
 
   test('sin sesión, una ruta protegida redirige al login', async ({ page }) => {
     await page.goto('/admin/usuarios')
-    await expect(page).toHaveURL(/\/login$/)
+    await expect(page).toHaveURL(/\/login\?formulario/)
+    await expect(page.getByText('Para ver esa pantalla, primero ingresá.')).toBeVisible()
   })
 })
 

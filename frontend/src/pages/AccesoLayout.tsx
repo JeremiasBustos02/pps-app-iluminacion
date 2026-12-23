@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { conservarDestino, type EstadoAcceso } from '../auth/sesion'
 import { BotonTema } from '../components/BotonTema'
 import { BotonWhatsapp } from '../components/BotonWhatsapp'
 import { Icono, type NombreIcono } from '../components/Icono'
@@ -82,19 +83,27 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
   const [params] = useSearchParams()
   const enRegistro = location.pathname.endsWith('/registro')
   const enRecuperacion = /\/(recuperar|restablecer)$/.test(location.pathname)
-  const recienRegistrado = !!(location.state as { registrado?: boolean } | null)?.registrado
+  const estado = location.state as EstadoAcceso | null
+  const recienRegistrado = !!estado?.registrado
   // En el celular el inicio muestra botones; el formulario se abre aparte (?formulario).
   // En tablet y escritorio el formulario siempre está visible.
   const vistaFormulario = enRegistro || enRecuperacion || recienRegistrado || params.has('formulario')
   const esMovil = useEsMovil()
-  // En el celular el formulario se abre como ventana sobre el inicio desenfocado
+  // En el celular el formulario se abre como ventana sobre el inicio desenfocado. El registro ocupa toda la
+  // pantalla: es largo, y un toque afuera borraría lo cargado
   const modalMovil = esMovil && vistaFormulario
   const navigate = useNavigate()
   const tarjeta = useRef<HTMLDivElement>(null)
 
+  // Quien vino del mapa vuelve al mapa, con la luz que había elegido
+  const cerrarVentana = useCallback(() => {
+    if (estado?.luz !== undefined) navigate('/', { replace: true, state: { luz: estado.luz } })
+    else navigate('/login', { state: conservarDestino(estado) })
+  }, [estado, navigate])
+
   useEffect(() => {
     if (!modalMovil) return
-    const cerrar = (e: KeyboardEvent) => e.key === 'Escape' && navigate('/login')
+    const cerrar = (e: KeyboardEvent) => e.key === 'Escape' && !enRegistro && cerrarVentana()
     window.addEventListener('keydown', cerrar)
     const desborde = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -103,7 +112,7 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
       window.removeEventListener('keydown', cerrar)
       document.body.style.overflow = desborde
     }
-  }, [modalMovil, navigate])
+  }, [modalMovil, enRegistro, cerrarVentana])
 
   return (
     <div className="flex min-h-full flex-col bg-fondo">
@@ -148,6 +157,7 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
               <div className="mx-auto mt-9 flex max-w-xs flex-col gap-3.5 sm:hidden">
                 <Link
                   to="/login?formulario"
+                  state={conservarDestino(estado)}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-[15px] font-bold text-[#1d44c7] shadow-[0_8px_20px_-6px_rgb(0_0_0/0.35)] transition active:scale-[0.98]"
                 >
                   Ingresar
@@ -155,6 +165,7 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
                 </Link>
                 <Link
                   to="/registro"
+                  state={conservarDestino(estado)}
                   className="inline-flex items-center justify-center rounded-xl px-5 py-3 text-[15px] font-semibold text-white ring-1 ring-inset ring-white/40 transition hover:bg-white/10 active:scale-[0.98]"
                 >
                   Crear mi cuenta
@@ -165,15 +176,15 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
             <div
               className={
                 modalMovil
-                  ? 'fixed inset-0 z-[1300] flex items-center justify-center p-4'
+                  ? `fixed inset-0 z-[1300] flex items-center justify-center ${enRegistro ? '' : 'p-4'}`
                   : 'max-sm:hidden sm:mx-auto sm:w-full sm:max-w-md lg:max-w-none'
               }
             >
-              {modalMovil && (
+              {modalMovil && !enRegistro && (
                 <button
                   type="button"
                   className="aparecer-fondo absolute inset-0 cursor-default bg-[rgb(8_14_36/0.5)] backdrop-blur-md"
-                  onClick={() => navigate('/login')}
+                  onClick={cerrarVentana}
                   aria-label="Cerrar"
                   tabIndex={-1}
                 />
@@ -183,14 +194,18 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
                 role={modalMovil ? 'dialog' : undefined}
                 aria-modal={modalMovil || undefined}
                 aria-labelledby={modalMovil ? 'titulo-acceso' : undefined}
-                className={`relative w-full rounded-2xl bg-superficie p-6 text-tinta shadow-elevada ring-1 ring-black/5 sm:p-8 ${
-                  modalMovil ? 'subir-tarjeta max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto' : ''
+                className={`relative w-full bg-superficie p-6 text-tinta shadow-elevada ring-1 ring-black/5 sm:p-8 ${
+                  !modalMovil
+                    ? 'rounded-2xl'
+                    : enRegistro
+                      ? 'h-full overflow-y-auto'
+                      : 'subir-tarjeta max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto rounded-2xl'
                 }`}
               >
                 {modalMovil && (
                   <button
                     type="button"
-                    onClick={() => navigate('/login')}
+                    onClick={cerrarVentana}
                     className="absolute right-3 top-3 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-tinta"
                     aria-label="Cerrar"
                   >
@@ -249,6 +264,7 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
           {!enRegistro && (
             <Link
               to="/registro"
+              state={conservarDestino(estado)}
               className="btn-primario w-full px-6 py-3 sm:w-auto"
             >
               Crear mi cuenta

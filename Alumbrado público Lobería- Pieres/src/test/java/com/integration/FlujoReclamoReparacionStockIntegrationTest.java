@@ -299,6 +299,52 @@ class FlujoReclamoReparacionStockIntegrationTest {
     }
 
     @Test
+    @DisplayName("el diagnóstico y el motivo tienen un tope de 255 caracteres: pasado, un mensaje claro y sin efectos")
+    void limiteDelDiagnosticoYDelMotivo() throws Exception {
+        String atender = "/api/hojas-de-ruta/mi-hoja-del-dia/reclamos/" + reclamoId + "/atender";
+        String largo = "ñ".repeat(256);
+
+        enviar(post(atender), tokenTecnico, "{\"observacion\":\"" + largo + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Las observaciones no pueden superar los 255 caracteres"));
+        enviar(patch("/api/reclamos/" + reclamoId + "/estado").param("estado", "ESPERA_EDEA").param("observacion", largo),
+                tokenTecnico, null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El motivo no puede superar los 255 caracteres"));
+        assertThat(reclamoRepository.findById(reclamoId).orElseThrow().getEstado()).isEqualTo(EstadoReclamo.ASIGNADO);
+
+        // Justo en el límite entra en la columna
+        enviar(post(atender), tokenTecnico, "{\"observacion\":\"" + largo.substring(1) + "\"}")
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("lo que rechaza la base o no se puede leer responde 400 con un mensaje propio, sin SQL ni JSON")
+    void erroresTecnicosSinDetalle() throws Exception {
+        // Sin validación propia: el nombre no entra en la columna y lo rechaza PostgreSQL
+        String base = enviar(post("/api/materiales"), tokenAdmin, "{\"nombre\":\"" + "x".repeat(400) + "\",\"cantidad\":1}")
+                .andExpect(status().isBadRequest())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(JsonPath.<String>read(base, "$.message"))
+                .isEqualTo("No pudimos guardar los datos. Revisalos y probá de nuevo");
+
+        for (var pedido : List.of(
+                post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"dni\":99999999999999999999999}"),
+                get("/api/luminarias/abc").header("Authorization", "Bearer " + tokenVecino))) {
+            mockMvc.perform(pedido).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Hay un dato que no es válido. Revisalo y probá de nuevo"));
+        }
+    }
+
+    @Test
+    @DisplayName("un técnico sin cuadrilla recibe 409 con un aviso, no un error genérico")
+    void tecnicoSinCuadrilla() throws Exception {
+        enviar(get("/api/hojas-de-ruta/mi-hoja-del-dia"), login(usuario(Rol.TECNICO)), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Todavía no tenés cuadrilla. Avisale al administrador."));
+    }
+
+    @Test
     @DisplayName("un reclamo no se resuelve por el cambio de estado directo: tiene que pasar por la reparación")
     void noSeResuelveSinReparacion() throws Exception {
         enviar(patch("/api/reclamos/" + reclamoId + "/estado?estado=RESUELTO&observacion=listo"), tokenAdmin, null)

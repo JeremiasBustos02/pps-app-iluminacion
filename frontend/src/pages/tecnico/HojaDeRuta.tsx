@@ -6,6 +6,7 @@ import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
 import { EncabezadoPagina } from '../../layouts/PanelLayout'
 import type { ReclamoEnHoja } from '../../types/api'
+import { SIN_CUADRILLA } from '../../utils/cuadrilla'
 import { fechaLarga, nivelPrioridad, type NivelPrioridad } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 
@@ -78,7 +79,7 @@ export default function HojaDeRuta() {
         {cargando && <Cargando />}
         {error && <MensajeError mensaje={error} onReintentar={recargar} />}
         {!cargando && !error && reclamos.length === 0 && (
-          <Vacio>Tu cuadrilla no tiene una hoja de ruta asignada para hoy.</Vacio>
+          <Vacio>{datos ? 'Tu cuadrilla no tiene una hoja de ruta asignada para hoy.' : SIN_CUADRILLA}</Vacio>
         )}
         {!cargando && reclamos.length > 0 && visibles.length === 0 && (
           <Vacio>No hay reclamos con esa prioridad.</Vacio>

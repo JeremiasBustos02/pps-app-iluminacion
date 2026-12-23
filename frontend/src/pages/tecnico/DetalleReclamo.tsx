@@ -4,10 +4,12 @@ import { mensajeDeError } from '../../api/client'
 import { componentesApi, hojasRutaApi, luminariasApi, materialesApi, reclamosApi } from '../../api/endpoints'
 import { useAviso } from '../../components/avisoContexto'
 import { BadgeEstado, BadgePrioridad } from '../../components/Badges'
+import { AreaConLimite } from '../../components/AreaConLimite'
 import { Cargando, MensajeError } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
 import { Modal } from '../../components/Modal'
 import type { EstadoReclamo, ReparacionResponse } from '../../types/api'
+import { SIN_CUADRILLA } from '../../utils/cuadrilla'
 import { fecha, fechaHora } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 import { FotosReclamo } from './FotosReclamo'
@@ -20,6 +22,9 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode })
     </div>
   )
 }
+
+/** El mismo tope que valida el backend (Reparacion y ReclamoHistorial, MAX_OBSERVACION). */
+const MAX_OBSERVACION = 255
 
 const OPCIONES_ESCALAR: { estado: EstadoReclamo; texto: string }[] = [
   { estado: 'ESPERA_EDEA', texto: 'Espera de conexión / alta EDEA' },
@@ -41,8 +46,8 @@ export default function DetalleReclamo() {
       luminariasApi.detalle(paquete.luminaria.id),
       luminariasApi.historial(paquete.luminaria.id).catch(() => null),
     ])
-    const enHoja = hojas.flatMap((h) => h.reclamos).find((r) => r.id === id) ?? null
-    return { paquete, componentes, materiales, detalle, historial, enHoja }
+    const enHoja = hojas?.flatMap((h) => h.reclamos).find((r) => r.id === id) ?? null
+    return { paquete, componentes, materiales, detalle, historial, enHoja, sinCuadrilla: !hojas }
   }, [id])
 
   const [componenteId, setComponenteId] = useState('')
@@ -74,7 +79,7 @@ export default function DetalleReclamo() {
       </div>
     )
 
-  const { paquete, componentes, materiales, detalle, enHoja } = datos
+  const { paquete, componentes, materiales, detalle, enHoja, sinCuadrilla } = datos
   const puedeAtender = !!enHoja?.pendienteDeAtencion && !resultado
 
   const seleccionarComponente = (valor: string) => {
@@ -209,7 +214,9 @@ export default function DetalleReclamo() {
             <p className="rounded-lg bg-fondo px-4 py-3 text-sm text-suave">
               {enHoja
                 ? 'Este reclamo ya fue atendido.'
-                : 'Este reclamo no está en la hoja de ruta de hoy de tu cuadrilla.'}
+                : sinCuadrilla
+                  ? SIN_CUADRILLA
+                  : 'Este reclamo no está en la hoja de ruta de hoy de tu cuadrilla.'}
             </p>
           ) : (
             <form onSubmit={cerrarReparacion} className="space-y-4">
@@ -254,9 +261,10 @@ export default function DetalleReclamo() {
               </div>
               <div>
                 <label className="etiqueta" htmlFor="observaciones">Observaciones</label>
-                <textarea
+                <AreaConLimite
                   id="observaciones"
                   className="campo min-h-24 resize-y"
+                  maxLength={MAX_OBSERVACION}
                   placeholder="Descripción del trabajo realizado, materiales adicionales, condiciones especiales…"
                   value={observacion}
                   onChange={(e) => setObservacion(e.target.value)}
@@ -297,9 +305,10 @@ export default function DetalleReclamo() {
           </div>
           <div>
             <label className="etiqueta" htmlFor="motivo">Motivo</label>
-            <textarea
+            <AreaConLimite
               id="motivo"
               className="campo min-h-20"
+              maxLength={MAX_OBSERVACION}
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
               required

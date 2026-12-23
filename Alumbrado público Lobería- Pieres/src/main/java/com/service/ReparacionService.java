@@ -60,6 +60,11 @@ public class ReparacionService {
 
     @Transactional
     public ReparacionResponseDTO registrarReparacion(ReparacionDTO dto) {
+        if (dto.getObservacion() != null && dto.getObservacion().length() > Reparacion.MAX_OBSERVACION) {
+            throw new IllegalArgumentException(
+                    "Las observaciones no pueden superar los " + Reparacion.MAX_OBSERVACION + " caracteres");
+        }
+
         Reparacion reparacion = new Reparacion();
         reparacion.setObservacion(dto.getObservacion());
         reparacion.setFecha(LocalDateTime.now());

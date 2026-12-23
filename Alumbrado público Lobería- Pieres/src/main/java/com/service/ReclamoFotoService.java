@@ -128,6 +128,6 @@ public class ReclamoFotoService {
     }
 
     private static ResponseStatusException noEncontrado() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el recurso solicitado");
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontramos la foto o el reclamo");
     }
 }

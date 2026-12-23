@@ -118,6 +118,15 @@ export class Api {
     })
   }
 
+  /** Arma la hoja de ruta de hoy de la cuadrilla con ese reclamo. */
+  async asignarHoy(cuadrillaId: number, reclamoId: number) {
+    const hoy = new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD en hora local
+    const hoja = await this.post<{ id: number }>('hojas-de-ruta', { cuadrilla: { id: cuadrillaId }, fecha: `${hoy}T12:00:00` })
+    // Sin leer el cuerpo: esta respuesta no es JSON válido (la aplicación también la ignora)
+    const res = await this.ctx.post('hoja-ruta-reclamos/batch', { data: { hojaDeRutaId: hoja.id, reclamoIds: [reclamoId] } })
+    expect(res.status()).toBe(201)
+  }
+
   async dispose() {
     await this.ctx.dispose()
   }

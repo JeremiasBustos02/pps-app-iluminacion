@@ -12,8 +12,10 @@ import com.repository.CuadrillaTecnicoRepository;
 import com.repository.HojaDeRutaReclamoRepository;
 import com.repository.HojaDeRutaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -123,7 +125,9 @@ public class HojaDeRutaService {
     private Long cuadrillaDelTecnico(Long usuarioId) {
         CuadrillaTecnico ct = cuadrillaTecnicoRepository.findByUsuarioIdAndCuadrillaDeletedAtIsNullOrderByIdDesc(usuarioId).stream()
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("El técnico no pertenece a ninguna cuadrilla"));
+                // 409: el frontend lo distingue de un error para mostrarlo como un aviso
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Todavía no tenés cuadrilla. Avisale al administrador."));
         return ct.getCuadrilla().getId();
     }
 

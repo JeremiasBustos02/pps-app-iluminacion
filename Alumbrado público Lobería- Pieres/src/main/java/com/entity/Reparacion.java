@@ -10,10 +10,14 @@ import java.util.List;
 @Entity
 public class Reparacion {
 
+    /** Tope de la columna. El formulario del técnico usa el mismo (DetalleReclamo.tsx). */
+    public static final int MAX_OBSERVACION = 255;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(length = MAX_OBSERVACION)
     private String observacion;
     private LocalDateTime fecha = LocalDateTime.now();
 

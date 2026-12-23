@@ -99,3 +99,23 @@ test('quita un técnico con confirmación sin darlo de baja', async ({ page }) =
   expect(sesion.sesion.rol).toBe('TECNICO')
   await sesion.dispose()
 })
+
+test('al dar de baja una cuadrilla se nombran los técnicos que quedan sin cuadrilla', async ({ page }) => {
+  const cuadrilla = await admin.crearCuadrilla()
+  const ana = await admin.crearUsuario({ nombre: `Ana ${sufijo()}`, rol: 'TECNICO', cuadrillaId: cuadrilla.id })
+  const beto = await admin.crearUsuario({ nombre: `Beto ${sufijo()}`, rol: 'TECNICO', cuadrillaId: cuadrilla.id })
+  await abrir(page)
+
+  const baja = page.getByRole('dialog', { name: 'Dar de baja cuadrilla' })
+  await tarjeta(page, cuadrilla.nombre).getByRole('button', { name: 'Dar de baja' }).click()
+  await expect(baja).toContainText(`Sus 2 técnicos (${ana.nombre}, ${beto.nombre}) quedarán sin cuadrilla.`)
+  await expect(baja).not.toContainText('[object Object]')
+  await baja.getByRole('button', { name: 'Cancelar' }).click()
+
+  await tarjeta(page, cuadrilla.nombre).getByTestId('tecnico').filter({ hasText: beto.nombre }).getByRole('button', { name: 'Quitar' }).click()
+  await page.getByRole('dialog', { name: 'Quitar técnico' }).getByRole('button', { name: 'Quitar' }).click()
+  await tarjeta(page, cuadrilla.nombre).getByRole('button', { name: 'Dar de baja' }).click()
+  await expect(baja).toContainText(`Su técnico (${ana.nombre}) quedará sin cuadrilla.`)
+  await baja.getByRole('button', { name: 'Dar de baja' }).click()
+  await expect(tarjeta(page, cuadrilla.nombre)).toHaveCount(0)
+})
