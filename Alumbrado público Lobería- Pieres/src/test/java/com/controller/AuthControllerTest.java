@@ -90,7 +90,7 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/registro")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Juan Perez\",\"email\":\"juan@vecino.com\"," +
-                                "\"password\":\"secreta123\",\"dni\":30111222,\"rol\":\"ADMINISTRADOR\"}"))
+                                "\"password\":\"Secreta123\",\"dni\":30111222,\"rol\":\"ADMINISTRADOR\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rol").value("VECINO"));
     }

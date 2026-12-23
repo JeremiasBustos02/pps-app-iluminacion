@@ -40,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -319,6 +320,19 @@ class FlujoReclamoReparacionStockIntegrationTest {
         // y el técnico no puede tocar el stock a mano
         enviar(patch("/api/materiales/" + cable.getId() + "/stock?cantidad=1&tipo=INGRESO"), tokenTecnico, null)
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("una cuenta con contraseña anterior a la regla actual sigue pudiendo ingresar")
+    void cuentaViejaSigueIngresando() throws Exception {
+        Usuario viejo = usuario(Rol.VECINO);
+        viejo.setPasswordHash(passwordEncoder.encode("abc123"));
+        usuarioRepository.save(viejo);
+
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dni\":" + viejo.getDni() + ",\"password\":\"abc123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
     }
 
     // --- helpers -------------------------------------------------------------------------------

@@ -4,9 +4,9 @@ import { mensajeDeError } from '../api/client'
 import { authApi } from '../api/endpoints'
 import { CampoPassword } from '../components/CampoPassword'
 import { MensajeError } from '../components/Estados'
+import { RequisitosPassword } from '../components/RequisitosPassword'
+import { LARGO_MINIMO, passwordValida } from '../utils/password'
 import { AccesoLayout } from './AccesoLayout'
-
-const MIN_PASSWORD = 6
 
 const INICIAL = {
   nombre: '',
@@ -30,7 +30,8 @@ export default function Registro() {
   const set = (campo: keyof typeof INICIAL) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((prev) => ({ ...prev, [campo]: e.target.value }))
 
-  const passwordCorta = f.password.length > 0 && f.password.length < MIN_PASSWORD
+  const passwordOk = passwordValida(f.password)
+  const passwordInvalida = f.password.length > 0 && !passwordOk
   const noCoinciden = f.repetir.length > 0 && f.password !== f.repetir
 
   const enviar = async (e: FormEvent) => {
@@ -111,14 +112,12 @@ export default function Registro() {
             autoComplete="new-password"
             value={f.password}
             onChange={set('password')}
-            minLength={MIN_PASSWORD}
-            aria-invalid={passwordCorta}
+            minLength={LARGO_MINIMO}
+            aria-invalid={passwordInvalida}
             aria-describedby="ayuda-password"
             required
           />
-          <p id="ayuda-password" className={`mt-1 text-xs ${passwordCorta ? 'text-red-600' : 'text-suave'}`}>
-            Mínimo {MIN_PASSWORD} caracteres.
-          </p>
+          <RequisitosPassword id="ayuda-password" password={f.password} />
         </div>
         <div>
           <label className="etiqueta" htmlFor="repetir">Repetir contraseña</label>
@@ -142,7 +141,7 @@ export default function Registro() {
             <MensajeError mensaje={error} />
           </div>
         )}
-        <button type="submit" className="btn-primario w-full" disabled={enviando || passwordCorta || noCoinciden}>
+        <button type="submit" className="btn-primario w-full" disabled={enviando || !passwordOk || noCoinciden}>
           {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
       </form>

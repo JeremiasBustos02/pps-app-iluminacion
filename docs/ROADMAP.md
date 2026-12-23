@@ -26,7 +26,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 | RF | Descripción | Estado | Detalle |
 |----|-------------|--------|---------|
-| RF-01 | Registro de vecinos | 🟢 Completo | `POST /api/auth/registro` auto-registra vecinos (fuerza rol VECINO). Validación de unicidad de DNI y email. Contraseña hasheada con BCrypt |
+| RF-01 | Registro de vecinos | 🟢 Completo | `POST /api/auth/registro` auto-registra vecinos (fuerza rol VECINO). Validación de unicidad de DNI y email. Contraseña hasheada con BCrypt. Regla para contraseñas nuevas (`ReglaPassword`): mínimo 8 caracteres, una mayúscula, solo letras y números; el login no la exige |
 | RF-02 | Roles y permisos | 🟢 Completo | `Usuario.rol` es enum (`VECINO`, `TECNICO`, `ADMINISTRADOR`). Endpoints protegidos con `@PreAuthorize`. `GlobalExceptionHandler` traduce errores a 400/401/403 |
 | RF-03 | Autenticación (DNI + contraseña) | 🟢 Completo | Login con `POST /api/auth/login` (DNI + contraseña). JWT firmado con HS256, filtro `JwtAuthenticationFilter`, `SecurityConfig` protege todos los endpoints excepto `/api/auth/**`. DNI obligatorio y único (migración V8) |
 | RF-04 | Alta/baja/edición de usuarios (Admin) | 🟢 Completo | CRUD con soft delete, restringido a ADMINISTRADOR con `@PreAuthorize`. Validación de unicidad de DNI y email. Validación de rol TECNICO al asignar a cuadrilla |
@@ -67,6 +67,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 **Usuarios y autenticación**
 * [x] Hash de contraseñas con BCrypt al dar de alta un usuario
+* [x] Regla de contraseña (mínimo 8, una mayúscula, solo letras y números) en el registro, el alta y el cambio por el administrador
 * [x] Endpoint de login (`POST /api/auth/login`) validando DNI + contraseña
 * [x] Emisión de JWT con `JwtService` y configuración de expiración
 * [x] Filtro de seguridad (`JwtAuthenticationFilter` / `OncePerRequestFilter`) que protege todos los endpoints
