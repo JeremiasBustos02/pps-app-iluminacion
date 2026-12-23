@@ -6,6 +6,7 @@ import com.dto.UsuarioDTO;
 import com.dto.UsuarioResponseDTO;
 import com.entity.Usuario;
 import com.enums.Rol;
+import com.notificacion.Telefono;
 import com.security.JwtService;
 import com.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +36,7 @@ public class AuthController {
         // Forzamos que el rol siempre sea VECINO en el autoregistro
         dto.setRol(Rol.VECINO);
         dto.setCuadrillaId(null); // un vecino nunca pertenece a una cuadrilla
+        dto.setCelular(Telefono.normalizar(dto.getCelular())); // opcional, pero si viene tiene que ser válido
         Usuario nuevoUsuario = usuarioService.saveFromDTO(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.toResponseDTO(nuevoUsuario));
     }

@@ -10,6 +10,8 @@ import com.enums.EstadoReclamo;
 import org.springframework.transaction.annotation.Transactional;
 import com.dto.ReclamoPaqueteDTO;
 import com.entity.ReclamoHistorial;
+import com.notificacion.EventoNotificacion;
+import com.notificacion.NotificacionService;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -44,6 +46,9 @@ public class ReclamoService {
     @Autowired
     private TiempoEstimadoService tiempoEstimadoService;
 
+    @Autowired
+    private NotificacionService notificacionService;
+
     public List<Reclamo> findAll() {
         return reclamoRepository.findAll();
     }
@@ -60,6 +65,7 @@ public class ReclamoService {
         return reclamoRepository.findByUsuarioId(usuarioId);
     }
 
+    @Transactional
     public Reclamo saveFromDTO(ReclamoDTO dto) {
         // RF-07: el reclamo se genera seleccionando un punto en el mapa (luminaria)
         // y tipificando el problema a partir del catálogo predefinido; ambos son obligatorios.
@@ -115,7 +121,9 @@ public class ReclamoService {
             reclamo.setFechaLimite(reclamo.getFecha().plusHours(horas));
         }
 
-        return reclamoRepository.save(reclamo);
+        Reclamo guardado = reclamoRepository.save(reclamo);
+        notificacionService.encolar(EventoNotificacion.RECLAMO_CREADO, guardado); // RF-12
+        return guardado;
     }
 
     @Transactional
@@ -159,6 +167,11 @@ public class ReclamoService {
         historial.setObservacion(observacion);
 
         reclamoHistorialRepository.save(historial);
+
+        // 3. RF-12: aviso al vecino. A RESUELTO solo se llega registrando la reparación (RF-14),
+        // así que ese cambio se avisa como reparación realizada y no también como cambio de estado
+        notificacionService.encolar(nuevoEstado == EstadoReclamo.RESUELTO
+                ? EventoNotificacion.REPARACION_REALIZADA : EventoNotificacion.ESTADO_CAMBIADO, reclamoGuardado);
 
         return reclamoGuardado;
     }

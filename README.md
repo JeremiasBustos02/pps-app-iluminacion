@@ -32,7 +32,7 @@ abiertos vía `permitAll()`) ni frontend. Antes de usar este sistema en producci
 | Base de datos | PostgreSQL + extensión PostGIS |
 | Migración de esquema | Flyway |
 | Migración de datos QGIS | ogr2ogr |
-| Servicio de mail | Spring Boot Starter Mail + Thymeleaf *(no iniciado)* |
+| Notificaciones | Spring Boot Starter Mail y WhatsApp Cloud API *(apagadas por defecto)* — ver [`docs/NOTIFICACIONES.md`](docs/NOTIFICACIONES.md) |
 
 ---
 
@@ -118,6 +118,15 @@ de entorno o con un `application-local.properties` que **no se commitea**.
 
 La API queda disponible en `http://localhost:8080/api`. Ver [`API.MD`](docs/API.MD) para el detalle de
 cada endpoint.
+
+---
+
+## 🔔 Notificaciones al vecino
+
+Vienen apagadas: los avisos se escriben en el log y no se envía nada. Se activan por canal con
+`NOTIFICACIONES_EMAIL_ENABLED` y `NOTIFICACIONES_WHATSAPP_ENABLED`, más las credenciales, siempre en variables
+de entorno. La lista completa y los pasos para producción están en
+[`docs/NOTIFICACIONES.md`](docs/NOTIFICACIONES.md).
 
 ---
 

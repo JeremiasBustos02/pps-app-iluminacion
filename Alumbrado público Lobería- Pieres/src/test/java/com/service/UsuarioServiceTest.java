@@ -6,6 +6,7 @@ import com.entity.Cuadrilla;
 import com.entity.CuadrillaTecnico;
 import com.entity.Usuario;
 import com.enums.Rol;
+import com.notificacion.CanalNotificacion;
 import com.repository.CuadrillaRepository;
 import com.repository.CuadrillaTecnicoRepository;
 import com.repository.UsuarioRepository;
@@ -357,6 +358,108 @@ class UsuarioServiceTest {
 
             assertThatThrownBy(() -> usuarioService.delete(9L))
                     .isInstanceOf(RuntimeException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("RF-12 / celular y consentimiento para recibir avisos")
+    class Rf12Avisos {
+
+        private Usuario conAvisos() {
+            Usuario u = usuarioExistente(1L, Rol.VECINO, 30111222L);
+            u.setEmail("juan@vecino.com");
+            u.setCelular("+5492262123456");
+            u.consentirAvisos(CanalNotificacion.EMAIL, true);
+            u.consentirAvisos(CanalNotificacion.WHATSAPP, true);
+            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(u));
+            when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+            return u;
+        }
+
+        private UsuarioDTO edicion(String celular) {
+            UsuarioDTO dto = dtoBase();
+            dto.setPassword(null);
+            dto.setCelular(celular);
+            return dto;
+        }
+
+        @Test
+        @DisplayName("el alta guarda el celular normalizado y la fecha de cada consentimiento")
+        void altaConConsentimiento() {
+            when(passwordEncoder.encode(any())).thenReturn("HASH");
+            stubSaveUsuarioDevolviendoId(1L);
+            UsuarioDTO dto = dtoBase();
+            dto.setCelular("02262 15-123456");
+            dto.setAvisosWhatsapp(true);
+
+            Usuario u = usuarioService.saveFromDTO(dto);
+
+            assertThat(u.getCelular()).isEqualTo("+5492262123456");
+            assertThat(u.isAvisosWhatsapp()).isTrue();
+            assertThat(u.getAvisosWhatsappFecha()).isNotNull();
+            assertThat(u.isAvisosEmail()).isFalse();
+            assertThat(u.getAvisosEmailFecha()).isNull();
+        }
+
+        @Test
+        @DisplayName("no acepta el consentimiento de WhatsApp sin un celular válido")
+        void whatsappSinCelular() {
+            UsuarioDTO dto = dtoBase();
+            dto.setAvisosWhatsapp(true);
+
+            assertThatThrownBy(() -> usuarioService.saveFromDTO(dto)).hasMessageContaining("celular");
+            verify(usuarioRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("una edición del administrador que no cambia mail ni celular conserva el consentimiento")
+        void edicionSinCambios() {
+            Usuario u = conAvisos();
+            LocalDateTime fecha = u.getAvisosWhatsappFecha();
+
+            usuarioService.updateFromDTO(1L, edicion("2262 123456")); // el mismo, escrito distinto
+
+            assertThat(u.isAvisosEmail()).isTrue();
+            assertThat(u.getAvisosWhatsappFecha()).isEqualTo(fecha);
+        }
+
+        @Test
+        @DisplayName("si el administrador cambia el celular o el mail se borra el consentimiento de ese canal")
+        void edicionQueCambiaElDato() {
+            Usuario u = conAvisos();
+            usuarioService.updateFromDTO(1L, edicion("2262 999999"));
+            assertThat(u.isAvisosWhatsapp()).isFalse();
+            assertThat(u.getAvisosWhatsappFecha()).isNull();
+            assertThat(u.isAvisosEmail()).isTrue();
+
+            UsuarioDTO otroMail = edicion("2262 999999");
+            otroMail.setEmail("nuevo@vecino.com");
+            usuarioService.updateFromDTO(1L, otroMail);
+            assertThat(u.isAvisosEmail()).isFalse();
+        }
+
+        @Test
+        @DisplayName("el administrador no puede dar el consentimiento, y al dejar de ser vecino se retira")
+        void soloElVecinoConsiente() {
+            Usuario u = conAvisos();
+            u.consentirAvisos(CanalNotificacion.WHATSAPP, false);
+            UsuarioDTO dto = edicion("+5492262123456");
+            dto.setAvisosWhatsapp(true);
+            usuarioService.updateFromDTO(1L, dto);
+            assertThat(u.isAvisosWhatsapp()).isFalse();
+            assertThat(u.isAvisosEmail()).isTrue();
+
+            dto.setRol(Rol.TECNICO);
+            usuarioService.updateFromDTO(1L, dto);
+            assertThat(u.isAvisosEmail()).isFalse();
+        }
+
+        @Test
+        @DisplayName("un celular viejo que no se puede interpretar no traba la edición del administrador")
+        void celularViejo() {
+            Usuario u = conAvisos();
+            usuarioService.updateFromDTO(1L, edicion("4-1234 (vecina)"));
+            assertThat(u.getCelular()).isEqualTo("4-1234 (vecina)");
         }
     }
 

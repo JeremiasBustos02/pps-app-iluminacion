@@ -29,6 +29,7 @@ Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `GET
 | `GET /api/zonas`, `GET /api/tc` (lectura) | ✅ | ✅ | ✅ |
 | `GET /api/luminarias/{id}/reclamos-activos` | ✅ | ✅ | ✅ |
 | `POST/PUT/DELETE /api/zonas`, `POST/DELETE /api/tc` | ❌ | ❌ | ✅ |
+| `GET/PUT /api/perfil/notificaciones` (siempre sobre el usuario del token) | ✅ | ❌ | ❌ |
 | `/api/movimientos-stock/**` (también los `GET`) | ❌ | ❌ | ✅ |
 | `/api/hojas-de-ruta` (listar, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
 | `GET /api/hojas-de-ruta/mi-hoja-del-dia` y `POST …/mi-hoja-del-dia/reclamos/{id}/atender` | ❌ | ✅ | ❌ |
@@ -49,6 +50,17 @@ Base: `/api/usuarios`
 | DELETE | `/api/usuarios/{id}` | — | `204` | Soft delete (RF-04) |
 
 **Pendiente:** `POST /api/auth/login` (RF-03) no existe todavía.
+
+---
+
+## Perfil del vecino
+
+| Método | Path | Body | Respuesta | Notas |
+|--------|------|------|-----------|-------|
+| GET | `/api/perfil/notificaciones` | — | `200` `{email, celular, avisosEmail, avisosEmailFecha, avisosWhatsapp, avisosWhatsappFecha}` | RF-12. Solo VECINO, sus propios datos |
+| PUT | `/api/perfil/notificaciones` | `{celular, avisosEmail, avisosWhatsapp}` | `200` igual que el GET / `400` | El celular se guarda como `+549…`; vacío lo borra. Desmarcar un canal es la baja: cancela lo pendiente |
+
+`POST /api/auth/registro` acepta los mismos tres campos, opcionales. Un celular inválido responde `400`.
 
 ---
 

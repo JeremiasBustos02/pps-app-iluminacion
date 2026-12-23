@@ -6,6 +6,8 @@ import com.entity.Cuadrilla;
 import com.entity.CuadrillaTecnico;
 import com.entity.Usuario;
 import com.enums.Rol;
+import com.notificacion.CanalNotificacion;
+import com.notificacion.Telefono;
 import com.repository.CuadrillaRepository;
 import com.repository.CuadrillaTecnicoRepository;
 import com.repository.UsuarioRepository;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -76,7 +79,12 @@ public class UsuarioService {
         usuario.setRol(dto.getRol() != null ? dto.getRol() : Rol.VECINO);
 
         usuario.setDni(dto.getDni());
-        usuario.setCelular(dto.getCelular());
+        usuario.setCelular(Telefono.normalizarSiSePuede(dto.getCelular()));
+        if (dto.isAvisosWhatsapp() && !Telefono.esNormalizado(usuario.getCelular())) {
+            throw new IllegalArgumentException("Para recibir avisos por WhatsApp cargá tu celular");
+        }
+        usuario.consentirAvisos(CanalNotificacion.EMAIL, dto.isAvisosEmail());
+        usuario.consentirAvisos(CanalNotificacion.WHATSAPP, dto.isAvisosWhatsapp());
         usuario.setCalle(dto.getCalle());
         usuario.setNumeroCalle(dto.getNumeroCalle());
         usuario.setReferenciaDomicilio(dto.getReferenciaDomicilio());
@@ -97,9 +105,19 @@ public class UsuarioService {
             throw new RuntimeException("El email ya se encuentra registrado: " + dto.getEmail());
         }
 
+        // RF-12: el consentimiento vale para el mail y el celular con los que se dio. Esta edición la hace
+        // el administrador, así que si cambia alguno el vecino tiene que volver a aceptar ese canal.
+        String celular = Telefono.normalizarSiSePuede(dto.getCelular());
+        if (dto.getEmail() == null || !dto.getEmail().equalsIgnoreCase(usuario.getEmail())) {
+            usuario.consentirAvisos(CanalNotificacion.EMAIL, false);
+        }
+        if (!Objects.equals(celular, usuario.getCelular())) {
+            usuario.consentirAvisos(CanalNotificacion.WHATSAPP, false);
+        }
+
         usuario.setNombre(dto.getNombre());
         usuario.setEmail(dto.getEmail());
-        usuario.setCelular(dto.getCelular());
+        usuario.setCelular(celular);
         usuario.setCalle(dto.getCalle());
         usuario.setNumeroCalle(dto.getNumeroCalle());
         usuario.setReferenciaDomicilio(dto.getReferenciaDomicilio());
@@ -114,6 +132,11 @@ public class UsuarioService {
 
         if (dto.getRol() != null) {
             usuario.setRol(dto.getRol());
+            // Solo el vecino recibe avisos y puede darse de baja desde su perfil
+            if (dto.getRol() != Rol.VECINO) {
+                usuario.consentirAvisos(CanalNotificacion.EMAIL, false);
+                usuario.consentirAvisos(CanalNotificacion.WHATSAPP, false);
+            }
         }
 
         // Si se envió una nueva contraseña, actualizar el hash
