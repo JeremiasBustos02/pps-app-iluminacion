@@ -55,6 +55,9 @@ npm run test:e2e:ui      # modo interactivo
 npx playwright show-report
 ```
 
+El flujo de `recuperar-password.spec.ts` lee el link del log del backend: hay que correrlo con
+`SPRING_PROFILES_ACTIVE=dev` y pasar el archivo del log en `E2E_BACKEND_LOG`. Sin esa variable, esos dos tests se omiten.
+
 Si no hay un servidor de Vite levantado, Playwright lo inicia solo. Cada test crea sus propios datos
 (usuarios con DNI 90.000.000+, cuadrillas y materiales con sufijo único), así que se pueden correr
 varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar una base de desarrollo.
@@ -62,6 +65,7 @@ varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar
 | Archivo | Qué cubre |
 |---------|-----------|
 | `auth.spec.ts` | Login, mostrar/ocultar contraseña, registro con validaciones, permisos por rol |
+| `recuperar-password.spec.ts` | Recuperación de contraseña: pedido, link, cambio, sesión vieja y link reutilizado |
 | `admin-usuarios.spec.ts` | Alta, edición, baja, duplicados, búsqueda y filtros de usuarios |
 | `admin-stock.spec.ts` | Alta de material, ingresos, egresos y egreso mayor al stock |
 | `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
@@ -106,6 +110,7 @@ src/
 | Rol            | Ruta                           | Pantalla                                   |
 |----------------|--------------------------------|--------------------------------------------|
 | Todos          | `/login`, `/registro`          | Ingreso con DNI y contraseña / alta de vecino |
+| Todos          | `/recuperar`, `/restablecer`   | Pedir el link y elegir una contraseña nueva |
 | Vecino         | `/vecino/mapa`                 | Mapa de luminarias con semáforo            |
 | Vecino         | `/vecino/reclamo/nuevo/:id`    | Crear reclamo (tipificación)               |
 | Vecino         | `/vecino/reclamo/confirmacion` | Número de seguimiento y tiempo estimado    |

@@ -24,6 +24,9 @@ class NotificacionConfigTest {
             .withConfiguration(AutoConfigurations.of(MailSenderAutoConfiguration.class))
             .withUserConfiguration(NotificacionConfig.class);
 
+    private static final String[] MAIL = {
+            "NOTIFICACIONES_EMAIL_ENABLED=true", "NOTIFICACIONES_EMAIL_REMITENTE=a@b.test"};
+
     private static final String[] WHATSAPP_COMPLETO = {
             "NOTIFICACIONES_WHATSAPP_ENABLED=true",
             "NOTIFICACIONES_WHATSAPP_PHONE_NUMBER_ID=111",
@@ -61,16 +64,52 @@ class NotificacionConfigTest {
                 .withPropertyValues("NOTIFICACIONES_WHATSAPP_PLANTILLA_ESTADO_CAMBIADO=")
                 .run(ctx -> assertThat(ctx).getFailure().rootCause()
                         .hasMessageContaining("NOTIFICACIONES_WHATSAPP_PLANTILLA_ESTADO_CAMBIADO"));
-        contexto.withPropertyValues("NOTIFICACIONES_EMAIL_ENABLED=true", "NOTIFICACIONES_EMAIL_REMITENTE=a@b.test")
+        contexto.withPropertyValues(MAIL).withPropertyValues("APP_FRONTEND_URL=https://sitio.test")
                 .run(ctx -> assertThat(ctx).getFailure().rootCause().hasMessageContaining("SPRING_MAIL_HOST"));
+    }
+
+    @Test
+    @DisplayName("el mail exige una APP_FRONTEND_URL https; http se acepta solo en desarrollo")
+    void urlDelFrontend() {
+        var conMail = contexto.withPropertyValues(MAIL).withPropertyValues("spring.mail.host=smtp.invalid");
+        for (String url : List.of("", "http://sitio.test", "sitio.test", "https://sitio.test/?a=1", "https://sitio.test/#x")) {
+            conMail.withPropertyValues("APP_FRONTEND_URL=" + url)
+                    .run(ctx -> assertThat(ctx).as(url).getFailure().rootCause().hasMessageContaining("APP_FRONTEND_URL"));
+        }
+        conMail.withPropertyValues("APP_FRONTEND_URL=https://sitio.test/alumbrado/").run(ctx -> assertThat(ctx).hasNotFailed());
+        conMail.withPropertyValues("APP_FRONTEND_URL=http://localhost:5173", "spring.profiles.active=dev")
+                .run(ctx -> assertThat(ctx).hasNotFailed());
+    }
+
+    @Test
+    @DisplayName("en modo log el token para restablecer la contraseña se ve solo en el perfil dev")
+    void tokenSoloEnDesarrollo(CapturedOutput salida) {
+        enviarRecuperacion(contexto, "TOKEN-SIN-PERFIL");
+        enviarRecuperacion(contexto.withPropertyValues("spring.profiles.active=prod"), "TOKEN-PROD");
+        enviarRecuperacion(contexto.withPropertyValues("spring.profiles.active=dev"), "TOKEN-DEV");
+
+        assertThat(salida).contains("#token=***", "#token=TOKEN-DEV").doesNotContain("TOKEN-SIN-PERFIL", "TOKEN-PROD");
+    }
+
+    private static void enviarRecuperacion(ApplicationContextRunner contexto, String token) {
+        contexto.run(ctx -> ctx.getBean("enviadorEmail", EnviadorNotificacion.class)
+                .enviar("juana@mail.com", TextosNotificacion.recuperarPassword("https://sitio.test", token, 30)));
+    }
+
+    @Test
+    @DisplayName("el encabezado X-Forwarded-For se ignora salvo que se active a propósito")
+    void encabezadosDelProxyApagados() {
+        contexto.run(ctx -> assertThat(ctx.getEnvironment().getProperty("server.forward-headers-strategy")).isEqualTo("none"));
+        contexto.withPropertyValues("FORWARD_HEADERS_STRATEGY=native")
+                .run(ctx -> assertThat(ctx.getEnvironment().getProperty("server.forward-headers-strategy")).isEqualTo("native"));
     }
 
     @Test
     @DisplayName("con la configuración completa se crea el enviador real de cada canal")
     void activado() {
         contexto.withPropertyValues(WHATSAPP_COMPLETO)
-                .withPropertyValues("NOTIFICACIONES_EMAIL_ENABLED=true", "NOTIFICACIONES_EMAIL_REMITENTE=a@b.test",
-                        "spring.mail.host=smtp.invalid")
+                .withPropertyValues(MAIL)
+                .withPropertyValues("spring.mail.host=smtp.invalid", "APP_FRONTEND_URL=https://sitio.test")
                 .run(ctx -> {
                     assertThat(ctx.getBean("enviadorEmail")).isInstanceOf(EnviadorEmail.class);
                     assertThat(ctx.getBean("enviadorWhatsapp")).isInstanceOf(EnviadorWhatsapp.class);

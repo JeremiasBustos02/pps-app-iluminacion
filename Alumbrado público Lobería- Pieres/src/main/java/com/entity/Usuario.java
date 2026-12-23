@@ -5,10 +5,12 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.notificacion.CanalNotificacion;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.LocalDateTime;
 
 @Data
 @Entity
+@DynamicUpdate // guarda solo lo que cambió: una edición simultánea no puede restaurar una contraseña anterior
 public class Usuario {
 
     @Id
@@ -27,6 +29,11 @@ public class Usuario {
     @JsonIgnore
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
+
+    // Tiene que coincidir con la del JWT: al cambiar la contraseña aumenta y cierra las sesiones abiertas
+    @JsonIgnore
+    @Column(name = "version_sesion", nullable = false)
+    private int versionSesion = 0;
 
     @Column(nullable = false, unique = true)
     private Long dni; // Credencial de acceso (RF-03)
@@ -62,6 +69,12 @@ public class Usuario {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    /** Cambia la contraseña e invalida las sesiones emitidas hasta ahora. */
+    public void cambiarPassword(String nuevoHash) {
+        passwordHash = nuevoHash;
+        versionSesion++;
+    }
 
     /** Da o retira el consentimiento de un canal. Si ya estaba dado conserva la fecha original. */
     public void consentirAvisos(CanalNotificacion canal, boolean acepta) {

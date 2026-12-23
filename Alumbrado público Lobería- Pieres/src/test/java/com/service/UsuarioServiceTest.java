@@ -9,6 +9,7 @@ import com.enums.Rol;
 import com.notificacion.CanalNotificacion;
 import com.repository.CuadrillaRepository;
 import com.repository.CuadrillaTecnicoRepository;
+import com.repository.RecuperacionPasswordRepository;
 import com.repository.UsuarioRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,6 +42,7 @@ class UsuarioServiceTest {
     @Mock private CuadrillaRepository cuadrillaRepository;
     @Mock private CuadrillaTecnicoRepository cuadrillaTecnicoRepository;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private RecuperacionPasswordRepository recuperacionPasswordRepository;
 
     @InjectMocks private UsuarioService usuarioService;
 
@@ -288,6 +291,29 @@ class UsuarioServiceTest {
             usuarioService.updateFromDTO(1L, dto);
 
             assertThat(existente.getPasswordHash()).isEqualTo("HASH_NUEVO");
+            assertThat(existente.getVersionSesion()).isEqualTo(1); // cierra las sesiones abiertas
+        }
+
+        @Test
+        @DisplayName("cambiar el mail o dar de baja anula los links de recuperación; editar otra cosa no")
+        void anulaLinksDeRecuperacion() {
+            Usuario existente = usuarioExistente(1L, Rol.VECINO, 30111222L);
+            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
+            when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+            UsuarioDTO dto = dtoBase();
+            dto.setPassword(null);
+            dto.setEmail("original@mail.com");
+
+            usuarioService.updateFromDTO(1L, dto);
+            verify(recuperacionPasswordRepository, never()).anularVigentes(any(), any());
+            assertThat(existente.getVersionSesion()).isZero();
+
+            dto.setEmail("nuevo@mail.com");
+            usuarioService.updateFromDTO(1L, dto);
+            verify(recuperacionPasswordRepository).anularVigentes(eq(1L), any());
+
+            usuarioService.delete(1L);
+            verify(recuperacionPasswordRepository, org.mockito.Mockito.times(2)).anularVigentes(eq(1L), any());
         }
 
         @Test

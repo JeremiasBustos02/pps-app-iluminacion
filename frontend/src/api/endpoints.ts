@@ -34,6 +34,10 @@ export const authApi = {
     api.post<LoginResponse>('/auth/login', { dni, password }, { auth: false }),
   registro: (datos: RegistroRequest) =>
     api.post<UsuarioResponse>('/auth/registro', datos, { auth: false }),
+  /** Responde lo mismo exista o no la cuenta. */
+  recuperar: (dni: number) => api.post<{ message: string }>('/auth/recuperar', { dni }, { auth: false }),
+  restablecer: (token: string, password: string) =>
+    api.post<void>('/auth/restablecer', { token, password }, { auth: false }),
 }
 
 /** Datos propios del vecino que tiene la sesión. */

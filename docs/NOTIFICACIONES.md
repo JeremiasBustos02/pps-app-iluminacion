@@ -19,6 +19,49 @@ reparación. **Los dos canales vienen apagados**: los avisos se escriben en el l
 
 Los textos están todos en `TextosNotificacion.java`.
 
+## Recuperación de contraseña
+
+Usa la misma cola y el mismo canal de mail, pero **no depende del consentimiento de avisos**: responde a un pedido
+del propio usuario. Darse de baja de los avisos no la afecta, y nunca sale por WhatsApp.
+
+1. Se pide con el DNI (`POST /api/auth/recuperar`). La respuesta es la misma exista o no la cuenta y tenga o no mail.
+2. El token (256 bits) se genera **al enviar el mail**, no al pedirlo. La notificación guarda solo el id del pedido y
+   `recuperacion_password` guarda el hash SHA-256 (migración V18): el token no queda en la base en ningún momento.
+3. El link es `APP_FRONTEND_URL/restablecer#token=…`. Lo que va después del `#` no se envía al servidor, así que no
+   queda en el log de accesos de Apache. No cambiarlo por `?token=`.
+4. Vence a los 30 minutos de enviado y sirve una sola vez. Lo anulan un pedido nuevo y también el administrador, si
+   cambia el mail o la contraseña o da de baja la cuenta. Si no se pudo enviar en 30 minutos, se cancela.
+5. Al cambiar la contraseña (por el link o desde Usuarios) aumenta `usuario.version_sesion`, que va dentro del JWT:
+   las sesiones abiertas dejan de valer.
+
+**Límites:** 3 pedidos por hora por cuenta (después la respuesta es la misma pero no sale otro mail) y 10 por hora por
+IP (responde `429`). Los pedidos guardan DNI e IP y se borran a las 24 horas.
+
+**Sin mail o con un mail equivocado** no se puede recuperar por este medio, y la pantalla no lo dice para no revelar
+datos. El administrador tiene que verificar la identidad y cambiar la contraseña (o el mail) desde Usuarios. Los mails
+no están verificados, por eso el mensaje no nombra a la persona ni su DNI.
+
+### Modo log
+
+Con el mail apagado no se envía nada, así que **la recuperación no funciona hasta activar el mail**. En el log el
+token sale como `***`. Para ver el link completo en desarrollo hay que usar el perfil `dev`:
+
+```bash
+SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run
+```
+
+> ⚠️ Nunca activar el perfil `dev` en producción: quien lea el log podría cambiar la contraseña de cualquiera.
+
+### Detrás de Apache: `FORWARD_HEADERS_STRATEGY`
+
+Con el proxy adelante, el backend ve a todos los vecinos con la IP de Apache: **sin configurarlo, el límite de 10
+pedidos por hora sería uno solo para todos**. En producción, detrás de Apache, va `FORWARD_HEADERS_STRATEGY=native`,
+que toma la IP real del encabezado `X-Forwarded-For`.
+
+Viene apagado (`none`) y **solo se activa detrás del proxy**. Si el backend recibe pedidos directos, cualquiera puede
+inventar ese encabezado y saltear el límite. Por lo mismo, el puerto 8080 no tiene que ser accesible desde afuera ni
+desde la red interna: solo desde Apache.
+
 ## Privacidad
 
 - El consentimiento es por canal, arranca sin marcar y guarda su fecha. Solo lo da el vecino, al registrarse o
@@ -39,6 +82,10 @@ Los secretos van solo en variables de entorno, nunca en el repositorio.
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` | Servidor SMTP | — |
 | `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Credenciales SMTP (**secreto**) | — |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `true` si el servidor lo pide | — |
+| `APP_FRONTEND_URL` | Dirección pública del frontend, con la subcarpeta si la hay, para el link de recuperación. Tiene que ser `https` | — (obligatoria con el mail activado) |
+| `FORWARD_HEADERS_STRATEGY` | `native` **solo** en producción detrás de Apache (ver arriba) | `none` |
+| `RECUPERACION_LIMITE_CUENTA` | Mails de recuperación por hora para una cuenta | `3` |
+| `RECUPERACION_LIMITE_IP` | Pedidos de recuperación por hora desde una IP | `10` |
 | `NOTIFICACIONES_WHATSAPP_ENABLED` | Activa el envío real por WhatsApp | `false` |
 | `NOTIFICACIONES_WHATSAPP_PHONE_NUMBER_ID` | Identificador del número en Meta (no es el teléfono) | — |
 | `NOTIFICACIONES_WHATSAPP_TOKEN` | Token de acceso (**secreto**) | — |
@@ -58,7 +105,10 @@ Conviene activar un canal por vez, primero en un entorno de prueba.
 ### Mail
 
 1. Conseguir una cuenta SMTP del municipio y configurar SPF y DKIM en el dominio, para no caer en spam.
-2. Cargar las variables, activar `NOTIFICACIONES_EMAIL_ENABLED=true` y probar con una cuenta propia.
+2. Cargar las variables, incluida `APP_FRONTEND_URL`, activar `NOTIFICACIONES_EMAIL_ENABLED=true` y probar con una
+   cuenta propia un aviso y una recuperación de contraseña.
+3. Detrás de Apache, cargar `FORWARD_HEADERS_STRATEGY=native` y comprobar que en `recuperacion_password.ip` queda la IP
+   del vecino y no la del proxy.
 
 ### WhatsApp
 

@@ -130,6 +130,18 @@ de entorno. La lista completa y los pasos para producción están en
 
 ---
 
+## 🔑 Recuperación de contraseña
+
+Desde el login, con el DNI: llega un link por mail que vence a los 30 minutos y sirve una sola vez. Necesita el mail
+activado y `APP_FRONTEND_URL` con la dirección `https` del frontend. Detrás de Apache, y solo ahí, va además
+`FORWARD_HEADERS_STRATEGY=native`.
+
+En desarrollo no hace falta un servidor de mail: con `SPRING_PROFILES_ACTIVE=dev` el link aparece en el log. Ese perfil
+no se usa nunca en producción. Detalle en
+[`docs/NOTIFICACIONES.md`](docs/NOTIFICACIONES.md#recuperación-de-contraseña).
+
+---
+
 ## 🗄️ Modelo de datos
 
 Ver el detalle completo de entidades y relaciones en [`arquitectura.md`](./arquitectura.md#4-modelo-de-datos).

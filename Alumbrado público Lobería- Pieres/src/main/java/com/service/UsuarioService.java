@@ -10,6 +10,7 @@ import com.notificacion.CanalNotificacion;
 import com.notificacion.Telefono;
 import com.repository.CuadrillaRepository;
 import com.repository.CuadrillaTecnicoRepository;
+import com.repository.RecuperacionPasswordRepository;
 import com.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,6 +36,9 @@ public class UsuarioService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private RecuperacionPasswordRepository recuperacionPasswordRepository;
 
     public List<Usuario> findAll() {
         return usuarioRepository.findByDeletedAtIsNull();
@@ -110,6 +114,8 @@ public class UsuarioService {
         String celular = Telefono.normalizarSiSePuede(dto.getCelular());
         if (dto.getEmail() == null || !dto.getEmail().equalsIgnoreCase(usuario.getEmail())) {
             usuario.consentirAvisos(CanalNotificacion.EMAIL, false);
+            // Un link para restablecer la contraseña enviado al mail anterior deja de servir
+            recuperacionPasswordRepository.anularVigentes(id, LocalDateTime.now());
         }
         if (!Objects.equals(celular, usuario.getCelular())) {
             usuario.consentirAvisos(CanalNotificacion.WHATSAPP, false);
@@ -139,10 +145,11 @@ public class UsuarioService {
             }
         }
 
-        // Si se envió una nueva contraseña, actualizar el hash
+        // Si se envió una nueva contraseña se actualiza el hash y se cierran las sesiones abiertas
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             ReglaPassword.validar(dto.getPassword());
-            usuario.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
+            usuario.cambiarPassword(passwordEncoder.encode(dto.getPassword()));
+            recuperacionPasswordRepository.anularVigentes(id, LocalDateTime.now());
         }
 
         Usuario actualizado = usuarioRepository.save(usuario);
@@ -158,6 +165,7 @@ public class UsuarioService {
         // Baja lógica (soft delete): se conserva el registro y su historial
         usuario.setDeletedAt(LocalDateTime.now());
         usuarioRepository.save(usuario);
+        recuperacionPasswordRepository.anularVigentes(id, LocalDateTime.now());
 
         // Un usuario dado de baja deja de pertenecer a cualquier cuadrilla
         cuadrillaTecnicoRepository.deleteByUsuarioId(id);

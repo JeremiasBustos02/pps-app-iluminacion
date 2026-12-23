@@ -8,7 +8,9 @@ import { PanelLayout, type ItemMenu } from './layouts/PanelLayout'
 import { VecinoLayout } from './layouts/VecinoLayout'
 import { Cargando } from './components/Estados'
 import Login from './pages/Login'
+import RecuperarPassword from './pages/RecuperarPassword'
 import Registro from './pages/Registro'
+import RestablecerPassword from './pages/RestablecerPassword'
 const Cuadrillas = lazy(() => import('./pages/admin/Cuadrillas'))
 const MapaPublico = lazy(() => import('./pages/MapaPublico'))
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
@@ -51,6 +53,8 @@ export default function App() {
           <Route path="/" element={<Inicio />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Registro />} />
+          <Route path="/recuperar" element={<RecuperarPassword />} />
+          <Route path="/restablecer" element={<RestablecerPassword />} />
 
           <Route element={<RequireRole rol="VECINO" />}>
             <Route path="/vecino" element={<VecinoLayout />}>

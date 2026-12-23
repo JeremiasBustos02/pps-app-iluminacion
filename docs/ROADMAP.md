@@ -28,7 +28,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 |----|-------------|--------|---------|
 | RF-01 | Registro de vecinos | 🟢 Completo | `POST /api/auth/registro` auto-registra vecinos (fuerza rol VECINO). Validación de unicidad de DNI y email. Contraseña hasheada con BCrypt. Regla para contraseñas nuevas (`ReglaPassword`): mínimo 8 caracteres, una mayúscula, solo letras y números; el login no la exige |
 | RF-02 | Roles y permisos | 🟢 Completo | `Usuario.rol` es enum (`VECINO`, `TECNICO`, `ADMINISTRADOR`). Endpoints protegidos con `@PreAuthorize`. `GlobalExceptionHandler` traduce errores a 400/401/403 |
-| RF-03 | Autenticación (DNI + contraseña) | 🟢 Completo | Login con `POST /api/auth/login` (DNI + contraseña). JWT firmado con HS256, filtro `JwtAuthenticationFilter`, `SecurityConfig` protege todos los endpoints excepto `/api/auth/**`. DNI obligatorio y único (migración V8) |
+| RF-03 | Autenticación (DNI + contraseña) | 🟢 Completo | Login con `POST /api/auth/login` (DNI + contraseña). JWT firmado con HS256, filtro `JwtAuthenticationFilter`, `SecurityConfig` protege todos los endpoints excepto `/api/auth/**`. DNI obligatorio y único (migración V8). Recuperación de contraseña por mail (`POST /api/auth/recuperar` y `/restablecer`, migración V18): token de un solo uso que vence a los 30 minutos, del que se guarda solo el hash; respuesta genérica y límite por cuenta y por IP. Al cambiar la contraseña se cierran las sesiones abiertas (`usuario.version_sesion` dentro del JWT). **Requiere el mail activado**: ver [`NOTIFICACIONES.md`](./NOTIFICACIONES.md) |
 | RF-04 | Alta/baja/edición de usuarios (Admin) | 🟢 Completo | CRUD con soft delete, restringido a ADMINISTRADOR con `@PreAuthorize`. Validación de unicidad de DNI y email. Validación de rol TECNICO al asignar a cuadrilla |
 | RF-05 | Mapa de luminarias con semáforo de estado | 🟢 Backend listo | `GET /api/luminarias/mapa` devuelve cada punto con color (verde: sin reclamos activos; amarillo: reclamo activo de prioridad media/baja; rojo: prioridad alta o sin servicio confirmado —ESPERA_EDEA o luminaria fuera de servicio—) y `marcaGris` para zonas con `area_urbana = false` (Napaleufú, Paraje Dos Naciones; migración V10). `GET /api/luminarias/{id}/detalle` (solo TECNICO/ADMINISTRADOR) expone tecnología (LED/Halógeno), potencia, columna y la observación del vecino de los reclamos activos (`Reclamo.observacion`). `GET /api/luminarias` oculta tipo/potencia/columna al rol Vecino. Falta el frontend |
 | RF-06 | Alta de nuevos puntos de luz | 🟢 Completo | `POST /api/luminarias` (solo ADMINISTRADOR) exige coordenadas (con validación de rango), tipo (`LED` o `Halógeno`, se normaliza) y zona activa; estado inicial "Funciona". Devuelve `LuminariaResponseDTO` y el punto aparece de inmediato en `GET /api/luminarias/mapa`. Alta por clic en el mapa de gestión (frontend): el administrador activa "Agregar luminaria", elige el punto, completa zona/tecnología, confirma el resumen y se guarda con `POST /api/luminarias`; los errores del servidor se muestran en el diálogo |
@@ -71,7 +71,9 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Endpoint de login (`POST /api/auth/login`) validando DNI + contraseña
 * [x] Emisión de JWT con `JwtService` y configuración de expiración
 * [x] Filtro de seguridad (`JwtAuthenticationFilter` / `OncePerRequestFilter`) que protege todos los endpoints
-* [ ] Recuperación / cambio de contraseña
+* [x] Recuperación de contraseña por mail, con cierre de las sesiones abiertas (envío real pendiente de la cuenta SMTP: Fase 7)
+* [ ] Verificación del mail al registrarse (hoy un mail mal escrito impide recuperar la contraseña)
+* [ ] Cambio de contraseña desde el perfil
 
 **Roles**
 * [x] Convertir `Usuario.rol` en enum (`VECINO`, `TECNICO`, `ADMINISTRADOR`)
@@ -142,7 +144,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Versión desktop y mobile de todas las pantallas
 
 **Vecino**
-* [x] Registro y login
+* [x] Registro, login y recuperación de contraseña
 * [x] Crear reclamo seleccionando luminaria en el mapa (RF-07)
 * [x] Consultar estado y número de seguimiento propios (RF-08, RF-10)
 * [ ] Adjuntar foto al reclamo (requiere endpoint de carga en el backend)
@@ -211,7 +213,8 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 ### Fase 10 — Deploy
 
-* [ ] Variables de entorno (credenciales DB, JWT secret, mail)
+* [ ] Variables de entorno (credenciales DB, JWT secret, mail, `APP_FRONTEND_URL`)
+* [ ] `FORWARD_HEADERS_STRATEGY=native` detrás de Apache, con el puerto del backend cerrado al resto (ver `NOTIFICACIONES.md`)
 * [ ] Dockerizar backend y frontend
 * [ ] CI/CD
 * [ ] Dominio + HTTPS

@@ -1,5 +1,6 @@
 package com.notificacion;
 
+import com.service.RecuperacionPasswordService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -38,12 +39,15 @@ public class ProcesadorNotificaciones {
 
     private final NotificacionRepository repository;
     private final List<EnviadorNotificacion> enviadores;
+    private final RecuperacionPasswordService recuperacionPasswordService;
     private final TransactionTemplate transaccion;
 
     public ProcesadorNotificaciones(NotificacionRepository repository, List<EnviadorNotificacion> enviadores,
+                                    RecuperacionPasswordService recuperacionPasswordService,
                                     PlatformTransactionManager transactionManager) {
         this.repository = repository;
         this.enviadores = enviadores;
+        this.recuperacionPasswordService = recuperacionPasswordService;
         this.transaccion = new TransactionTemplate(transactionManager);
     }
 
@@ -53,7 +57,8 @@ public class ProcesadorNotificaciones {
                 procesar(id);
             } catch (RuntimeException e) {
                 // Un problema con una notificación no frena a las demás
-                log.error("No se pudo procesar la notificación {}: {}", id, describir(e));
+                log.error("No se pudo procesar la notificación {}: {}", id,
+                        describir(e.getClass().getSimpleName() + ": " + e.getMessage()));
             }
         }
     }
@@ -71,7 +76,8 @@ public class ProcesadorNotificaciones {
         try {
             enviador.enviar(envio.destino(), envio.mensaje());
         } catch (RuntimeException e) {
-            transaccion.executeWithoutResult(tx -> registrarFallo(id, describir(e)));
+            String error = describir(envio.mensaje().ocultarSecreto(e.getClass().getSimpleName() + ": " + e.getMessage()));
+            transaccion.executeWithoutResult(tx -> registrarFallo(id, error));
             return;
         }
         transaccion.executeWithoutResult(tx -> registrarEnvio(id, enviador.nombre()));
@@ -89,6 +95,9 @@ public class ProcesadorNotificaciones {
             n.setEstado(EstadoNotificacion.FALLIDA);
             return Optional.empty();
         }
+        if (!n.getEvento().esAviso()) {
+            return prepararRecuperacion(n);
+        }
         // El consentimiento y el destino se vuelven a mirar: pudieron cambiar desde que se encoló
         Optional<String> destino = NotificacionService.destino(n.getUsuario(), n.getCanal());
         if (destino.isEmpty()) {
@@ -97,6 +106,19 @@ public class ProcesadorNotificaciones {
             return Optional.empty();
         }
         return Optional.of(new Envio(n.getCanal(), destino.get(), TextosNotificacion.armar(n.getEvento(), n.getDatos())));
+    }
+
+    // El token se genera acá y su hash queda guardado antes de enviar: a la notificación no llega nunca
+    private Optional<Envio> prepararRecuperacion(Notificacion n) {
+        Optional<Envio> envio = NotificacionService.mailTransaccional(n.getUsuario())
+                .flatMap(mail -> recuperacionPasswordService
+                        .emitirLink(Long.valueOf(n.getDatos().get(NotificacionService.RECUPERACION_ID)))
+                        .map(mensaje -> new Envio(n.getCanal(), mail, mensaje)));
+        if (envio.isEmpty()) {
+            n.setEstado(EstadoNotificacion.CANCELADA);
+            n.setError("El pedido para restablecer la contraseña ya no está vigente");
+        }
+        return envio;
     }
 
     private void registrarEnvio(Long id, String enviadaPor) {
@@ -124,8 +146,8 @@ public class ProcesadorNotificaciones {
     }
 
     // Los errores de SMTP y de Meta pueden traer el destinatario: se enmascara y se acorta
-    private static String describir(RuntimeException e) {
-        String texto = Enmascarar.texto(e.getClass().getSimpleName() + ": " + e.getMessage());
+    private static String describir(String error) {
+        String texto = Enmascarar.texto(error);
         return texto.length() > 500 ? texto.substring(0, 500) : texto;
     }
 }

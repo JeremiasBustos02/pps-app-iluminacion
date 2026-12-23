@@ -22,7 +22,7 @@ de requisitos.
 
 ## Permisos por rol (resumen)
 
-Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `GET /api/luminarias/mapa`) exige `Authorization: Bearer <token>`: sin token responde `401`, con un rol no permitido `403`. La matriz está verificada por `AutorizacionPorRolTest`.
+Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `/api/auth/recuperar`, `/api/auth/restablecer`, `GET /api/luminarias/mapa`) exige `Authorization: Bearer <token>`: sin token responde `401`, con un rol no permitido `403`. La matriz está verificada por `AutorizacionPorRolTest`.
 
 | Recurso | VECINO | TECNICO | ADMINISTRADOR |
 |---------|:------:|:-------:|:-------------:|
@@ -50,6 +50,17 @@ Base: `/api/usuarios`
 | DELETE | `/api/usuarios/{id}` | — | `204` | Soft delete (RF-04) |
 
 **Pendiente:** `POST /api/auth/login` (RF-03) no existe todavía.
+
+---
+
+## Recuperación de contraseña
+
+Públicos, sin token de sesión.
+
+| Método | Path | Body | Respuesta | Notas |
+|--------|------|------|-----------|-------|
+| POST | `/api/auth/recuperar` | `{dni}` | `200` `{message}` / `429` | RF-03. La misma respuesta exista o no la cuenta. `429` al superar el límite por IP |
+| POST | `/api/auth/restablecer` | `{token, password}` | `204` / `400` / `410` | `400`: la contraseña no cumple la regla y el link sigue sirviendo. `410`: link vencido, usado, reemplazado o inválido, con el motivo en `message`. Cierra las sesiones abiertas |
 
 ---
 
