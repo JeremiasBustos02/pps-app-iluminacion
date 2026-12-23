@@ -9,7 +9,6 @@ import java.util.List;
 @Repository
 public interface HojaDeRutaReclamoRepository extends JpaRepository<HojaDeRutaReclamo, Long> {
     List<HojaDeRutaReclamo> findByHojaDeRutaId(Long hojaDeRutaId);
-    List<HojaDeRutaReclamo> findByReclamoId(Long reclamoId);
     Optional<HojaDeRutaReclamo> findByHojaDeRutaIdAndReclamoId(Long hojaDeRutaId, Long reclamoId);
 
 }

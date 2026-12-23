@@ -1,2 +1,10 @@
 *.http
 target/
+
+# IDE
+.idea/
+out/
+
+# Logs
+logs/
+*.log

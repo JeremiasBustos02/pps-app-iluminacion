@@ -9,7 +9,7 @@ gestionar el ciclo completo de reclamos, reparaciones y stock de materiales.
 > 📄 Requisitos funcionales completos: ver `RF-01` a `RF-21` en la especificación del proyecto.
 > 🗺️ Estado de avance y próximos pasos: [`roadmap.md`](./roadmap.md)
 > 🏗️ Diseño técnico del sistema: [`arquitectura.md`](./arquitectura.md)
-> 🔌 Referencia de endpoints: [`api.md`](./api.md)
+> 🔌 Referencia de endpoints: [`API.MD`](docs/API.MD)
 
 ---
 
@@ -116,7 +116,7 @@ de entorno o con un `application-local.properties` que **no se commitea**.
 ./mvnw spring-boot:run
 ```
 
-La API queda disponible en `http://localhost:8080/api`. Ver [`api.md`](./api.md) para el detalle de
+La API queda disponible en `http://localhost:8080/api`. Ver [`API.MD`](docs/API.MD) para el detalle de
 cada endpoint.
 
 ---
@@ -142,7 +142,7 @@ seguridad de [`arquitectura.md`](./arquitectura.md#5-seguridad-estado-actual-y-o
 ## 🧭 Cómo contribuir / por dónde seguir
 
 1. Revisar [`roadmap.md`](./roadmap.md) para ver qué fase está en curso.
-2. Antes de agregar un endpoint nuevo, revisar [`api.md`](./api.md) para mantener las convenciones
+2. Antes de agregar un endpoint nuevo, revisar [`API.MD`](docs/API.MD) para mantener las convenciones
    existentes (DTOs para recursos con mapeo geográfico o de negocio, entidad directa para recursos
    simples).
 3. Cualquier cambio de modelo de datos debe ir acompañado de un script Flyway nuevo (`Vn__descripcion.sql`),
