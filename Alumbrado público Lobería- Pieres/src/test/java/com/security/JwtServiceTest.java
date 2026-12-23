@@ -2,10 +2,14 @@ package com.security;
 
 import com.entity.Usuario;
 import com.enums.Rol;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,6 +51,20 @@ class JwtServiceTest {
         String token = jwtService.generarToken(usuario(30111222L, Rol.ADMINISTRADOR));
 
         assertThat(jwtService.esValido(token)).isTrue();
+    }
+
+    @Test
+    @DisplayName("lleva la versión de sesión; un token anterior a ese dato vale como versión 0")
+    void versionDeSesion() {
+        Usuario u = usuario(30111222L, Rol.VECINO);
+        assertThat(jwtService.extraerVersion(jwtService.generarToken(u))).isZero();
+        u.cambiarPassword("otro-hash");
+        assertThat(jwtService.extraerVersion(jwtService.generarToken(u))).isEqualTo(1);
+
+        String viejo = Jwts.builder().setSubject("30111222")
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8))).compact();
+        assertThat(jwtService.esValido(viejo)).isTrue();
+        assertThat(jwtService.extraerVersion(viejo)).isZero();
     }
 
     @Test

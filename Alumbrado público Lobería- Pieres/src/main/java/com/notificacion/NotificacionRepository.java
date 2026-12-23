@@ -33,9 +33,11 @@ public interface NotificacionRepository extends JpaRepository<Notificacion, Long
             nativeQuery = true)
     int cancelarDelReclamo(@Param("usuarioId") Long usuarioId, @Param("numero") String numero, @Param("motivo") String motivo);
 
+    // La baja es de los avisos: no cancela el mail para restablecer la contraseña
     @Modifying(flushAutomatically = true)
     @Query("UPDATE Notificacion n SET n.estado = com.notificacion.EstadoNotificacion.CANCELADA, n.error = :motivo "
             + "WHERE n.usuario.id = :usuarioId AND n.canal = :canal "
+            + "AND n.evento <> com.notificacion.EventoNotificacion.RECUPERAR_PASSWORD "
             + "AND n.estado = com.notificacion.EstadoNotificacion.PENDIENTE")
     int cancelarDelCanal(@Param("usuarioId") Long usuarioId, @Param("canal") CanalNotificacion canal, @Param("motivo") String motivo);
 }

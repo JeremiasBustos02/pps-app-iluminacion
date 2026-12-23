@@ -2,6 +2,7 @@ package com.notificacion;
 
 import com.entity.Usuario;
 import com.enums.EstadoReclamo;
+import com.service.RecuperacionPasswordService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +35,7 @@ class ProcesadorNotificacionesTest {
 
     @Mock private NotificacionRepository repository;
     @Mock private EnviadorNotificacion enviador;
+    @Mock private RecuperacionPasswordService recuperacion;
     @Mock private PlatformTransactionManager transactionManager;
 
     private ProcesadorNotificaciones procesador;
@@ -41,7 +44,7 @@ class ProcesadorNotificacionesTest {
     void setUp() {
         when(enviador.canal()).thenReturn(CanalNotificacion.EMAIL);
         when(enviador.nombre()).thenReturn("SMTP");
-        procesador = new ProcesadorNotificaciones(repository, List.of(enviador), transactionManager);
+        procesador = new ProcesadorNotificaciones(repository, List.of(enviador), recuperacion, transactionManager);
     }
 
     private Notificacion pendiente(Long id, Usuario usuario) {
@@ -126,6 +129,44 @@ class ProcesadorNotificacionesTest {
         Notificacion n = pendiente(1L, u);
         listas(1L);
         u.consentirAvisos(CanalNotificacion.EMAIL, false);
+
+        procesador.procesarPendientes();
+
+        verify(enviador, never()).enviar(any(), any());
+        assertThat(n.getEstado()).isEqualTo(EstadoNotificacion.CANCELADA);
+    }
+
+    private Notificacion recuperacionPendiente(Usuario usuario) {
+        Notificacion n = pendiente(1L, usuario);
+        n.setEvento(EventoNotificacion.RECUPERAR_PASSWORD);
+        n.setDatos(Map.of(NotificacionService.RECUPERACION_ID, "42"));
+        listas(1L);
+        return n;
+    }
+
+    @Test
+    @DisplayName("la recuperación de contraseña sale sin consentimiento, y un fallo no guarda el token en el error")
+    void recuperacionSinConsentimiento() {
+        Notificacion n = recuperacionPendiente(NotificacionServiceTest.vecino(false, false));
+        when(recuperacion.emitirLink(42L)).thenReturn(
+                Optional.of(TextosNotificacion.recuperarPassword("https://sitio.test", "TOKEN-SECRETO", 30)));
+        doThrow(new IllegalStateException("rechazado: #token=TOKEN-SECRETO")).doNothing().when(enviador).enviar(any(), any());
+
+        procesador.procesarPendientes();
+        assertThat(n.getEstado()).isEqualTo(EstadoNotificacion.PENDIENTE);
+        assertThat(n.getError()).contains("rechazado").doesNotContain("TOKEN-SECRETO");
+
+        procesador.procesarPendientes();
+        verify(enviador, org.mockito.Mockito.times(2)).enviar(eq("juana@mail.com"), any());
+        assertThat(n.getEstado()).isEqualTo(EstadoNotificacion.ENVIADA);
+        assertThat(n.getDatos()).containsOnlyKeys("recuperacionId");
+    }
+
+    @Test
+    @DisplayName("un pedido de recuperación que ya no está vigente se cancela sin enviar")
+    void recuperacionNoVigente() {
+        Notificacion n = recuperacionPendiente(NotificacionServiceTest.vecino(true, true));
+        when(recuperacion.emitirLink(42L)).thenReturn(Optional.empty());
 
         procesador.procesarPendientes();
 

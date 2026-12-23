@@ -7,11 +7,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
 import java.util.Optional;
 
-/** RF-12: deja los avisos pendientes de envío. El envío lo hace {@link ProcesadorNotificaciones}. */
+/** Deja las notificaciones pendientes de envío. El envío lo hace {@link ProcesadorNotificaciones}. */
 @Service
 public class NotificacionService {
+
+    static final String RECUPERACION_ID = "recuperacionId";
 
     @Autowired
     private NotificacionRepository notificacionRepository;
@@ -44,9 +47,29 @@ public class NotificacionService {
         }
     }
 
+    /**
+     * Deja en la cola el mail para restablecer la contraseña. Guarda solo el id del pedido: el token se genera
+     * al enviar (RecuperacionPasswordService.emitirLink).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void encolarRecuperacion(Usuario usuario, Long recuperacionId) {
+        Notificacion notificacion = new Notificacion();
+        notificacion.setUsuario(usuario);
+        notificacion.setCanal(CanalNotificacion.EMAIL);
+        notificacion.setEvento(EventoNotificacion.RECUPERAR_PASSWORD);
+        notificacion.setDatos(Map.of(RECUPERACION_ID, String.valueOf(recuperacionId)));
+        notificacionRepository.save(notificacion);
+    }
+
     @Transactional
     public void cancelarPendientes(Long usuarioId, CanalNotificacion canal) {
         notificacionRepository.cancelarDelCanal(usuarioId, canal, "El vecino se dio de baja de los avisos");
+    }
+
+    /** Mail de la cuenta para lo que pidió el propio usuario: no depende del consentimiento de avisos. */
+    public static Optional<String> mailTransaccional(Usuario usuario) {
+        return Optional.ofNullable(usuario.getEmail())
+                .filter(mail -> usuario.getDeletedAt() == null && !mail.isBlank());
     }
 
     /** Mail o teléfono al que se le puede avisar: vacío si no hay consentimiento, falta el dato o es una baja. */

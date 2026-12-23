@@ -10,7 +10,7 @@ export default function Login() {
   const { usuario, ingresar } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const estado = location.state as { desde?: string; registrado?: boolean } | null
+  const estado = location.state as { desde?: string; registrado?: boolean; restablecida?: boolean } | null
 
   const [dni, setDni] = useState('')
   const [password, setPassword] = useState('')
@@ -57,6 +57,11 @@ export default function Login() {
           Cuenta creada. Ya podés ingresar.
         </p>
       )}
+      {estado?.restablecida && (
+        <p className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+          Cambiaste tu contraseña. Ingresá con la nueva.
+        </p>
+      )}
       <form onSubmit={enviar} className="space-y-4">
         <div>
           <label className="etiqueta" htmlFor="dni">DNI</label>
@@ -84,6 +89,11 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          <p className="mt-2 text-right text-sm">
+            <Link to="/recuperar" className="font-semibold text-marca-700 hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
         </div>
         {error && (
           <div id="error-login" role="alert">

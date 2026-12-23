@@ -12,6 +12,7 @@ class TextosNotificacionTest {
     @Test
     void todosLosEventosYEstadosTienenTexto() {
         for (EventoNotificacion evento : EventoNotificacion.values()) {
+            if (!evento.esAviso()) continue;
             for (EstadoReclamo estado : EstadoReclamo.values()) {
                 MensajeNotificacion m = TextosNotificacion.armar(evento, TextosNotificacion.datos("REC-2026-00042", estado));
 
@@ -21,6 +22,16 @@ class TextosNotificacionTest {
                 assertThat(m.parametros()).allSatisfy(p -> assertThat(m.texto()).contains(p));
             }
         }
+    }
+
+    @Test
+    void elMailDeRecuperacionLlevaElTokenEnElFragmento() {
+        MensajeNotificacion m = TextosNotificacion.recuperarPassword("https://sitio.test/app", "TOKEN", 30);
+
+        assertThat(m.texto()).contains("https://sitio.test/app/restablecer#token=TOKEN", "30 minutos", "una sola vez")
+                .doesNotContain("?token");
+        assertThat(m.ocultarSecreto(m.texto())).doesNotContain("TOKEN").contains("#token=***");
+        assertThat(m.toString()).doesNotContain("TOKEN");
     }
 
     @Test

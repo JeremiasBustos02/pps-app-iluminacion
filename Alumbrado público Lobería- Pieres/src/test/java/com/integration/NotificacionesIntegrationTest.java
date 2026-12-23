@@ -15,6 +15,7 @@ import com.notificacion.ProcesadorNotificaciones;
 import com.repository.ReclamoRepository;
 import com.repository.UsuarioRepository;
 import com.service.ReclamoService;
+import com.service.RecuperacionPasswordService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -80,6 +81,7 @@ class NotificacionesIntegrationTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ReclamoService reclamoService;
+    @Autowired private RecuperacionPasswordService recuperacionPasswordService;
     @Autowired private ReclamoRepository reclamoRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private NotificacionRepository notificacionRepository;
@@ -159,7 +161,8 @@ class NotificacionesIntegrationTest {
     void falloDelEnvio() throws Exception {
         Usuario vecino = registrar("\"avisosEmail\":true");
         Long reclamoId = crearReclamo(login(vecino.getDni()));
-        var conFallas = new ProcesadorNotificaciones(notificacionRepository, List.of(new EnviadorCaido()), transactionManager);
+        var conFallas = new ProcesadorNotificaciones(notificacionRepository, List.of(new EnviadorCaido()),
+                recuperacionPasswordService, transactionManager);
 
         for (int intento = 1; intento <= 5; intento++) {
             conFallas.procesarPendientes();

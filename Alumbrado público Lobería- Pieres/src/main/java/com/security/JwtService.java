@@ -16,6 +16,8 @@ import java.util.Date;
 @Service
 public class JwtService {
 
+    private static final String VERSION = "ver";
+
     @Value("${jwt.secret}")
     private String secret;
 
@@ -33,6 +35,7 @@ public class JwtService {
                 .setSubject(String.valueOf(usuario.getDni()))
                 .claim("rol", usuario.getRol().name())
                 .claim("nombre", usuario.getNombre())
+                .claim(VERSION, usuario.getVersionSesion())
                 .setIssuedAt(ahora)
                 .setExpiration(new Date(ahora.getTime() + expiration))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
@@ -41,6 +44,12 @@ public class JwtService {
 
     public String extraerDni(String token) {
         return parsearClaims(token).getSubject();
+    }
+
+    /** Versión de sesión con la que se emitió. Los tokens anteriores a este dato valen como 0. */
+    public int extraerVersion(String token) {
+        Integer version = parsearClaims(token).get(VERSION, Integer.class);
+        return version == null ? 0 : version;
     }
 
     public boolean esValido(String token) {
