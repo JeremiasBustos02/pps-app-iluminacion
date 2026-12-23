@@ -9,7 +9,14 @@ export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
   )
 }
 
-export function MensajeError({ mensaje, onReintentar }: { mensaje: string; onReintentar?: () => void }) {
+interface MensajeErrorProps {
+  mensaje: string
+  onReintentar?: () => void
+  /** Qué se puede hacer, debajo del mensaje. */
+  children?: React.ReactNode
+}
+
+export function MensajeError({ mensaje, onReintentar, children }: MensajeErrorProps) {
   return (
     <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
       <Icono nombre="alerta" width={18} height={18} className="mt-px shrink-0" />
@@ -20,6 +27,7 @@ export function MensajeError({ mensaje, onReintentar }: { mensaje: string; onRei
           Reintentar
         </button>
       )}
+      {children}
       </div>
     </div>
   )

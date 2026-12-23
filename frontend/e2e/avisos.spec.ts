@@ -24,7 +24,8 @@ test.describe('Avisos al vecino (RF-12)', () => {
     await expect(celular(page)).toHaveAttribute('aria-invalid', 'true')
     await expect(page.getByText('Escribilo con código de área')).toBeVisible()
     await expect(whatsapp(page)).toBeDisabled()
-    await expect(crear).toBeDisabled()
+    await crear.click()
+    await expect(celular(page)).toBeFocused()
 
     await celular(page).fill('02262 15-123456')
     await whatsapp(page).check()

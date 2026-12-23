@@ -1,5 +1,6 @@
 import type { EstadoReclamo } from '../types/api'
-import { ESTADO_TEXTO, nivelPrioridad } from '../utils/format'
+import { ESTADO_TEXTO, nivelPrioridad, vencimiento } from '../utils/format'
+import { Icono } from './Icono'
 
 const PRIORIDAD_CLASES = {
   ALTA: 'bg-red-50 text-red-700 ring-red-600/15',
@@ -28,13 +29,30 @@ const ESTADO_CLASES: Record<EstadoReclamo, string> = {
   RECHAZADO: 'bg-slate-100 text-slate-500 ring-slate-500/15 [--punto:var(--color-slate-400)]',
 }
 
-export function BadgeEstado({ estado }: { estado: EstadoReclamo }) {
+/** `texto` reemplaza al nombre del estado donde hace falta uno más preciso. */
+export function BadgeEstado({ estado, texto }: { estado: EstadoReclamo; texto?: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${ESTADO_CLASES[estado]}`}
     >
       <span className="size-1.5 rounded-full bg-[var(--punto)]" aria-hidden="true" />
-      {ESTADO_TEXTO[estado]}
+      {texto ?? ESTADO_TEXTO[estado]}
+    </span>
+  )
+}
+
+/** Marca los reclamos con el plazo vencido o que vence hoy; si falta más, no muestra nada. */
+export function BadgeVencimiento({ fechaLimite }: { fechaLimite: string | null }) {
+  const texto = vencimiento(fechaLimite)
+  if (!texto) return null
+  return (
+    <span
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
+        texto === 'Vencido' ? PRIORIDAD_CLASES.ALTA : PRIORIDAD_CLASES.MEDIA
+      }`}
+    >
+      <Icono nombre="reloj" width={12} height={12} />
+      {texto}
     </span>
   )
 }

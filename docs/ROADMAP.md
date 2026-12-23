@@ -26,7 +26,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 | RF | Descripción | Estado | Detalle |
 |----|-------------|--------|---------|
-| RF-01 | Registro de vecinos | 🟢 Completo | `POST /api/auth/registro` auto-registra vecinos (fuerza rol VECINO). Validación de unicidad de DNI y email. Contraseña hasheada con BCrypt. Regla para contraseñas nuevas (`ReglaPassword`): mínimo 8 caracteres, una mayúscula, solo letras y números; el login no la exige |
+| RF-01 | Registro de vecinos | 🟢 Completo | `POST /api/auth/registro` auto-registra vecinos (fuerza rol VECINO). Validación de formato (DNI de 7 u 8 dígitos, email) y unicidad de DNI y email. Contraseña hasheada con BCrypt. Regla para contraseñas nuevas (`ReglaPassword`): mínimo 8 caracteres, una mayúscula, solo letras y números; el login no la exige |
 | RF-02 | Roles y permisos | 🟢 Completo | `Usuario.rol` es enum (`VECINO`, `TECNICO`, `ADMINISTRADOR`). Endpoints protegidos con `@PreAuthorize`. `GlobalExceptionHandler` traduce errores a 400/401/403 |
 | RF-03 | Autenticación (DNI + contraseña) | 🟢 Completo | Login con `POST /api/auth/login` (DNI + contraseña). JWT firmado con HS256, filtro `JwtAuthenticationFilter`, `SecurityConfig` protege todos los endpoints excepto `/api/auth/**`. DNI obligatorio y único (migración V8). Recuperación de contraseña por mail (`POST /api/auth/recuperar` y `/restablecer`, migración V18): token de un solo uso que vence a los 30 minutos, del que se guarda solo el hash; respuesta genérica y límite por cuenta y por IP. Al cambiar la contraseña se cierran las sesiones abiertas (`usuario.version_sesion` dentro del JWT). **Requiere el mail activado**: ver [`NOTIFICACIONES.md`](./NOTIFICACIONES.md) |
 | RF-04 | Alta/baja/edición de usuarios (Admin) | 🟢 Completo | CRUD con soft delete, restringido a ADMINISTRADOR con `@PreAuthorize`. Validación de unicidad de DNI y email. Validación de rol TECNICO al asignar a cuadrilla |
@@ -163,7 +163,8 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [ ] Probar la carga de fotos en un iPhone real (cámara y galería)
 
 **Técnico**
-* [x] Ver hoja de ruta del día (RF-20)
+* [x] Ver hoja de ruta del día (RF-20), con lo escalado aparte y los plazos vencidos o que vencen hoy
+* [x] "Cómo llegar": abre el mapa del celular en la luminaria
 * [x] Diagnóstico de reparación: componente roto + observaciones + materiales usados (RF-13, RF-14, RF-15)
 * [x] Escalar a espera EDEA / reagendar (RF-17)
 

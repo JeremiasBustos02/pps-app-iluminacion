@@ -42,6 +42,14 @@ export function hoyISO(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+/** Cómo está el plazo de un reclamo, o null si todavía falta o no tiene. */
+export function vencimiento(fechaLimite: string | null, ahora = new Date()): 'Vencido' | 'Vence hoy' | null {
+  const limite = parse(fechaLimite)
+  if (!limite) return null
+  if (limite < ahora) return 'Vencido'
+  return limite.toDateString() === ahora.toDateString() ? 'Vence hoy' : null
+}
+
 export type NivelPrioridad = 'ALTA' | 'MEDIA' | 'BAJA'
 
 export function nivelPrioridad(prioridad: number | null | undefined): NivelPrioridad {

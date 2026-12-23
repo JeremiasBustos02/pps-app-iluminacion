@@ -126,6 +126,20 @@ class UsuarioServiceTest {
         }
 
         @Test
+        @DisplayName("rechaza el alta con un DNI o un email que no son válidos")
+        void rechazaDniOEmailInvalidos() {
+            UsuarioDTO dniCorto = dtoBase();
+            dniCorto.setDni(123L);
+            assertThatThrownBy(() -> usuarioService.saveFromDTO(dniCorto)).hasMessageContaining("7 u 8 números");
+
+            UsuarioDTO sinDominio = dtoBase();
+            sinDominio.setEmail("a@b");
+            assertThatThrownBy(() -> usuarioService.saveFromDTO(sinDominio)).hasMessageContaining("El email no es válido");
+
+            verify(usuarioRepository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("rechaza el alta si la contraseña no cumple la regla")
         void rechazaPasswordInvalidaEnElAlta() {
             UsuarioDTO dto = dtoBase();
@@ -360,6 +374,28 @@ class UsuarioServiceTest {
             assertThatThrownBy(() -> usuarioService.updateFromDTO(1L, dto))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("DNI");
+        }
+
+        @Test
+        @DisplayName("en la edición valida el DNI y el email solo si cambian: una cuenta vieja se puede seguir editando")
+        void validaDniYEmailSoloSiCambian() {
+            Usuario vieja = usuarioExistente(1L, Rol.VECINO, 123L);
+            vieja.setEmail("vieja@local");
+            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(vieja));
+            when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            UsuarioDTO dto = dtoBase();
+            dto.setPassword(null);
+            dto.setDni(123L);
+            dto.setEmail("vieja@local");
+            usuarioService.updateFromDTO(1L, dto);
+            assertThat(vieja.getNombre()).isEqualTo("Juan Perez");
+
+            dto.setDni(1234L);
+            assertThatThrownBy(() -> usuarioService.updateFromDTO(1L, dto)).hasMessageContaining("7 u 8 números");
+            dto.setDni(123L);
+            dto.setEmail("a@b");
+            assertThatThrownBy(() -> usuarioService.updateFromDTO(1L, dto)).hasMessageContaining("El email no es válido");
         }
 
         @Test

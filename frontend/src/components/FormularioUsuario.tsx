@@ -3,8 +3,10 @@ import { mensajeDeError } from '../api/client'
 import { usuariosApi } from '../api/endpoints'
 import { ROL_TEXTO } from '../auth/sesion'
 import type { Cuadrilla, Rol, UsuarioRequest, UsuarioResponse } from '../types/api'
+import { errorDni, errorEmail } from '../utils/datosPersonales'
 import { LARGO_MINIMO, passwordValida } from '../utils/password'
 import { CampoPassword } from './CampoPassword'
+import { ErrorCampo } from './ErrorCampo'
 import { MensajeError } from './Estados'
 import { RequisitosPassword } from './RequisitosPassword'
 
@@ -97,11 +99,15 @@ export function FormularioUsuario({ usuario, cuadrillas, esUnoMismo = false, cua
   // En la edición, el campo vacío deja la contraseña como está
   const passwordOk = (!esAlta && form.password === '') || passwordValida(form.password)
 
-  const formValido =
-    form.nombre.trim() &&
-    form.email.trim() &&
-    Number(form.dni) > 0 &&
-    passwordOk
+  // Como el backend, no se revisa lo que no cambió: una cuenta vieja se tiene que poder editar igual
+  const errorDelDni = form.dni === String(usuario?.dni) ? null : errorDni(form.dni)
+  const errorDelEmail = form.email.trim() === usuario?.email ? null : errorEmail(form.email)
+  // El error se muestra al salir del campo, no mientras se escribe
+  const [visitados, setVisitados] = useState({ dni: false, email: false })
+  const avisoDni = visitados.dni && form.dni ? errorDelDni : null
+  const avisoEmail = visitados.email && form.email ? errorDelEmail : null
+
+  const formValido = form.nombre.trim() && !errorDelDni && !errorDelEmail && passwordOk
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
@@ -126,7 +132,18 @@ export function FormularioUsuario({ usuario, cuadrillas, esUnoMismo = false, cua
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="etiqueta" htmlFor="u-dni">DNI</label>
-          <input id="u-dni" type="number" min={1} className="campo" required {...campo('dni')} />
+          <input
+            id="u-dni"
+            className="campo"
+            inputMode="numeric"
+            required
+            value={form.dni}
+            onChange={(e) => setForm((f) => ({ ...f, dni: e.target.value.replace(/\D/g, '') }))}
+            onBlur={() => setVisitados((v) => ({ ...v, dni: true }))}
+            aria-invalid={!!avisoDni}
+            aria-describedby={avisoDni ? 'u-error-dni' : undefined}
+          />
+          <ErrorCampo id="u-error-dni" mensaje={avisoDni} />
         </div>
         <div>
           <label className="etiqueta" htmlFor="u-rol">Rol</label>
@@ -164,7 +181,17 @@ export function FormularioUsuario({ usuario, cuadrillas, esUnoMismo = false, cua
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="etiqueta" htmlFor="u-email">Email</label>
-          <input id="u-email" type="email" className="campo" required {...campo('email')} />
+          <input
+            id="u-email"
+            type="email"
+            className="campo"
+            required
+            {...campo('email')}
+            onBlur={() => setVisitados((v) => ({ ...v, email: true }))}
+            aria-invalid={!!avisoEmail}
+            aria-describedby={avisoEmail ? 'u-error-email' : undefined}
+          />
+          <ErrorCampo id="u-error-email" mensaje={avisoEmail} />
         </div>
         <div>
           <label className="etiqueta" htmlFor="u-celular">Celular</label>

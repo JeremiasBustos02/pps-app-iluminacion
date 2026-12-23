@@ -61,9 +61,8 @@ public class UsuarioService {
 
     @Transactional
     public Usuario saveFromDTO(UsuarioDTO dto) {
-        if (dto.getDni() == null) {
-            throw new RuntimeException("El DNI es obligatorio");
-        }
+        ReglaDatosPersonales.validarDni(dto.getDni());
+        ReglaDatosPersonales.validarEmail(dto.getEmail());
         ReglaPassword.validar(dto.getPassword());
         if (usuarioRepository.existsByEmail(dto.getEmail())) {
             throw new RuntimeException("El email ya se encuentra registrado: " + dto.getEmail());
@@ -103,10 +102,12 @@ public class UsuarioService {
         Usuario usuario = findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + id));
 
-        // El email es único: si cambió, no puede pertenecer a otro usuario
-        if (dto.getEmail() != null && !dto.getEmail().equalsIgnoreCase(usuario.getEmail())
-                && usuarioRepository.existsByEmail(dto.getEmail())) {
-            throw new RuntimeException("El email ya se encuentra registrado: " + dto.getEmail());
+        // Si el email cambió tiene que ser válido y no pertenecer a otro usuario. Uno viejo sin cambios no traba la edición
+        if (dto.getEmail() == null || !dto.getEmail().equalsIgnoreCase(usuario.getEmail())) {
+            ReglaDatosPersonales.validarEmail(dto.getEmail());
+            if (usuarioRepository.existsByEmail(dto.getEmail())) {
+                throw new RuntimeException("El email ya se encuentra registrado: " + dto.getEmail());
+            }
         }
 
         // RF-12: el consentimiento vale para el mail y el celular con los que se dio. Esta edición la hace
@@ -128,8 +129,9 @@ public class UsuarioService {
         usuario.setNumeroCalle(dto.getNumeroCalle());
         usuario.setReferenciaDomicilio(dto.getReferenciaDomicilio());
 
-        // El DNI es único: solo se toca si cambió y no pertenece a otro usuario
+        // El DNI es único: solo se toca si cambió, es válido y no pertenece a otro usuario
         if (dto.getDni() != null && !dto.getDni().equals(usuario.getDni())) {
+            ReglaDatosPersonales.validarDni(dto.getDni());
             if (usuarioRepository.existsByDni(dto.getDni())) {
                 throw new RuntimeException("El DNI ya se encuentra registrado: " + dto.getDni());
             }

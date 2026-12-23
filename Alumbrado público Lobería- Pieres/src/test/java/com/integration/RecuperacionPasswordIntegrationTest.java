@@ -66,7 +66,7 @@ class RecuperacionPasswordIntegrationTest {
     private static final String BD = "alumbrado_recuperar_it";
     private static final String VIEJA = "Prueba123";
     private static final String NUEVA = "Nueva4567";
-    private static final AtomicLong DNIS = new AtomicLong(System.currentTimeMillis() * 100);
+    private static final AtomicLong DNIS = new AtomicLong(10_000_000 + System.currentTimeMillis() / 100 % 89_000_000); // 8 dígitos, distinto en cada corrida
     private static final AtomicInteger IPS = new AtomicInteger();
 
     @DynamicPropertySource

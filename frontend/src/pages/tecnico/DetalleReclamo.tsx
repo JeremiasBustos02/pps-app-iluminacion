@@ -11,6 +11,7 @@ import { Modal } from '../../components/Modal'
 import type { EstadoReclamo, ReparacionResponse } from '../../types/api'
 import { SIN_CUADRILLA } from '../../utils/cuadrilla'
 import { fecha, fechaHora } from '../../utils/format'
+import { enlaceComoLlegar } from '../../utils/mapa'
 import { useCarga } from '../../utils/useCarga'
 import { FotosReclamo } from './FotosReclamo'
 
@@ -140,6 +141,16 @@ export default function DetalleReclamo() {
           Luminaria #{paquete.luminaria.id}
           {paquete.luminaria.zona && ` · ${paquete.luminaria.zona}`}
         </p>
+        <a
+          href={enlaceComoLlegar(detalle.latitud, detalle.longitud)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-secundario mt-3 min-h-12 w-full sm:w-auto"
+        >
+          <Icono nombre="pin" />
+          Cómo llegar
+          <span className="sr-only"> (abre el mapa)</span>
+        </a>
       </header>
 
       <div className="grid gap-5 p-4 md:p-6 lg:grid-cols-2">
