@@ -75,11 +75,15 @@ interface RequestOptions {
   auth?: boolean
   /** No interpreta el cuerpo de la respuesta (endpoints cuya respuesta no se usa). */
   ignorarCuerpo?: boolean
+  /** La respuesta es un archivo, no JSON. */
+  comoArchivo?: boolean
 }
 
 async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
+  const headers: Record<string, string> = opts.comoArchivo ? {} : { Accept: 'application/json' }
+  // Con FormData el navegador arma el Content-Type (incluye el separador)
+  const formulario = opts.body instanceof FormData ? opts.body : null
+  if (opts.body !== undefined && !formulario) headers['Content-Type'] = 'application/json'
   const token = getToken()
   if (opts.auth !== false && token) headers.Authorization = `Bearer ${token}`
 
@@ -88,7 +92,7 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
     res = await fetch(buildUrl(path, opts.params), {
       method,
       headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: formulario ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     })
   } catch {
     throw new ApiError(0, 'No se pudo conectar con el servidor.')
@@ -101,12 +105,14 @@ async function request<T>(method: string, path: string, opts: RequestOptions = {
   }
 
   if (res.status === 204 || opts.ignorarCuerpo) return undefined as T
+  if (opts.comoArchivo) return (await res.blob()) as T
   const texto = await res.text()
   return (texto ? JSON.parse(texto) : undefined) as T
 }
 
 export const api = {
   get: <T>(path: string, params?: Params) => request<T>('GET', path, { params }),
+  archivo: (path: string) => request<Blob>('GET', path, { comoArchivo: true }),
   post: <T>(path: string, body?: unknown, opts?: Omit<RequestOptions, 'body'>) =>
     request<T>('POST', path, { ...opts, body }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body }),

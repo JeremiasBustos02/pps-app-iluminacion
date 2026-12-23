@@ -1,5 +1,6 @@
 *.http
 target/
+data/fotos/
 
 # IDE
 .idea/

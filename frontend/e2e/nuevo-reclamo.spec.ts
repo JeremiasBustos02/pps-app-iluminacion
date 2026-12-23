@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
+import { archivoJpg, conExifVertical, fotoDePrueba, medidasJpg } from './fotos'
 import { Api, entrarCon, luminariaAlAzar } from './utils'
 
 const tarjeta = (page: Page, nombre: string) => page.getByRole('button', { name: nombre, exact: true })
 const enviarReclamo = (page: Page) => page.getByRole('button', { name: 'Enviar reclamo' })
 const cambiar = (page: Page) => page.getByRole('button', { name: 'Cambiar', exact: true })
+const galeria = (page: Page) => page.getByLabel('Elegir de la galería')
+const miniaturas = (page: Page) => page.getByRole('img', { name: /Foto \d a enviar/ })
 
 /** Pantalla donde el vecino elige el problema de una luminaria y envía el reclamo. */
 test.describe('Nuevo reclamo', () => {
@@ -112,7 +115,8 @@ test.describe('Nuevo reclamo', () => {
   })
 
   test('en una pantalla amplia se ve todo junto y sin scroll', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
+    // El tamaño mínimo con el que se activa esta vista
+    await page.setViewportSize({ width: 1024, height: 900 })
     // El peor caso: aviso de peligro y reclamo activo a la vez
     const luminariaId = luminariaAlAzar()
     await vecino.crearReclamo(luminariaId)
@@ -125,6 +129,10 @@ test.describe('Nuevo reclamo', () => {
     await expect(page.getByRole('alert')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Reclamo activo' })).toBeVisible()
     await expect(cambiar(page)).toBeHidden()
+    const foto = await fotoDePrueba(page)
+    // Cuatro a la vez: las tres miniaturas más el mensaje del tope
+    await galeria(page).setInputFiles([1, 2, 3, 4].map(() => archivoJpg(foto)))
+    await expect(miniaturas(page)).toHaveCount(3)
     await expect(enviarReclamo(page)).toBeInViewport({ ratio: 1 })
 
     const sobrante = await page
@@ -135,6 +143,82 @@ test.describe('Nuevo reclamo', () => {
         return n ? n.scrollHeight - n.clientHeight : -1
       })
     expect(sobrante).toBe(0)
+  })
+
+  /** Id del reclamo que se ve en la pantalla de confirmación. */
+  const reclamoConfirmado = async (page: Page) => {
+    await expect(page).toHaveURL(/\/vecino\/reclamo\/confirmacion$/)
+    const numero = (await page.getByText(/REC-\d{4}-\d{5}/).first().textContent())!.match(/REC-\d{4}-\d{5}/)![0]
+    return (await vecino.get<{ id: number }>(`reclamos/seguimiento/${numero}`)).id
+  }
+  const fotosDe = (reclamoId: number) => vecino.get<{ id: number; tipoMime: string }[]>(`reclamos/${reclamoId}/fotos`)
+
+  test('adjunta hasta 3 fotos, permite quitarlas y las conserva al cambiar de problema', async ({ page }) => {
+    await abrir(page)
+    await tarjeta(page, 'Cableado expuesto').click()
+    await expect(page.getByText('Que no aparezcan personas. No te acerques para sacarla.')).toBeVisible()
+    await expect(page.getByLabel('Sacar foto')).toHaveAttribute('capture', 'environment')
+
+    const foto = await fotoDePrueba(page)
+    await galeria(page).setInputFiles([1, 2, 3, 4].map((n) => archivoJpg(foto, `IMG_${n}.jpg`)))
+    await expect(miniaturas(page)).toHaveCount(3)
+    await expect(page.getByText('Podés adjuntar hasta 3 fotos.')).toBeVisible()
+    await expect(galeria(page)).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Quitar foto 2' }).click()
+    await expect(miniaturas(page)).toHaveCount(2)
+
+    await cambiar(page).click()
+    await tarjeta(page, 'Luminaria apagada').click()
+    await expect(miniaturas(page)).toHaveCount(2)
+
+    await enviarReclamo(page).click()
+    const fotos = await fotosDe(await reclamoConfirmado(page))
+    expect(fotos.map((f) => f.tipoMime)).toEqual(['image/jpeg', 'image/jpeg'])
+  })
+
+  test('achica la foto a 1600 px, la endereza y le quita el EXIF antes de subirla', async ({ page }) => {
+    await abrir(page)
+    await tarjeta(page, 'Luminaria apagada').click()
+    // Como la saca un celular en vertical: píxeles apaisados más la indicación de girarlos
+    const original = conExifVertical(await fotoDePrueba(page, 4032, 3024), 'UBICACION-SECRETA')
+    await galeria(page).setInputFiles(archivoJpg(original))
+    await expect(miniaturas(page)).toHaveCount(1)
+    await enviarReclamo(page).click()
+
+    const reclamoId = await reclamoConfirmado(page)
+    const [{ id }] = await fotosDe(reclamoId)
+    const guardada = await vecino.archivo(`reclamos/${reclamoId}/fotos/${id}`)
+    expect(medidasJpg(guardada)).toEqual({ ancho: 1200, alto: 1600 })
+    expect(guardada.includes('UBICACION-SECRETA')).toBe(false)
+    expect(guardada.includes('Exif')).toBe(false)
+  })
+
+  test('avisa si un archivo no es una imagen', async ({ page }) => {
+    await abrir(page)
+    await tarjeta(page, 'Luminaria apagada').click()
+    await galeria(page).setInputFiles(archivoJpg(Buffer.from('esto no es una foto')))
+
+    await expect(page.getByText('No se pudo leer una de las fotos.')).toBeVisible()
+    await expect(miniaturas(page)).toHaveCount(0)
+    await expect(enviarReclamo(page)).toBeEnabled()
+  })
+
+  test('si una foto no sube, el reclamo queda creado y se puede reintentar', async ({ page }) => {
+    await abrir(page)
+    await tarjeta(page, 'Luminaria apagada').click()
+    await galeria(page).setInputFiles(archivoJpg(await fotoDePrueba(page)))
+    await expect(miniaturas(page)).toHaveCount(1)
+
+    await page.route('**/api/reclamos/*/fotos', (ruta) => ruta.abort(), { times: 1 })
+    await enviarReclamo(page).click()
+    const reclamoId = await reclamoConfirmado(page)
+    await expect(page.getByRole('alert')).toContainText('no se pudo subir 1 foto')
+    expect(await fotosDe(reclamoId)).toHaveLength(0)
+
+    await page.getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByRole('alert')).toBeHidden()
+    expect(await fotosDe(reclamoId)).toHaveLength(1)
   })
 
   test('en el celular el botón de envío queda fijo abajo @mobile', async ({ page }) => {

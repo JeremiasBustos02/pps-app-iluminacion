@@ -35,6 +35,7 @@ const RUTAS = {
   rayo: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
   enchufe: 'M9 3v5 M15 3v5 M6 8h12v3a6 6 0 0 1-12 0V8Z M12 17v4',
   puntos: 'M5 12h.01 M12 12h.01 M19 12h.01',
+  camara: 'M4 8h3l2-3h6l2 3h3v11H4z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z',
 } as const
 
 export type NombreIcono = keyof typeof RUTAS

@@ -147,7 +147,10 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Registro, login y recuperación de contraseña
 * [x] Crear reclamo seleccionando luminaria en el mapa (RF-07)
 * [x] Consultar estado y número de seguimiento propios (RF-08, RF-10)
-* [ ] Adjuntar foto al reclamo (requiere endpoint de carga en el backend)
+* [x] Adjuntar hasta 3 fotos al reclamo (opcional), comprimidas en el celular; el técnico las ve en el detalle
+* [ ] Definir la política de retención de las fotos (hoy no se borran)
+* [ ] Pantalla para que el vecino y el administrador vean las fotos (la API ya lo permite)
+* [ ] Probar la carga de fotos en un iPhone real (cámara y galería)
 
 **Técnico**
 * [x] Ver hoja de ruta del día (RF-20)
@@ -213,8 +216,9 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 ### Fase 10 — Deploy
 
-* [ ] Variables de entorno (credenciales DB, JWT secret, mail, `APP_FRONTEND_URL`)
+* [ ] Variables de entorno (credenciales DB, JWT secret, mail, `APP_FRONTEND_URL`). Las fotos ya usan `FOTOS_DIR`
 * [ ] `FORWARD_HEADERS_STRATEGY=native` detrás de Apache, con el puerto del backend cerrado al resto (ver `NOTIFICACIONES.md`)
+* [ ] Backup de la carpeta de fotos junto con la base
 * [ ] Dockerizar backend y frontend
 * [ ] CI/CD
 * [ ] Dominio + HTTPS

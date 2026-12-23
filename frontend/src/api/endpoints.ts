@@ -3,6 +3,7 @@ import type {
   Componente,
   Cuadrilla,
   EstadoReclamo,
+  FotoReclamo,
   HojaDeRuta,
   HojaDelDia,
   LoginResponse,
@@ -76,6 +77,22 @@ export const reclamosApi = {
   crear: (datos: ReclamoRequest) => api.post<Reclamo>('/reclamos', datos),
   cambiarEstado: (id: number, estado: EstadoReclamo, observacion: string) =>
     api.patch<Reclamo>(`/reclamos/${id}/estado`, { estado, observacion }),
+}
+
+export const fotosApi = {
+  listar: (reclamoId: number) => api.get<FotoReclamo[]>(`/reclamos/${reclamoId}/fotos`),
+  descargar: (reclamoId: number, fotoId: number) => api.archivo(`/reclamos/${reclamoId}/fotos/${fotoId}`),
+  subir: (reclamoId: number, foto: Blob) => {
+    const datos = new FormData()
+    datos.append('foto', foto, 'foto.jpg')
+    return api.post<FotoReclamo>(`/reclamos/${reclamoId}/fotos`, datos)
+  },
+  /** Sube de a una; devuelve las que fallaron. */
+  subirVarias: async (reclamoId: number, fotos: Blob[]) => {
+    const fallidas: Blob[] = []
+    for (const foto of fotos) await fotosApi.subir(reclamoId, foto).catch(() => fallidas.push(foto))
+    return fallidas
+  },
 }
 
 export const hojasRutaApi = {

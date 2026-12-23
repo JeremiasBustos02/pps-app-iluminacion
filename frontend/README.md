@@ -125,7 +125,7 @@ src/
 
 ## Limitaciones conocidas (dependen del backend)
 
-- El reclamo no admite foto: el backend no tiene endpoint de carga de archivos.
+- Las fotos de un reclamo solo se ven en el panel del técnico; vecino y administrador no tienen pantalla todavía.
 - `Material` no tiene código, unidad ni stock mínimo; el estado "bajo" se calcula con un umbral fijo
   (5 unidades) en `pages/admin/Stock.tsx`.
 - `POST /api/hoja-ruta-reclamos/batch` persiste correctamente pero su respuesta falla al serializar la
