@@ -11,7 +11,6 @@ import java.util.List;
 public interface LuminariaRepository extends JpaRepository<Luminaria, Long> {
     List<Luminaria> findByDeletedAtIsNull();
     List<Luminaria> findByZonaIdAndDeletedAtIsNull(Long zonaId);
-    List<Luminaria> findByEstadoAndDeletedAtIsNull(String estado);
 
     @Query("SELECT l FROM Luminaria l LEFT JOIN l.zona z WHERE "
             + "l.deletedAt IS NULL AND "

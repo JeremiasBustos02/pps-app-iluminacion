@@ -17,7 +17,6 @@ public interface ReclamoRepository extends JpaRepository<Reclamo, Long> {
     Optional<Reclamo> findByNumeroSeguimiento(String numeroSeguimiento);
     List<Reclamo> findByUsuarioId(Long usuarioId);
     List<Reclamo> findByLuminariaIdOrderByFechaDesc(Long luminariaId);
-    List<Reclamo> findByEstado(String estado);
 
     @Query("SELECT r FROM Reclamo r LEFT JOIN r.luminaria l LEFT JOIN l.zona z WHERE "
             + "(:estado IS NULL OR r.estado = :estado) AND "
