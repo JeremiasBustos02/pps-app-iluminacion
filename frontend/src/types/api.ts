@@ -29,6 +29,24 @@ export interface RegistroRequest {
   calle?: string
   numeroCalle?: number
   referenciaDomicilio?: string
+  avisosEmail?: boolean
+  avisosWhatsapp?: boolean
+}
+
+/** Lo que el vecino puede cambiar de sus avisos (RF-12). */
+export interface PreferenciasAvisosRequest {
+  celular?: string
+  avisosEmail: boolean
+  avisosWhatsapp: boolean
+}
+
+export interface PreferenciasAvisos {
+  email: string
+  celular: string | null
+  avisosEmail: boolean
+  avisosEmailFecha: string | null
+  avisosWhatsapp: boolean
+  avisosWhatsappFecha: string | null
 }
 
 /** Alta / edición de usuarios por el administrador (RF-04). En la edición, password vacío no la cambia. */

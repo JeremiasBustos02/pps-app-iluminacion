@@ -16,7 +16,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 1. ~~**Seguridad real**~~ ✅ Implementado: JWT + `@PreAuthorize` + `GlobalExceptionHandler`. Login con DNI/contraseña, BCrypt, filtro de autenticación.
 2. **Reglas de negocio pendientes**: validación de transiciones y pausa de SLA en ESPERA_EDEA (RF-17) completadas; el tiempo estimado considera prioridad, zona y carga de cuadrillas (RF-10).
-3. **Notificaciones** (RF-12): no hay dependencia de mail ni templates todavía.
+3. **Notificaciones** (RF-12): estructura lista para mail y WhatsApp, apagada por defecto (solo log). Falta conectar las cuentas reales: ver [`NOTIFICACIONES.md`](./NOTIFICACIONES.md).
 4. **Frontend**: base implementada en `frontend/` (React + Vite, versión desktop y mobile para los tres roles). Gestión de usuarios/cuadrillas y alta de luminarias por clic en el mapa implementadas.
 5. ~~**Reportes** (RF-21)~~ ✅ Endpoints de agregación listos; falta el dashboard en el frontend.
 
@@ -37,7 +37,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 | RF-09 | Prioridad automática por tipo | 🟢 Completo (dato) | `TipoReclamo.prioridad` seedeado; falta que el color del mapa (RF-05) y el orden de cola de trabajo lo usen |
 | RF-10 | Tiempo estimado de resolución | 🟢 Completo | `TiempoEstimadoService` calcula el plazo al crear el reclamo: base por prioridad (24/72/168 h) + 24 h si la zona está fuera del Área Urbana + 24 h por cada jornada completa de cola (reclamos PENDIENTE/ASIGNADO de igual o mayor prioridad, con capacidad de 8 reclamos por cuadrilla activa por día). Define `fecha_limite` y se recalcula al salir de ESPERA_EDEA (RF-17) |
 | RF-11 | Panel "Paquete de Reclamo" | 🟢 Completo | `GET /api/reclamos/{id}/paquete` (solo TECNICO/ADMINISTRADOR) devuelve reporte del vecino (nombre, DNI, email) + tipificación con prioridad + estado + historial de estados + observaciones de la cuadrilla (RF-14: reparaciones asociadas con técnicos y componentes averiados) en una sola respuesta (`ReclamoPaqueteDTO`) |
-| RF-12 | Devolución/notificación al vecino | 🔴 Pendiente | Sin dependencia de Mail, sin templates Thymeleaf, sin trigger al cerrar reclamo |
+| RF-12 | Devolución/notificación al vecino | 🟡 Parcial | Avisos por mail y WhatsApp al crear el reclamo, al cambiar de estado y al registrar la reparación, solo con consentimiento del vecino por canal (registro y perfil, `GET/PUT /api/perfil/notificaciones`). Se guardan en `notificacion` en la misma transacción del evento (migración V17) y los envía un proceso aparte con reintentos. **Apagado por defecto: solo se escribe en el log.** Falta conectar las cuentas reales; el cliente de WhatsApp está probado solo contra un servidor simulado. Ver [`NOTIFICACIONES.md`](./NOTIFICACIONES.md) |
 | RF-13 | Diagnóstico técnico (componente roto) | 🟢 Completo | Entidad/catálogo `Componente` con su CRUD (`ComponenteController`/`Service`/`Repository`), relacionada a `Reparacion` vía `ReparacionComponente` para registrar qué componente se diagnosticó roto |
 | RF-14 | Observaciones del técnico | 🟢 Completo | `POST /api/reparaciones` carga `Reparacion.observacion` (texto libre) al registrar la reparación, marca el reclamo como RESUELTO y queda asociada al reclamo; `GET /api/luminarias/{id}/historial` (TECNICO/ADMINISTRADOR) expone ese historial de observaciones agrupado por punto de luz, a través de todos sus reclamos, como respaldo de auditoría |
 | RF-15 | Descuento automático de stock | 🟢 Completo | `ReparacionMaterialService.addMaterial()` genera un `MovimientoStock` de tipo EGRESO y `registrarMovimiento()` descuenta de `Material.cantidad`, validando stock suficiente. Operación `@Transactional` |
@@ -97,7 +97,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Endpoint "Paquete de Reclamo" (RF-11): `GET /api/reclamos/{id}/paquete` con `ReclamoPaqueteDTO` (vecino + tipo + prioridad + luminaria + historial + observaciones de la cuadrilla)
 * [x] Indicador de disponibilidad de materiales en el paquete de reclamo (RF-18), sin exponer stock al Vecino
 * [x] Historial de estados del reclamo (tabla de auditoría o eventos)
-* [ ] Notificación al vecino ante cada cambio relevante de estado
+* [x] Notificación al vecino ante cada cambio de estado (estructura lista, envío real apagado: Fase 7)
 
 ---
 
@@ -177,10 +177,14 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 ### Fase 7 — Notificaciones (RF-12)
 
-* [ ] Agregar dependencia `spring-boot-starter-mail`
-* [ ] Templates con Thymeleaf (alta de reclamo, cambio de estado, resolución)
-* [ ] Trigger automático al cerrar un reclamo → notificación al vecino
-* [ ] Selección de canal (email/WhatsApp) según medio de contacto registrado (RF-01)
+* [x] Dependencia `spring-boot-starter-mail`
+* [x] Textos de los avisos en un solo lugar (alta de reclamo, cambio de estado, reparación): `TextosNotificacion`, texto simple sin Thymeleaf
+* [x] Aviso automático en la misma transacción del evento, con envío aparte, reintentos y paso a `FALLIDA`
+* [x] Canal (mail/WhatsApp) según el consentimiento y el dato de contacto del vecino, con baja desde el perfil
+* [ ] Conectar la cuenta SMTP real
+* [ ] Cuenta de WhatsApp Business, plantillas aprobadas y validación del cliente contra la API real de Meta
+* [ ] Confirmación de entrega y baja respondiendo "BAJA" por WhatsApp (webhook)
+* [ ] Política de retención de la tabla `notificacion`
 
 ---
 
@@ -230,7 +234,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 | Hojas de ruta               |       🟢 |
 | Reparaciones (diagnóstico) |       🟢 |
 | Stock (descuento auto)     |       🟢 |
-| Notificaciones             |       🔴 |
+| Notificaciones             |       🟡 |
 | Mapas (frontend)           |       🟢 |
 | Reportes                   |       🟡 |
 | Frontend general           |       🟡 |

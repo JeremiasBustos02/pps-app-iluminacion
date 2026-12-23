@@ -3,6 +3,7 @@ import { ROL_TEXTO, useAuth } from '../../auth/sesion'
 import { BotonTema } from '../../components/BotonTema'
 import { Icono } from '../../components/Icono'
 import { EncabezadoVecino, PaginaVecino, TarjetaVecino } from '../../layouts/VecinoLayout'
+import { AvisosPerfil } from './AvisosPerfil'
 
 export default function Perfil() {
   const { usuario, salir } = useAuth()
@@ -30,6 +31,7 @@ export default function Perfil() {
           </div>
           <BotonTema conTexto />
         </div>
+        <AvisosPerfil />
         <button
           className="btn-secundario mt-4 w-full"
           onClick={() => {

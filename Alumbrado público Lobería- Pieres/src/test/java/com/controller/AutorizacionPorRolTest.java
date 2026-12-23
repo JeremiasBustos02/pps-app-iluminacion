@@ -58,6 +58,7 @@ class AutorizacionPorRolTest {
     @MockBean private MapaLuminariaService mapaLuminariaService;
     @MockBean private MaterialService materialService;
     @MockBean private MovimientoStockService movimientoStockService;
+    @MockBean private PreferenciasAvisosService preferenciasAvisosService;
     @MockBean private ReclamoService reclamoService;
     @MockBean private ReparacionMaterialService reparacionMaterialService;
     @MockBean private ReparacionService reparacionService;
@@ -125,6 +126,10 @@ class AutorizacionPorRolTest {
         l.add(ep(HttpMethod.POST, "/api/reclamos", V, A));
         l.add(ep(HttpMethod.PATCH, "/api/reclamos/1/estado?estado=ASIGNADO&observacion=x", T, A));
         l.add(ep(HttpMethod.DELETE, "/api/reclamos/1", A));
+
+        // Perfil propio del vecino (RF-12)
+        l.add(ep(HttpMethod.GET, "/api/perfil/notificaciones", V));
+        l.add(ep(HttpMethod.PUT, "/api/perfil/notificaciones", V));
 
         // Reparaciones
         l.add(ep(HttpMethod.GET, "/api/reparaciones", T, A));

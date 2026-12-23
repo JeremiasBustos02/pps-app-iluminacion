@@ -15,6 +15,10 @@ public class UsuarioDTO {
     private Integer numeroCalle;
     private String referenciaDomicilio;
 
+    // Consentimiento para recibir avisos (RF-12). Solo se toma en el autoregistro del vecino
+    private boolean avisosEmail;
+    private boolean avisosWhatsapp;
+
     // Solo se usa cuando el rol es TECNICO: cuadrilla a la que se lo asigna (RF-04)
     private Long cuadrillaId;
 }
