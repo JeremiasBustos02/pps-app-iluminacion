@@ -11,7 +11,7 @@ async function seleccionarLuminaria(page: Page, id: number) {
   await page.goto('/')
   // Buscar antes de que lleguen las luminarias no encuentra nada: este botón se habilita cuando ya están
   await expect(page.getByRole('button', { name: 'Usar mi ubicación' })).toBeEnabled()
-  const buscador = page.getByLabel('Buscar por número de luminaria')
+  const buscador = page.getByLabel('Buscar calle y altura, esquina o número de luminaria')
   await buscador.fill(String(id))
   await buscador.press('Enter')
   await expect(page.getByText(`Luminaria #${id}`).first()).toBeVisible()

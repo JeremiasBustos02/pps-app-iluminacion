@@ -10,6 +10,7 @@ import type { Reclamo, ReclamoActivo, TipoReclamo } from '../../types/api'
 import { TELEFONOS_EMERGENCIA } from '../../utils/emergencias'
 import { fecha, horasATexto } from '../../utils/format'
 import { comprimirFoto } from '../../utils/imagen'
+import { useCercaDe } from '../../utils/useCalles'
 import { useCarga } from '../../utils/useCarga'
 import { useMediaQuery } from '../../utils/useEsDesktop'
 import { FotosNuevoReclamo, MAX_FOTOS, type FotoElegida } from './FotosNuevoReclamo'
@@ -55,6 +56,7 @@ export default function NuevoReclamo() {
   const paso2 = !todoJunto && !!elegido
   const zonaRural = zonas?.find((z) => z.id === luminaria?.zonaId)?.areaUrbana === false
   const zonaNombre = luminaria?.zonaNombre ?? null
+  const cerca = useCercaDe(luminaria)
   // Hay una entrada del paso 1 justo detrás en el historial
   const apilado = !!estadoRuta?.desdePaso1 && params.has('tipo')
 
@@ -254,7 +256,7 @@ export default function NuevoReclamo() {
             <div className="flex items-start gap-3 border-b border-borde bg-fondo/60 px-4 py-3 md:rounded-t-2xl">
               <Icono nombre="pin" className="mt-0.5 text-marca-700" width={16} height={16} />
               <div>
-                <p className="text-sm font-semibold">Luminaria #{luminaria.id}</p>
+                <p className="text-sm font-semibold">{cerca ?? `Luminaria #${luminaria.id}`}</p>
                 <p className="text-xs text-suave">
                   {[luminaria.zonaNombre, luminaria.tipo, luminaria.potencia].filter(Boolean).join(' · ') ||
                     'Sin datos de zona'}

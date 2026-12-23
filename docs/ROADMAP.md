@@ -152,7 +152,8 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Mapa del vecino simplificado: dos colores ("Sin avisos" / "Ya la reportaron"), se elige la luz más cercana al toque (22 px) y "Usar mi ubicación" (queda en el teléfono; en producción necesita HTTPS)
 * [ ] Definir el número de WhatsApp de la municipalidad y cargarlo en el build de producción
 * [ ] Aviso breve de privacidad en el registro: qué datos se guardan y para qué. **El texto lo tiene que validar la municipalidad**
-* [ ] Búsqueda por calle, altura y esquina con un archivo propio de calles de OpenStreetMap (las luminarias no tienen dirección cargada)
+* [x] Búsqueda por calle, altura y esquina, y "Cerca de España 202", con un archivo propio de calles de OpenStreetMap (las luminarias no tienen dirección cargada). Se busca en el teléfono: no se manda lo que escribe el vecino
+* [ ] Verificar en el lugar cuál es Luro y cuál Albarellos: en OpenStreetMap las alturas de una están sobre la otra
 * [ ] Flujo del reclamo en dos pasos también en escritorio, sin la frase de los términos de uso y con nombres simples ("Luz apagada", también como "Luz quemada")
 * [ ] Detalle del reclamo para el vecino, con línea de tiempo y motivo de rechazo
 * [ ] Definir la política de retención de las fotos (hoy no se borran)
