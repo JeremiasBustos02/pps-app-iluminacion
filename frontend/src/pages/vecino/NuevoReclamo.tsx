@@ -12,6 +12,7 @@ import { fecha, horasATexto } from '../../utils/format'
 import { comprimirFoto } from '../../utils/imagen'
 import { useCarga } from '../../utils/useCarga'
 import { useMediaQuery } from '../../utils/useEsDesktop'
+import { siHayWhatsapp } from '../../utils/whatsappConfig'
 import { FotosNuevoReclamo, MAX_FOTOS, type FotoElegida } from './FotosNuevoReclamo'
 import { avisoDe, horasMinimas, presentacionDe } from './tiposProblema'
 
@@ -270,7 +271,7 @@ export default function NuevoReclamo() {
                 </div>
                 <div>
                   {detalle}
-                  <div className="mt-3">{envio}</div>
+                  <div className={`mt-3 ${siHayWhatsapp('max-xl:pr-16')}`}>{envio}</div>
                 </div>
               </div>
             ) : elegido ? (
@@ -287,12 +288,14 @@ export default function NuevoReclamo() {
                   </button>
                 </div>
                 <div className="mb-4">{detalle}</div>
-                <div className="sticky bottom-0 -mx-4 mt-auto border-t border-borde bg-superficie px-4 py-3 md:-mx-6 md:rounded-b-2xl md:px-6">
+                <div
+                  className={`sticky bottom-0 -mx-4 mt-auto border-t border-borde bg-superficie px-4 py-3 md:-mx-6 md:rounded-b-2xl md:px-6 ${siHayWhatsapp('pr-20')}`}
+                >
                   {envio}
                 </div>
               </div>
             ) : (
-              <div className="p-4 md:p-6">{tarjetas}</div>
+              <div className={`p-4 md:p-6 ${siHayWhatsapp('pb-24')}`}>{tarjetas}</div>
             )}
           </>
         )}
