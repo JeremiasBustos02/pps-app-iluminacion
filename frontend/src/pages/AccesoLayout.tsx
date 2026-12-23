@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { BotonTema } from '../components/BotonTema'
 import { BotonWhatsapp } from '../components/BotonWhatsapp'
 import { Icono, type NombreIcono } from '../components/Icono'
-import { Isotipo, NOMBRE_COMPLETO, NOMBRE_SISTEMA } from '../components/Marca'
+import { Isotipo, NOMBRE_VECINO } from '../components/Marca'
 import { siHayWhatsapp } from '../utils/whatsappConfig'
 
 const PASOS: { icono: NombreIcono; titulo: string; texto: string }[] = [
@@ -113,7 +113,7 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
           <Link
             to="/login"
             className="group flex items-center gap-3.5 rounded-xl"
-            aria-label={`${NOMBRE_SISTEMA}, Municipalidad de Lobería: ir al inicio`}
+            aria-label={`${NOMBRE_VECINO}, Municipalidad de Lobería: ir al inicio`}
             title="Ir al inicio"
           >
             <Isotipo tamano={38} sinPlaca />
@@ -137,8 +137,8 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
                 <Icono nombre="foco" width={14} height={14} className="text-amber-300" strokeWidth={2} />
                 Sistema municipal
               </p>
-              <h2 className="text-[2.6rem] font-extrabold leading-none tracking-[0.04em] sm:mt-5 sm:text-5xl">{NOMBRE_SISTEMA}</h2>
-              <p className="mx-auto mt-3 max-w-[18rem] text-[15px] font-medium leading-snug text-white/85 sm:max-w-lg sm:text-xl sm:font-semibold sm:text-white/90 lg:mx-0">{NOMBRE_COMPLETO}</p>
+              <h2 className="text-balance text-[2.6rem] font-extrabold leading-none sm:mt-5 sm:text-5xl">{NOMBRE_VECINO}</h2>
+              <p className="mx-auto mt-3 max-w-[18rem] text-[15px] font-medium leading-snug text-white/85 sm:max-w-lg sm:text-xl sm:font-semibold sm:text-white/90 lg:mx-0">Avisá cuando una luz de la calle no anda y seguí el reclamo.</p>
               <p className="mt-4 hidden max-w-lg sm:mx-auto lg:mx-0 text-sm leading-relaxed text-white/75 sm:block sm:text-[15px]">
                 Plataforma de la Municipalidad de Lobería para recibir reclamos, planificar reparaciones y controlar el
                 servicio de alumbrado público en todo el partido.
@@ -271,8 +271,7 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
             </div>
           </div>
           <div className="text-xs text-suave sm:text-right">
-            <p className="font-semibold text-tinta">{NOMBRE_SISTEMA}</p>
-            <p>{NOMBRE_COMPLETO}</p>
+            <p className="font-semibold text-tinta">{NOMBRE_VECINO}</p>
             <a
               href="https://www.loberia.gov.ar/"
               target="_blank"

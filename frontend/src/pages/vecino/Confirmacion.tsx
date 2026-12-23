@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { fotosApi } from '../../api/endpoints'
 import { Icono } from '../../components/Icono'
+import { NOMBRE_VECINO } from '../../components/Marca'
 import { EncabezadoVecino, PaginaVecino, TarjetaVecino } from '../../layouts/VecinoLayout'
 import type { Reclamo } from '../../types/api'
 import { horasATexto } from '../../utils/format'
@@ -24,7 +25,7 @@ export default function Confirmacion() {
 
   return (
     <PaginaVecino ancho="max-w-lg">
-      <EncabezadoVecino rotulo="SIGAPM · Lobería" titulo="Confirmación" />
+      <EncabezadoVecino rotulo={NOMBRE_VECINO} titulo="Confirmación" />
       <TarjetaVecino>
       <div className="px-5 py-8 text-center md:px-8">
         <div className="mx-auto flex size-16 items-center justify-center rounded-full border border-green-200 bg-green-50 text-green-600">

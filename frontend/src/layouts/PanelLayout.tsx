@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icono, type NombreIcono } from '../components/Icono'
 import { BotonTema } from '../components/BotonTema'
-import { Marca } from '../components/Marca'
+import { Marca, NOMBRE_SISTEMA } from '../components/Marca'
 import { useAuth } from '../auth/sesion'
 import { iniciales } from '../utils/format'
 
@@ -36,6 +36,15 @@ export function PanelLayout({ titulo, menu, rotuloSesion, detalleSesion }: Props
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [menuAbierto])
+
+  // La pestaña lleva el nombre para vecinos; en los paneles internos sigue siendo SIGAPM
+  useEffect(() => {
+    const previo = document.title
+    document.title = `${NOMBRE_SISTEMA} · ${titulo}`
+    return () => {
+      document.title = previo
+    }
+  }, [titulo])
 
   const cerrarSesion = () => {
     salir()

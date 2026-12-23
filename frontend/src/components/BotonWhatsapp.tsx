@@ -4,8 +4,9 @@ import { ENLACE_WHATSAPP } from '../utils/whatsappConfig'
  * Botón flotante para consultar a la municipalidad por WhatsApp. No se muestra si no está configurado.
  * z-[1050]: por encima de los controles de Leaflet (1000) y por debajo de encabezados (1100) y modales (1300).
  * Las pantallas que tienen algo en esa esquina le dejan lugar con siHayWhatsapp().
+ * `enMapa`: sin posición propia, lo ubica el mapa para que no tape el panel de la luz elegida.
  */
-export function BotonWhatsapp({ sobreNavegacion }: { sobreNavegacion?: boolean }) {
+export function BotonWhatsapp({ sobreNavegacion, enMapa }: { sobreNavegacion?: boolean; enMapa?: boolean }) {
   if (!ENLACE_WHATSAPP) return null
   return (
     <a
@@ -14,11 +15,15 @@ export function BotonWhatsapp({ sobreNavegacion }: { sobreNavegacion?: boolean }
       rel="noopener noreferrer"
       aria-label="Consultar por WhatsApp"
       // Verde más oscuro que el de la marca: el original con ícono blanco no llega al contraste mínimo (3:1)
-      className={`fixed right-4 z-[1050] flex size-14 items-center justify-center rounded-full bg-green-700 text-white shadow-elevada ring-2 ring-white transition hover:bg-green-800 focus-visible:rounded-full active:scale-95 md:bottom-6 md:right-6 ${
-        // En el celular va arriba de la barra de navegación inferior (61 px)
-        sobreNavegacion
-          ? 'bottom-[calc(77px+env(safe-area-inset-bottom))]'
-          : 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
+      className={`flex size-14 items-center justify-center rounded-full bg-green-700 text-white shadow-elevada ring-2 ring-white transition hover:bg-green-800 focus-visible:rounded-full active:scale-95 ${
+        enMapa
+          ? ''
+          : `fixed right-4 z-[1050] md:bottom-6 md:right-6 ${
+              // En el celular va arriba de la barra de navegación inferior (61 px)
+              sobreNavegacion
+                ? 'bottom-[calc(77px+env(safe-area-inset-bottom))]'
+                : 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
+            }`
       }`}
     >
       <svg viewBox="0 0 24 24" width={30} height={30} fill="currentColor" aria-hidden="true">

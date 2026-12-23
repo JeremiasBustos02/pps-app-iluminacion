@@ -52,7 +52,7 @@ test.describe('Logo', () => {
   test('para el vecino lleva a su mapa', async ({ page }) => {
     const vecino = await Api.registrarVecino()
     await entrarCon(page, vecino, '/vecino/reclamos')
-    await page.getByRole('link', { name: 'SIGAPM, ir al inicio' }).click()
+    await page.getByRole('link', { name: 'Alumbrado de Lobería, ir al inicio' }).click()
     await expect(page).toHaveURL(/\/vecino\/mapa$/)
     await vecino.dispose()
   })

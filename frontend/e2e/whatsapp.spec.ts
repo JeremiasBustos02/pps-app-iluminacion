@@ -131,13 +131,13 @@ test.describe('Sin número configurado', () => {
 
   test('el botón no se muestra', async ({ page }) => {
     await abrir(page, servidor, '/')
-    await expect(page.getByText('Estado de luminarias')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Colores' })).toBeVisible()
     await expect(boton(page)).toHaveCount(0)
     await abrir(page, servidor, '/login')
     await expect(page.getByLabel('DNI')).toBeVisible()
     await expect(boton(page)).toHaveCount(0)
     await abrir(page, servidor, '/vecino/reclamos', 'VECINO')
-    await expect(page.getByText('Mis reclamos', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Mis reclamos' })).toBeVisible()
     await expect(boton(page)).toHaveCount(0)
   })
 })
@@ -159,15 +159,22 @@ test.describe('Con número configurado', () => {
     await expect(boton(page)).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  test('está en las pantallas públicas y del vecino', async ({ page }) => {
+  test('está en las pantallas públicas, en el mapa y en Mis reclamos, pero no en los pasos del reclamo', async ({ page }) => {
     for (const ruta of ['/', '/login', '/registro', '/recuperar']) {
       await abrir(page, servidor, ruta)
       await expect(boton(page), ruta).toBeVisible()
     }
-    for (const ruta of ['/vecino/mapa', '/vecino/reclamo/nuevo/1', '/vecino/reclamos', '/vecino/perfil']) {
+    for (const ruta of ['/vecino/mapa', '/vecino/reclamos']) {
       await abrir(page, servidor, ruta, 'VECINO')
       await expect(boton(page), ruta).toBeVisible()
     }
+    await abrir(page, servidor, '/vecino/reclamo/nuevo/1', 'VECINO')
+    await page.getByRole('button', { name: 'Cableado expuesto' }).click()
+    await expect(page.getByRole('button', { name: 'Enviar reclamo' })).toBeVisible()
+    await expect(boton(page)).toHaveCount(0)
+    await abrir(page, servidor, '/vecino/perfil', 'VECINO')
+    await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
+    await expect(boton(page)).toHaveCount(0)
   })
 
   for (const [rol, ruta] of [['ADMINISTRADOR', '/admin/mapa'], ['TECNICO', '/tecnico/hoja-de-ruta']] as const) {
@@ -189,54 +196,42 @@ test.describe('Con número configurado', () => {
       await noTapa(page, pie)
 
       await abrir(page, servidor, '/vecino/mapa', 'VECINO')
-      await noTapa(page, page.getByRole('listitem').filter({ hasText: 'Zona no urbana' }))
-      await noTapa(page, page.getByText('1 luminarias en el sistema'))
+      await noTapa(page, page.getByRole('button', { name: 'Colores' }))
+      await noTapa(page, page.getByRole('search'))
       await noTapa(page, page.locator('.leaflet-control-zoom'))
       await noTapa(page, page.locator('.leaflet-control-attribution'))
 
-      await abrir(page, servidor, '/vecino/reclamo/nuevo/1', 'VECINO')
-      // El caso más alto: aviso de peligro, reclamo activo y error al enviar
-      await page.getByRole('button', { name: 'Cableado expuesto' }).click()
-      await expect(page.getByRole('alert')).toContainText('No te acerques')
-      await noTapa(page, page.getByRole('button', { name: 'Enviar reclamo' }))
-      await page.route(/\/api\/reclamos$/, (r) => r.fulfill({ status: 500, json: {} }))
-      await page.getByRole('button', { name: 'Enviar reclamo' }).click()
-      await expect(page.getByText('Error 500 al comunicarse con el servidor.')).toBeVisible()
-      await noTapa(page, page.getByRole('button', { name: 'Enviar reclamo' }))
+      await page.getByLabel('Buscar por número de luminaria').fill('1')
+      await page.keyboard.press('Enter')
+      await noTapa(page, page.getByRole('button', { name: 'Reportar esta luz' }))
     })
   }
 
   for (const [width, height] of [[360, 640], [412, 839]]) {
-    test(`en el celular no tapa el mapa, la leyenda, la navegación ni las acciones (${width}x${height}) @mobile`, async ({ page }) => {
+    test(`en el celular no tapa el buscador, los colores, la navegación ni las acciones (${width}x${height}) @mobile`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      const leyenda = page.getByRole('listitem').filter({ hasText: 'Zona no urbana' })
-      const mapa = page.getByTestId('mapa')
+      const colores = page.getByRole('button', { name: 'Colores' })
+      const buscador = page.getByRole('search')
+      const creditos = page.locator('.leaflet-control-attribution')
 
       await abrir(page, servidor, '/')
-      await noTapa(page, leyenda)
-      await noTapa(page, mapa)
+      await noTapa(page, colores)
+      await noTapa(page, buscador)
+      await noTapa(page, creditos)
 
       await abrir(page, servidor, '/vecino/mapa', 'VECINO')
-      await noTapa(page, leyenda)
-      await noTapa(page, mapa)
+      await noTapa(page, colores)
+      await noTapa(page, buscador)
+      await noTapa(page, creditos)
       await noTapa(page, page.getByRole('navigation', { name: 'Secciones' }))
-      await page.getByPlaceholder('Buscar luminaria por número…').fill('1')
+      await page.getByLabel('Buscar por número de luminaria').fill('1')
       await page.keyboard.press('Enter')
-      await noTapa(page, page.getByRole('button', { name: 'Reportar un problema' }))
+      await noTapa(page, page.getByRole('button', { name: 'Reportar esta luz' }))
+      await noTapa(page, creditos)
 
-      await abrir(page, servidor, '/vecino/reclamo/nuevo/1', 'VECINO')
-      const ultimo = page.getByRole('button', { name: 'Otro', exact: true })
-      await expect(ultimo).toBeVisible()
-      await page.mouse.move(width / 2, height / 2)
-      await page.mouse.wheel(0, 5000)
-      await noTapa(page, ultimo)
-      await page.getByRole('button', { name: 'Cableado expuesto' }).click()
-      await noTapa(page, page.getByRole('button', { name: 'Enviar reclamo' }))
-
-      await abrir(page, servidor, '/vecino/perfil', 'VECINO')
-      await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
-      await page.mouse.wheel(0, 5000)
-      await noTapa(page, page.getByRole('button', { name: 'Cerrar sesión' }))
+      await abrir(page, servidor, '/vecino/reclamos', 'VECINO')
+      await noTapa(page, page.getByRole('button', { name: 'Buscar' }))
+      await noTapa(page, page.getByRole('navigation', { name: 'Secciones' }))
     })
   }
 
@@ -249,11 +244,11 @@ test.describe('Con número configurado', () => {
       })
 
     await abrir(page, servidor, '/')
-    await expect(page.getByText('Tocá una luminaria para reportar un problema')).toBeVisible()
+    await expect(page.getByText('Tocá la luz que no anda')).toBeVisible()
     expect(await loTapaElModal()).toBe(false)
-    await page.getByPlaceholder('Buscar luminaria por número…').fill('1')
+    await page.getByLabel('Buscar por número de luminaria').fill('1')
     await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: 'Reportar un problema' }).click()
+    await page.getByRole('button', { name: 'Reportar esta luz' }).click()
     await expect(page.getByRole('dialog', { name: 'Ingresá para reportar' })).toBeVisible()
     expect(await loTapaElModal()).toBe(true)
 

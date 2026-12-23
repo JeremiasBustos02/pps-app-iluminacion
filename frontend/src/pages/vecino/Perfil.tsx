@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { ROL_TEXTO, useAuth } from '../../auth/sesion'
 import { BotonTema } from '../../components/BotonTema'
 import { Icono } from '../../components/Icono'
+import { NOMBRE_VECINO } from '../../components/Marca'
 import { EncabezadoVecino, PaginaVecino, TarjetaVecino } from '../../layouts/VecinoLayout'
 import { AvisosPerfil } from './AvisosPerfil'
 
@@ -12,7 +13,7 @@ export default function Perfil() {
 
   return (
     <PaginaVecino ancho="max-w-lg">
-      <EncabezadoVecino rotulo="SIGAPM · Lobería" titulo="Perfil" />
+      <EncabezadoVecino rotulo={NOMBRE_VECINO} titulo="Perfil" />
       <TarjetaVecino>
       <div className="px-4 py-6 md:px-6">
         <div className="flex items-center gap-4">
@@ -29,7 +30,7 @@ export default function Perfil() {
             <p className="text-sm font-semibold">Apariencia</p>
             <p className="text-xs text-suave">Elegí entre tema claro u oscuro.</p>
           </div>
-          <BotonTema conTexto />
+          <BotonTema conTexto className="min-h-12 shrink-0 whitespace-nowrap" />
         </div>
         <AvisosPerfil />
         <button
