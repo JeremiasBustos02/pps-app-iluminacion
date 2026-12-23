@@ -78,6 +78,27 @@ test('muestra un error legible si el DNI ya existe', async ({ page }) => {
   await expect(modal).toBeVisible()
 })
 
+test('explica qué tiene de malo un DNI o un email que no son válidos', async ({ page }) => {
+  await page.getByRole('button', { name: 'Nuevo usuario' }).click()
+  const modal = page.getByRole('dialog', { name: 'Nuevo usuario' })
+  const dni = modal.getByLabel('DNI')
+  const email = modal.getByLabel('Email')
+  const crear = modal.getByRole('button', { name: 'Crear usuario' })
+
+  await modal.getByLabel('Nombre y apellido').fill('Con Errores')
+  await modal.getByLabel('Contraseña', { exact: true }).fill(PASSWORD_PRUEBA)
+  await dni.fill('123')
+  await email.fill('a@b')
+  await expect(dni).toHaveAccessibleDescription('El DNI no es válido. Tiene que tener 7 u 8 números.')
+  await email.blur()
+  await expect(email).toHaveAccessibleDescription(/^El email no es válido/)
+  await expect(crear).toBeDisabled()
+
+  await dni.fill(String(dniUnico()))
+  await email.fill('nombre@e2e.local')
+  await expect(crear).toBeEnabled()
+})
+
 test('edita un usuario y valida el email duplicado', async ({ page }) => {
   const otro = await admin.crearUsuario({ nombre: `Otro ${sufijo()}`, rol: 'VECINO' })
   const editado = await admin.crearUsuario({ nombre: `Editable ${sufijo()}`, rol: 'VECINO' })

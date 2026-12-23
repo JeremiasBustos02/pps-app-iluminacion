@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { hojasRutaApi } from '../../api/endpoints'
-import { BadgePrioridad } from '../../components/Badges'
+import { BadgeEstado, BadgePrioridad, BadgeVencimiento } from '../../components/Badges'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
 import { EncabezadoPagina } from '../../layouts/PanelLayout'
@@ -12,12 +12,77 @@ import { useCarga } from '../../utils/useCarga'
 
 const FILTROS: ('TODAS' | NivelPrioridad)[] = ['TODAS', 'ALTA', 'MEDIA', 'BAJA']
 
+type Grupo = 'pendientes' | 'escalados' | 'completados'
+
+const GRUPOS: { grupo: Grupo; titulo: string }[] = [
+  { grupo: 'pendientes', titulo: 'Pendientes' },
+  { grupo: 'escalados', titulo: 'Escalados' },
+  { grupo: 'completados', titulo: 'Completados' },
+]
+
+/**
+ * Lo que la cuadrilla tiene para hacer está ASIGNADO. En la hoja, un reclamo en espera o devuelto a PENDIENTE es uno
+ * que ya se escaló o se reagendó.
+ */
+function grupoDe(r: ReclamoEnHoja): Grupo {
+  if (!r.pendienteDeAtencion) return 'completados'
+  return r.estado === 'ASIGNADO' ? 'pendientes' : 'escalados'
+}
+
 function Contador({ valor, texto, tenue }: { valor: number; texto: string; tenue?: boolean }) {
   return (
     <div className="text-center">
       <p className={`text-xl font-semibold ${tenue ? 'text-slate-400' : 'text-marca-700'}`}>{valor}</p>
       <p className="text-[11px] text-suave">{texto}</p>
     </div>
+  )
+}
+
+function TarjetaReclamo({ reclamo: r, grupo, orden }: { reclamo: ReclamoEnHoja; grupo: Grupo; orden: number }) {
+  const hecho = grupo === 'completados'
+  return (
+    <article
+      className={`tarjeta flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:flex-nowrap md:px-5 ${hecho ? 'bg-slate-50/70 opacity-60' : ''}`}
+    >
+      <span
+        className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs ${
+          hecho ? 'border-slate-300 text-slate-400' : 'border-borde text-suave'
+        }`}
+      >
+        {grupo === 'pendientes' ? orden : <Icono nombre={hecho ? 'check' : 'reloj'} width={14} height={14} />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[11px] text-suave">{r.numeroSeguimiento}</span>
+          <BadgePrioridad prioridad={r.prioridad} />
+          {grupo === 'escalados' && (
+            <BadgeEstado estado={r.estado} texto={r.estado === 'PENDIENTE' ? 'Reagendado' : undefined} />
+          )}
+          {/* En espera de EDEA el plazo está en pausa: la fecha límite se corre recién cuando vuelve */}
+          {!hecho && r.estado !== 'ESPERA_EDEA' && <BadgeVencimiento fechaLimite={r.fechaLimite} />}
+          {hecho && (
+            <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700 ring-1 ring-inset ring-green-600/20">
+              Completado
+            </span>
+          )}
+        </div>
+        <p className={`mt-1 text-sm font-semibold ${hecho ? 'text-slate-400 line-through' : ''}`}>{r.tipoReclamo}</p>
+        <p className="truncate text-xs text-suave">
+          Luminaria #{r.luminariaId}
+          {r.zona && ` · ${r.zona}`}
+          {r.observacionVecino && ` · “${r.observacionVecino}”`}
+        </p>
+      </div>
+      {!hecho && (
+        <Link
+          to={`/tecnico/reclamo/${r.id}`}
+          className={`${grupo === 'pendientes' ? 'btn-primario' : 'btn-secundario'} w-full shrink-0 px-3.5 py-2 text-xs sm:w-auto`}
+        >
+          Ver detalle
+          <Icono nombre="flechaDer" width={14} height={14} />
+        </Link>
+      )}
+    </article>
   )
 }
 
@@ -40,7 +105,8 @@ export default function HojaDeRuta() {
   }, [datos])
 
   const cuadrillas = [...new Set((datos ?? []).map((h) => h.cuadrilla))].join(', ')
-  const completados = reclamos.filter((r) => !r.pendienteDeAtencion).length
+  const porGrupo = (grupo: Grupo) => reclamos.filter((r) => grupoDe(r) === grupo)
+  const pendientes = porGrupo('pendientes')
   const visibles = filtro === 'TODAS' ? reclamos : reclamos.filter((r) => nivelPrioridad(r.prioridad) === filtro)
 
   return (
@@ -54,10 +120,11 @@ export default function HojaDeRuta() {
           </span>
         }
       >
-        <div className="flex w-full justify-around gap-6 sm:w-auto">
+        <div className="flex w-full justify-around gap-4 sm:w-auto sm:gap-6">
           <Contador valor={reclamos.length} texto="Total" />
-          <Contador valor={completados} texto="Completados" />
-          <Contador valor={reclamos.length - completados} texto="Pendientes" tenue />
+          <Contador valor={porGrupo('completados').length} texto="Completados" />
+          <Contador valor={porGrupo('escalados').length} texto="Escalados" />
+          <Contador valor={pendientes.length} texto="Pendientes" tenue />
         </div>
       </EncabezadoPagina>
 
@@ -75,7 +142,7 @@ export default function HojaDeRuta() {
         ))}
       </div>
 
-      <div className="space-y-3 p-4 md:p-6">
+      <div className="space-y-6 p-4 md:p-6">
         {cargando && <Cargando />}
         {error && <MensajeError mensaje={error} onReintentar={recargar} />}
         {!cargando && !error && reclamos.length === 0 && (
@@ -84,50 +151,16 @@ export default function HojaDeRuta() {
         {!cargando && reclamos.length > 0 && visibles.length === 0 && (
           <Vacio>No hay reclamos con esa prioridad.</Vacio>
         )}
-        {visibles.map((r) => {
-          const hecho = !r.pendienteDeAtencion
-          const orden = reclamos.indexOf(r) + 1
+        {GRUPOS.map(({ grupo, titulo }) => {
+          const delGrupo = visibles.filter((r) => grupoDe(r) === grupo)
+          if (delGrupo.length === 0) return null
           return (
-            <article
-              key={r.id}
-              className={`tarjeta flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:flex-nowrap md:px-5 ${hecho ? 'bg-slate-50/70 opacity-60' : ''}`}
-            >
-              <span
-                className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs ${
-                  hecho ? 'border-slate-300 text-slate-400' : 'border-borde text-suave'
-                }`}
-              >
-                {hecho ? <Icono nombre="check" width={14} height={14} /> : orden}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] text-suave">{r.numeroSeguimiento}</span>
-                  <BadgePrioridad prioridad={r.prioridad} />
-                  {hecho && (
-                    <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700 ring-1 ring-inset ring-green-600/20">
-                      Completado
-                    </span>
-                  )}
-                </div>
-                <p className={`mt-1 text-sm font-semibold ${hecho ? 'text-slate-400 line-through' : ''}`}>
-                  {r.tipoReclamo}
-                </p>
-                <p className="truncate text-xs text-suave">
-                  Luminaria #{r.luminariaId}
-                  {r.zona && ` · ${r.zona}`}
-                  {r.observacionVecino && ` · “${r.observacionVecino}”`}
-                </p>
-              </div>
-              {!hecho && (
-                <Link
-                  to={`/tecnico/reclamo/${r.id}`}
-                  className="btn-primario w-full shrink-0 px-3.5 py-2 text-xs sm:w-auto"
-                >
-                  Ver detalle
-                  <Icono nombre="flechaDer" width={14} height={14} />
-                </Link>
-              )}
-            </article>
+            <section key={grupo} aria-labelledby={`titulo-${grupo}`} className="space-y-3">
+              <h2 id={`titulo-${grupo}`} className="rotulo">{titulo}</h2>
+              {delGrupo.map((r) => (
+                <TarjetaReclamo key={r.id} reclamo={r} grupo={grupo} orden={pendientes.indexOf(r) + 1} />
+              ))}
+            </section>
           )
         })}
       </div>

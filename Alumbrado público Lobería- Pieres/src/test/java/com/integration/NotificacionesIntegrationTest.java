@@ -59,7 +59,7 @@ class NotificacionesIntegrationTest {
     private static final String HOST = System.getProperty("it.db.host", "localhost:5432");
     private static final String BD = "alumbrado_notif_it";
     private static final String PASSWORD = "Prueba123";
-    private static final AtomicLong DNIS = new AtomicLong(System.currentTimeMillis() * 100);
+    private static final AtomicLong DNIS = new AtomicLong(10_000_000 + System.currentTimeMillis() / 100 % 89_000_000); // 8 dígitos, distinto en cada corrida
 
     @DynamicPropertySource
     static void baseDeDatos(DynamicPropertyRegistry registry) {

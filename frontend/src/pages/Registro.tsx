@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { mensajeDeError } from '../api/client'
+import { ApiError, mensajeDeError } from '../api/client'
 import { authApi } from '../api/endpoints'
 import { conservarDestino } from '../auth/sesion'
 import { CampoCelular, CasillasAvisos } from '../components/CamposAvisos'
 import { CampoPassword } from '../components/CampoPassword'
+import { ErrorCampo } from '../components/ErrorCampo'
 import { MensajeError } from '../components/Estados'
 import { RequisitosPassword } from '../components/RequisitosPassword'
 import { avisosParaEnviar } from '../utils/avisos'
-import { LARGO_MINIMO, passwordValida } from '../utils/password'
+import { errorDni, errorEmail } from '../utils/datosPersonales'
+import { passwordValida } from '../utils/password'
 import { AccesoLayout } from './AccesoLayout'
 
 const SIN_AVISOS = { celular: '', avisosEmail: false, avisosWhatsapp: false }
@@ -23,6 +25,11 @@ const INICIAL = {
   repetir: '',
 }
 
+/** El dato que ya tiene otra cuenta, según la respuesta del backend (UsuarioService.saveFromDTO). */
+function datoRepetido(e: unknown) {
+  return e instanceof ApiError ? (/^El (DNI|email) ya se encuentra registrado/.exec(e.message)?.[1] ?? null) : null
+}
+
 export default function Registro() {
   const navigate = useNavigate()
   // Si venía de querer reclamar una luminaria, se conserva para volver ahí después de ingresar
@@ -30,6 +37,9 @@ export default function Registro() {
   const [f, setF] = useState(INICIAL)
   const [avisos, setAvisos] = useState(SIN_AVISOS)
   const [error, setError] = useState<string | null>(null)
+  const [repetido, setRepetido] = useState<string | null>(null)
+  // Lo que falta se marca recién al tocar "Crear cuenta"; desde ahí se actualiza a medida que se corrige
+  const [revisado, setRevisado] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
   const set = (campo: keyof typeof INICIAL) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -40,14 +50,35 @@ export default function Registro() {
   const passwordInvalida = f.password.length > 0 && !passwordOk
   const noCoinciden = f.repetir.length > 0 && f.password !== f.repetir
 
+  const errorNombre = revisado && !f.nombre.trim() ? 'Falta el nombre y apellido.' : null
+  const errorDelDni = revisado ? errorDni(f.dni) : null
+  const errorDelEmail = revisado ? errorEmail(f.email) : null
+  // Si ya escribió algo, lo que no cumple se marca en la lista de requisitos
+  const faltaPassword = revisado && !f.password ? 'Falta la contraseña.' : null
+  const errorRepetir = noCoinciden
+    ? 'Las contraseñas no coinciden.'
+    : revisado && !f.repetir
+      ? 'Falta repetir la contraseña.'
+      : null
+
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    if (f.password !== f.repetir) {
-      setError('Las contraseñas no coinciden.')
+    setError(null)
+    setRepetido(null)
+    setRevisado(true)
+    // En el orden de la pantalla: se lleva a la persona al primer dato que hay que corregir
+    const aCorregir = [
+      !f.nombre.trim() && 'nombre',
+      errorDni(f.dni) && 'dni',
+      !datosAvisos && 'celular',
+      errorEmail(f.email) && 'email',
+      !passwordOk && 'password',
+      f.password !== f.repetir && 'repetir',
+    ].find(Boolean)
+    if (aCorregir || !datosAvisos) {
+      document.getElementById(aCorregir || 'celular')?.focus()
       return
     }
-    if (!datosAvisos) return
-    setError(null)
     setEnviando(true)
     try {
       await authApi.registro({
@@ -61,7 +92,9 @@ export default function Registro() {
       })
       navigate('/login', { replace: true, state: { registrado: true, ...destino } })
     } catch (err) {
-      setError(mensajeDeError(err))
+      const dato = datoRepetido(err)
+      if (dato) setRepetido(dato)
+      else setError(mensajeDeError(err))
     } finally {
       setEnviando(false)
     }
@@ -69,10 +102,22 @@ export default function Registro() {
 
   return (
     <AccesoLayout titulo="Crear cuenta" subtitulo="Registrate para reportar fallas en el alumbrado.">
-      <form onSubmit={enviar} className="space-y-4">
+      {/* noValidate: los avisos son los propios, todos a la vez y no de a uno como los del navegador */}
+      <form onSubmit={enviar} noValidate className="space-y-4">
         <div>
           <label className="etiqueta" htmlFor="nombre">Nombre y apellido</label>
-          <input id="nombre" className="campo" autoComplete="name" autoFocus value={f.nombre} onChange={set('nombre')} required />
+          <input
+            id="nombre"
+            className="campo"
+            autoComplete="name"
+            autoFocus
+            value={f.nombre}
+            onChange={set('nombre')}
+            aria-invalid={!!errorNombre}
+            aria-describedby={errorNombre ? 'error-nombre' : undefined}
+            required
+          />
+          <ErrorCampo id="error-nombre" mensaje={errorNombre} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -84,14 +129,28 @@ export default function Registro() {
               placeholder="Sin puntos"
               value={f.dni}
               onChange={(e) => setF((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '') }))}
+              aria-invalid={!!errorDelDni}
+              aria-describedby={errorDelDni ? 'error-dni' : undefined}
               required
             />
+            <ErrorCampo id="error-dni" mensaje={errorDelDni} />
           </div>
           <CampoCelular valor={avisos.celular} onCambio={(celular) => setAvisos((a) => ({ ...a, celular }))} />
         </div>
         <div>
           <label className="etiqueta" htmlFor="email">Email</label>
-          <input id="email" type="email" className="campo" autoComplete="email" value={f.email} onChange={set('email')} required />
+          <input
+            id="email"
+            type="email"
+            className="campo"
+            autoComplete="email"
+            value={f.email}
+            onChange={set('email')}
+            aria-invalid={!!errorDelEmail}
+            aria-describedby={errorDelEmail ? 'error-email' : undefined}
+            required
+          />
+          <ErrorCampo id="error-email" mensaje={errorDelEmail} />
         </div>
         <div className="grid grid-cols-[1fr_90px] gap-3">
           <div>
@@ -116,11 +175,11 @@ export default function Registro() {
             autoComplete="new-password"
             value={f.password}
             onChange={set('password')}
-            minLength={LARGO_MINIMO}
-            aria-invalid={passwordInvalida}
-            aria-describedby="ayuda-password"
+            aria-invalid={passwordInvalida || !!faltaPassword}
+            aria-describedby={faltaPassword ? 'error-password ayuda-password' : 'ayuda-password'}
             required
           />
+          <ErrorCampo id="error-password" mensaje={faltaPassword} />
           <RequisitosPassword id="ayuda-password" password={f.password} />
         </div>
         <div>
@@ -130,15 +189,11 @@ export default function Registro() {
             autoComplete="new-password"
             value={f.repetir}
             onChange={set('repetir')}
-            aria-invalid={noCoinciden}
-            aria-describedby={noCoinciden ? 'error-repetir' : undefined}
+            aria-invalid={!!errorRepetir}
+            aria-describedby={errorRepetir ? 'error-repetir' : undefined}
             required
           />
-          {noCoinciden && (
-            <p id="error-repetir" className="mt-1 text-xs text-red-600">
-              Las contraseñas no coinciden.
-            </p>
-          )}
+          <ErrorCampo id="error-repetir" mensaje={errorRepetir} />
         </div>
         <CasillasAvisos avisos={avisos} onCambio={(cambio) => setAvisos((a) => ({ ...a, ...cambio }))} />
         {/* Texto provisorio: lo tiene que validar la municipalidad (ver docs/ROADMAP.md) */}
@@ -154,7 +209,21 @@ export default function Registro() {
             <MensajeError mensaje={error} />
           </div>
         )}
-        <button type="submit" className="btn-primario w-full" disabled={enviando || !passwordOk || noCoinciden || !datosAvisos}>
+        {repetido && (
+          <div role="alert">
+            <MensajeError mensaje={`Ya hay una cuenta con ese ${repetido}. Si es tuya, no hace falta crear otra.`}>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link to="/login?formulario" state={destino} className="btn-secundario">
+                  Ingresar
+                </Link>
+                <Link to="/recuperar" state={destino} className="btn-secundario">
+                  Recuperar contraseña
+                </Link>
+              </div>
+            </MensajeError>
+          </div>
+        )}
+        <button type="submit" className="btn-primario w-full" disabled={enviando}>
           {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
       </form>

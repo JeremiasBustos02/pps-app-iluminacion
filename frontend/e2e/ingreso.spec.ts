@@ -64,6 +64,16 @@ test.describe('Ingreso sin perder el reclamo', () => {
     await page.getByRole('link', { name: 'Crear mi cuenta' }).click()
 
     await page.getByLabel('Nombre y apellido').fill('Vecina Nueva')
+    // También si resulta que ya tenía cuenta
+    await page.getByLabel('DNI').fill(String(vecino.sesion.dni))
+    await page.getByLabel('Email').fill(`repetida.${dni}@e2e.local`)
+    await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD_PRUEBA)
+    await page.getByLabel('Repetir contraseña').fill(PASSWORD_PRUEBA)
+    await page.getByRole('button', { name: 'Crear cuenta' }).click()
+    await page.getByRole('alert').getByRole('link', { name: 'Ingresar' }).click()
+    await page.getByRole('link', { name: 'Crear mi cuenta' }).click()
+
+    await page.getByLabel('Nombre y apellido').fill('Vecina Nueva')
     await page.getByLabel('DNI').fill(String(dni))
     await page.getByLabel('Email').fill(`ingreso.${dni}@e2e.local`)
     await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD_PRUEBA)

@@ -52,6 +52,10 @@ Base: `/api/usuarios`
 | PUT | `/api/usuarios/{id}` | `Usuario` (nombre, celular, calle, numeroCalle, referenciaDomicilio) | `200` `Usuario` | El rol y el email no se actualizan por este endpoint |
 | DELETE | `/api/usuarios/{id}` | — | `204` | Soft delete (RF-04) |
 
+El DNI tiene que tener 7 u 8 dígitos y el email un formato válido (`nombre@dominio.algo`, hasta 150 caracteres); si no,
+`400` con el motivo en `message` (`ReglaDatosPersonales`). Vale para `POST /api/auth/registro` y `POST /api/usuarios`; en
+el `PUT` se revisan solo si cambian, y el login no lo exige: las cuentas anteriores siguen funcionando.
+
 **Pendiente:** `POST /api/auth/login` (RF-03) no existe todavía.
 
 ---

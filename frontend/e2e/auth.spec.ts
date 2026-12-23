@@ -93,19 +93,24 @@ test.describe('Registro de vecinos', () => {
     const requisitos = page.getByRole('list', { name: 'Requisitos de la contraseña' }).getByRole('listitem')
     await password.fill('123')
     await expect(password).toHaveAttribute('aria-invalid', 'true')
-    await expect(crear).toBeDisabled()
 
-    // Larga pero sin mayúscula: se marcan los requisitos cumplidos y el botón sigue deshabilitado
+    // Larga pero sin mayúscula: se marcan los requisitos cumplidos y no se envía
     await password.fill('prueba123')
     await repetir.fill('prueba123')
     await expect(requisitos.filter({ hasText: 'caracteres' })).toHaveAttribute('data-cumplido', 'true')
     await expect(requisitos.filter({ hasText: 'mayúscula' })).toHaveAttribute('data-cumplido', 'false')
-    await expect(crear).toBeDisabled()
+    await crear.click()
+    await expect(password).toBeFocused()
+    // La regla se dice una sola vez
+    await expect(page.getByText(/mayúscula/)).toHaveCount(1)
+    await expect(page.getByText(/símbolos/)).toHaveCount(1)
 
     await password.fill(PASSWORD_PRUEBA)
     await repetir.fill('otra-cosa')
     await expect(page.getByText('Las contraseñas no coinciden.')).toBeVisible()
-    await expect(crear).toBeDisabled()
+    await crear.click()
+    await expect(repetir).toBeFocused()
+    await expect(page).toHaveURL(/\/registro$/)
 
     // Los dos campos tienen su propio ojo
     await expect(page.getByRole('button', { name: 'Mostrar contraseña' })).toHaveCount(2)
@@ -123,17 +128,81 @@ test.describe('Registro de vecinos', () => {
     await expect(page).toHaveURL(/\/vecino\/mapa$/)
   })
 
-  test('no permite registrar un DNI repetido', async ({ page }) => {
-    const vecino = await Api.registrarVecino()
+  test('"Crear cuenta" siempre se puede tocar: marca lo que falta y lleva al primer dato @mobile', async ({ page }) => {
+    const enviados: string[] = []
+    page.on('request', (r) => r.url().endsWith('/auth/registro') && r.method() === 'POST' && enviados.push(r.url()))
     await page.goto('/registro')
-    await page.getByLabel('Nombre y apellido').fill('Otra Persona')
-    await page.getByLabel('DNI').fill(String(vecino.sesion.dni))
-    await page.getByLabel('Email').fill(`otro.${dniUnico()}@e2e.local`)
-    await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD_PRUEBA)
-    await page.getByLabel('Repetir contraseña').fill(PASSWORD_PRUEBA)
-    await page.getByRole('button', { name: 'Crear cuenta' }).click()
+    const crear = page.getByRole('button', { name: 'Crear cuenta' })
+    const nombre = page.getByLabel('Nombre y apellido')
+    const dni = page.getByLabel('DNI')
+    const email = page.getByLabel('Email')
 
-    await expect(page.getByRole('alert')).toContainText('DNI ya se encuentra registrado')
+    // Antes de tocar el botón no se marca nada
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0)
+    await crear.click()
+    await expect(nombre).toBeFocused()
+    await expect(nombre).toHaveAccessibleDescription('Falta el nombre y apellido.')
+    await expect(dni).toHaveAccessibleDescription('Falta el DNI.')
+    await expect(email).toHaveAccessibleDescription('Falta el email.')
+    await expect(page.getByText('Falta la contraseña.')).toBeVisible()
+    await expect(page.getByText('Falta repetir la contraseña.')).toBeVisible()
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(5)
+
+    // Cada marca se va al corregir su dato
+    await nombre.fill('Vecina Apurada')
+    await expect(page.getByText('Falta el nombre y apellido.')).toHaveCount(0)
+    await dni.fill('12.345')
+    await expect(dni).toHaveAccessibleDescription('El DNI no es válido. Tiene que tener 7 u 8 números.')
+    await dni.fill('123456789')
+    await expect(dni).toHaveAttribute('aria-invalid', 'true')
+    await dni.fill('5.123.456')
+    await expect(dni).toHaveAttribute('aria-invalid', 'false')
+    await email.fill('a@b')
+    await expect(email).toHaveAccessibleDescription(
+      'El email no es válido. Escribilo completo, por ejemplo nombre@gmail.com.',
+    )
+    await crear.click()
+    await expect(email).toBeFocused()
+    await expect(crear).toBeEnabled()
+    expect(enviados).toEqual([])
+  })
+
+  test('el backend también rechaza un DNI o un email que no son válidos', async ({ request }) => {
+    const datos = { nombre: 'Sin Pantalla', dni: dniUnico(), email: `api.${dniUnico()}@e2e.local`, password: PASSWORD_PRUEBA }
+    const casos: [object, string][] = [
+      [{ dni: 123 }, 'El DNI no es válido. Tiene que tener 7 u 8 números'],
+      [{ email: 'a@b' }, 'El email no es válido. Escribilo completo, por ejemplo nombre@gmail.com'],
+    ]
+    for (const [cambio, mensaje] of casos) {
+      const res = await request.post('/api/auth/registro', { data: { ...datos, ...cambio } })
+      expect(res.status()).toBe(400)
+      expect((await res.json()).message).toBe(mensaje)
+    }
+  })
+
+  test('con un DNI o un email que ya tiene cuenta ofrece ingresar o recuperar la contraseña @mobile', async ({ page }) => {
+    const vecino = await Api.registrarVecino()
+    const { dni } = vecino.sesion
+    const aviso = page.getByRole('alert')
+    const casos = [
+      { dato: 'DNI', dni, email: `otro.${dniUnico()}@e2e.local`, link: 'Ingresar', pantalla: 'Ingresar' },
+      // Quien se registra dos veces repite los dos datos, y el backend informa primero el email
+      { dato: 'email', dni, email: `vecino.${dni}@e2e.local`, link: 'Recuperar contraseña', pantalla: 'Recuperar contraseña' },
+    ]
+    for (const caso of casos) {
+      await page.goto('/registro')
+      await page.getByLabel('Nombre y apellido').fill('Otra Persona')
+      await page.getByLabel('DNI').fill(String(caso.dni))
+      await page.getByLabel('Email').fill(caso.email)
+      await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD_PRUEBA)
+      await page.getByLabel('Repetir contraseña').fill(PASSWORD_PRUEBA)
+      await page.getByRole('button', { name: 'Crear cuenta' }).click()
+
+      await expect(aviso).toContainText(`Ya hay una cuenta con ese ${caso.dato}.`)
+      await expect(aviso.getByRole('link')).toHaveText(['Ingresar', 'Recuperar contraseña'])
+      await aviso.getByRole('link', { name: caso.link }).click()
+      await expect(page.getByRole('dialog', { name: caso.pantalla }).getByLabel('DNI')).toBeVisible()
+    }
     await vecino.dispose()
   })
 })
