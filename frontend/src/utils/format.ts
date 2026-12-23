@@ -75,6 +75,9 @@ export const ESTADO_TEXTO: Record<EstadoReclamo, string> = {
   RECHAZADO: 'Rechazado',
 }
 
+/** Todavía hay algo para hacer (EstadoReclamo.esActivo en el backend). */
+export const ESTADOS_ABIERTOS: EstadoReclamo[] = ['PENDIENTE', 'ASIGNADO', 'ESPERA_EDEA', 'ESPERA_MATERIAL']
+
 export const COLOR_TEXTO: Record<ColorLuminaria | 'GRIS', string> = {
   VERDE: 'Sin reclamo',
   AMARILLO: 'Prioridad media / baja',

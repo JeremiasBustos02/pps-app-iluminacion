@@ -153,10 +153,12 @@ class EsperaEdeaIntegrationTest {
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(mensaje));
         }
         for (String destino : List.of("PENDIENTE", "ASIGNADO", "ESPERA_MATERIAL", "CERRADO", "RECHAZADO")) {
-            for (String token : List.of(tokenTecnico, tokenAdmin)) {
-                enviar(patch("/api/reclamos/" + reclamoId + "/estado?observacion=x&estado=" + destino), token, null)
-                        .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(mensaje));
-            }
+            String ruta = "/api/reclamos/" + reclamoId + "/estado?observacion=x&estado=" + destino;
+            enviar(patch(ruta), tokenAdmin, null)
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(mensaje));
+            // Rechazar y cerrar ni siquiera están permitidos para el técnico
+            boolean soloAdmin = List.of("CERRADO", "RECHAZADO").contains(destino);
+            enviar(patch(ruta), tokenTecnico, null).andExpect(status().is(soloAdmin ? 403 : 400));
         }
 
         assertThat(reclamo().getEstado()).isEqualTo(EstadoReclamo.ESPERA_EDEA);

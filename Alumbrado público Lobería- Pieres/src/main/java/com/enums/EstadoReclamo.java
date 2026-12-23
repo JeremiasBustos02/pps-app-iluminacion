@@ -24,6 +24,16 @@ public enum EstadoReclamo {
         return this == PENDIENTE || this == ASIGNADO || this == ESPERA_EDEA || this == ESPERA_MATERIAL;
     }
 
+    /** Una cuadrilla lo tiene a cargo: debería estar en alguna hoja de ruta vigente. */
+    public boolean enManosDeCuadrilla() {
+        return this == ASIGNADO || this == ESPERA_MATERIAL;
+    }
+
+    /** RF-17: el plazo corre en todos los activos menos en ESPERA_EDEA, que lo pausa. */
+    public boolean plazoCorriendo() {
+        return esActivo() && this != ESPERA_EDEA;
+    }
+
     public boolean puedeTransicionarA(EstadoReclamo destino) {
         return transicionesValidas.contains(destino.name());
     }

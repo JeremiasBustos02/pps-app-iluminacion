@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/client'
-import { cuadrillasApi, hojasRutaApi, luminariasApi, reclamosApi, tiposReclamoApi } from '../../api/endpoints'
+import { cuadrillasApi, hojasRutaApi, reclamosApi } from '../../api/endpoints'
 import { useAviso } from '../../components/avisoContexto'
-import { BadgePrioridad } from '../../components/Badges'
+import { BadgePrioridad, BadgeSinAtender } from '../../components/Badges'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
 import { RespuestaEdea } from '../../components/RespuestaEdea'
 import { EncabezadoPagina } from '../../layouts/PanelLayout'
-import type { Reclamo } from '../../types/api'
 import { fecha, hoyISO, nivelPrioridad, type NivelPrioridad } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 
@@ -18,27 +17,18 @@ export default function NuevaHojaRuta() {
   const avisar = useAviso()
 
   const { datos, error, cargando, recargar } = useCarga(async () => {
-    const [reclamos, enEdea, tipos, mapa, cuadrillas] = await Promise.all([
-      reclamosApi.listar({ estado: 'PENDIENTE' }),
-      reclamosApi.listar({ estado: 'ESPERA_EDEA' }),
-      tiposReclamoApi.listar(),
-      luminariasApi.mapa(),
+    const [sinAsignar, sinAtender, enEdea, cuadrillas] = await Promise.all([
+      reclamosApi.listarTodos({ estados: ['PENDIENTE'] }),
+      reclamosApi.listarTodos({ sinAtender: true }),
+      reclamosApi.listarTodos({ estados: ['ESPERA_EDEA'] }),
       cuadrillasApi.listar(),
     ])
-    const prioridadPorTipo = new Map(tipos.map((t) => [t.id, t.prioridad]))
-    const zonaPorLuminaria = new Map(mapa.map((l) => [l.id, l.zonaNombre]))
-    const conDatos = (r: Reclamo) => ({
-      ...r,
-      prioridad: prioridadPorTipo.get(r.tipoReclamoId) ?? 1,
-      zona: zonaPorLuminaria.get(r.luminariaId) ?? null,
-    })
-    const pendientes = reclamos
-      .map(conDatos)
-      .sort((a, b) => b.prioridad - a.prioridad || a.fecha.localeCompare(b.fecha))
+    // Los asignados que ninguna cuadrilla tiene en una hoja vigente también necesitan una nueva
+    const pendientes = [...sinAsignar, ...sinAtender].sort(
+      (a, b) => (b.prioridad ?? 1) - (a.prioridad ?? 1) || a.fecha.localeCompare(b.fecha),
+    )
     // Primero los que esperan hace más tiempo
-    const esperandoEdea = enEdea
-      .map(conDatos)
-      .sort((a, b) => (a.slaPausadoDesde ?? '').localeCompare(b.slaPausadoDesde ?? ''))
+    const esperandoEdea = enEdea.sort((a, b) => (a.slaPausadoDesde ?? '').localeCompare(b.slaPausadoDesde ?? ''))
     return { pendientes, esperandoEdea, cuadrillas }
   })
 
@@ -150,7 +140,7 @@ export default function NuevaHojaRuta() {
                 aria-label="Seleccionar todos los reclamos visibles"
               />
               <span>
-                Reclamos pendientes <span className="font-normal text-suave">({pendientes.length})</span>
+                Reclamos para asignar <span className="font-normal text-suave">({pendientes.length})</span>
               </span>
             </label>
             <div className="flex gap-2">
@@ -184,7 +174,7 @@ export default function NuevaHojaRuta() {
           {!cargando && !error && visibles.length === 0 && (
             <Vacio>
               {pendientes.length === 0
-                ? 'No hay reclamos pendientes: todos están asignados.'
+                ? 'No hay reclamos para asignar: todos están en una hoja de ruta vigente.'
                 : 'Ningún reclamo coincide con los filtros.'}
             </Vacio>
           )}
@@ -210,6 +200,7 @@ export default function NuevaHojaRuta() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[11px] text-suave">{r.numeroSeguimiento}</span>
                         <BadgePrioridad prioridad={r.prioridad} />
+                        {r.sinAtender && <BadgeSinAtender />}
                         {r.zona && <span className="text-[11px] text-suave">· {r.zona}</span>}
                       </div>
                       <p className="mt-0.5 text-sm font-medium">{r.tipoReclamoNombre}</p>

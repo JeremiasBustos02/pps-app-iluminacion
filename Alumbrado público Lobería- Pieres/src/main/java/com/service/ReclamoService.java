@@ -1,6 +1,7 @@
 package com.service;
 
 import com.dto.DisponibilidadMaterialesDTO;
+import com.dto.HojaDeReclamoDTO;
 import com.dto.ReclamoDTO;
 import com.dto.RespuestaEdeaRequest;
 import com.entity.*;
@@ -142,6 +143,9 @@ public class ReclamoService {
             throw new IllegalArgumentException(
                     "El motivo no puede superar los " + ReclamoHistorial.MAX_OBSERVACION + " caracteres");
         }
+        if (nuevoEstado == EstadoReclamo.RECHAZADO && (observacion == null || observacion.isBlank())) {
+            throw new IllegalArgumentException("Contá por qué se rechaza el reclamo");
+        }
 
         Reclamo reclamo = findById(id)
                 .orElseThrow(() -> new RuntimeException("Reclamo no encontrado: " + id));
@@ -279,8 +283,18 @@ public class ReclamoService {
         }
     }
 
-    public List<Reclamo> filtrar(EstadoReclamo estado, Long zonaId, Long tipoReclamoId) {
-        return reclamoRepository.filtrar(estado, zonaId, tipoReclamoId);
+    /**
+     * El reclamo pasó a otra hoja de ruta sin cambiar de estado: queda en el historial y, como para el vecino no
+     * cambió nada, no se le avisa.
+     */
+    @Transactional
+    public void registrarReasignacion(Reclamo reclamo, Long hojaDeRutaId) {
+        ReclamoHistorial historial = new ReclamoHistorial();
+        historial.setReclamo(reclamo);
+        historial.setEstadoAnterior(reclamo.getEstado());
+        historial.setEstadoNuevo(reclamo.getEstado());
+        historial.setObservacion("Reasignado a la hoja de ruta #" + hojaDeRutaId);
+        reclamoHistorialRepository.save(historial);
     }
 
     @Transactional(readOnly = true)
@@ -303,6 +317,11 @@ public class ReclamoService {
         dto.setSlaPausado(reclamo.getSlaPausadoDesde() != null);
         dto.setFechaEstimadaResolucion(dto.isSlaPausado() ? null : reclamo.getFechaLimite());
         dto.setMinutosPausa(reclamo.getMinutosPausa());
+        dto.setVencido(reclamo.estaVencido());
+        dto.setObservacionVecino(reclamo.getObservacion());
+        List<HojaDeReclamoRow> hojas = hojaDeRutaReclamoRepository.findHojasDe(List.of(id));
+        dto.setSinAtender(HojaDeReclamoRow.sinAtender(reclamo.getEstado(), hojas));
+        dto.setHojas(hojas.stream().map(HojaDeReclamoDTO::new).toList());
 
         // 4. Bloque tipo de reclamo
         if (reclamo.getTipoReclamo() != null) {

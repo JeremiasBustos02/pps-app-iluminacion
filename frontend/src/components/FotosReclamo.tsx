@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { fotosApi } from '../../api/endpoints'
-import { MensajeError } from '../../components/Estados'
-import { Modal } from '../../components/Modal'
-import { useCarga } from '../../utils/useCarga'
-import { useUrlDeBlob } from '../../utils/useUrlDeBlob'
+import { fotosApi } from '../api/endpoints'
+import { MensajeError } from './Estados'
+import { Modal } from './Modal'
+import { useCarga } from '../utils/useCarga'
+import { useUrlDeBlob } from '../utils/useUrlDeBlob'
 
 /** Miniaturas de las fotos que adjuntó el vecino. Si no hay, no muestra nada. */
 export function FotosReclamo({ reclamoId }: { reclamoId: number }) {

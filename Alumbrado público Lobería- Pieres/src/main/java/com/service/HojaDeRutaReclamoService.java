@@ -66,6 +66,8 @@ public class HojaDeRutaReclamoService {
             if (reclamo.getEstado() == EstadoReclamo.PENDIENTE) {
                 reclamoService.updateEstado(reclamoId, EstadoReclamo.ASIGNADO,
                         "Asignado a la hoja de ruta #" + hojaDeRutaId);
+            } else if (reclamo.getEstado().enManosDeCuadrilla()) {
+                reclamoService.registrarReasignacion(reclamo, hojaDeRutaId);
             }
         }
 

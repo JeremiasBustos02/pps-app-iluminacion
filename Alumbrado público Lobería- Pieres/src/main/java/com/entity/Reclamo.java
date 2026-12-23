@@ -58,6 +58,12 @@ public class Reclamo {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    /** El plazo está corriendo y ya pasó. No es un getter para que no aparezca en el JSON. */
+    public boolean estaVencido() {
+        return estado != null && estado.plazoCorriendo() && fechaLimite != null
+                && fechaLimite.isBefore(LocalDateTime.now());
+    }
+
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();

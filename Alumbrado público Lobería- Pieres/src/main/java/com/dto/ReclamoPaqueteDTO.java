@@ -19,12 +19,18 @@ public class ReclamoPaqueteDTO {
     private boolean slaPausado;
     private LocalDateTime fechaEstimadaResolucion;
     private Integer minutosPausa;
+    private boolean vencido;
+    // Figura asignado pero no está en ninguna hoja vigente (HojaDeReclamoRow.sinAtender)
+    private boolean sinAtender;
+    private String observacionVecino;
 
     // Bloques anidados
     private TipoReclamoInfo tipoReclamo;
     private VecinoInfo vecino;
     private LuminariaInfo luminaria;
     private List<HistorialInfo> historial;
+    // De la más nueva a la más vieja
+    private List<HojaDeReclamoDTO> hojas;
     private List<ReparacionResumenDTO> observacionesCuadrilla;
     // RF-18: repuestos del último diagnóstico y si el reclamo está bloqueado por falta de material
     private DisponibilidadMaterialesDTO disponibilidadMateriales;

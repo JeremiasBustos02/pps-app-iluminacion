@@ -32,6 +32,9 @@ Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `/ap
 | `POST/PUT/DELETE /api/zonas`, `POST/DELETE /api/tc` | ❌ | ❌ | ✅ |
 | `GET/PUT /api/perfil/notificaciones` (siempre sobre el usuario del token) | ✅ | ❌ | ❌ |
 | `/api/movimientos-stock/**` (también los `GET`) | ❌ | ❌ | ✅ |
+| `GET /api/reclamos`, `GET /api/reclamos/resumen` | ❌ | ❌ | ✅ |
+| `PATCH /api/reclamos/{id}/estado` | ❌ | ✅ salvo `RECHAZADO` y `CERRADO` | ✅ |
+| `GET /api/reclamos/{id}/paquete` | ❌ | ✅ | ✅ |
 | `/api/hojas-de-ruta` (listar, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
 | `GET /api/hojas-de-ruta/mi-hoja-del-dia` y `POST …/mi-hoja-del-dia/reclamos/{id}/atender` | ❌ | ✅ | ❌ |
 | `/api/reparacion-materiales/**`, `/api/reparacion-tecnicos/**` | ❌ | ✅ | ✅ |
@@ -134,12 +137,35 @@ Base: `/api/reclamos`
 
 | Método | Path | Body | Respuesta | Notas |
 |--------|------|------|-----------|-------|
-| GET | `/api/reclamos` | — | `200` `Reclamo[]` | Sin filtro por usuario/rol todavía (RF-04.2, pendiente) |
+| GET | `/api/reclamos` | — (query params) | `200` `Pagina<ReclamoListado>` / `400` | Solo ADMINISTRADOR. Paginado, con filtros y orden. Ver abajo |
+| GET | `/api/reclamos/resumen` | — | `200` `{sinAtender, vencidos, esperaEdea}` | Solo ADMINISTRADOR. Cantidades de todos los reclamos |
+| GET | `/api/reclamos/{id}/paquete` | — | `200` `ReclamoPaqueteDTO` / `400` | RF-11. TECNICO o ADMINISTRADOR. Incluye `observacionVecino`, `vencido`, `sinAtender` y `hojas` (`{id, fecha, cuadrilla, vigente}`, de la más nueva a la más vieja) |
 | GET | `/api/reclamos/{id}` | — | `200` `Reclamo` / `404` | A un VECINO que consulta un reclamo ajeno le llegan `usuarioId` y `usuarioNombre` en `null` |
 | GET | `/api/reclamos/seguimiento/{numeroSeguimiento}` | — | `200` `Reclamo` / `404` | RF-08. Mismo ocultamiento del autor que el `GET` por id |
 | POST | `/api/reclamos` | `ReclamoRequest` (luminariaId, tipoReclamoId) | `201` `ReclamoResponse` | RF-07/RF-08/RF-09/RF-10. Genera `numeroSeguimiento`, `estado=PENDIENTE` y `tiempoEstimado` automáticamente. ⚠️ `usuarioId` queda `null` hasta que exista JWT |
-| PATCH | `/api/reclamos/{id}/estado?estado=...&observacion=...` | — (query params) | `200` `Reclamo` / `400` si la transición no es válida | RF-20. TECNICO o ADMINISTRADOR. No sirve para pasar a `RESUELTO` ni para sacar un reclamo de `ESPERA_EDEA` |
+| PATCH | `/api/reclamos/{id}/estado?estado=...&observacion=...` | — (query params) | `200` `Reclamo` / `400` si la transición no es válida | RF-20. TECNICO o ADMINISTRADOR; pasar a `RECHAZADO` o `CERRADO`, solo ADMINISTRADOR (`403`). Para `RECHAZADO` la observación no puede estar vacía. No sirve para pasar a `RESUELTO` ni para sacar un reclamo de `ESPERA_EDEA` |
 | POST | `/api/reclamos/{id}/respuesta-edea` | `{ resuelto: boolean, detalle?: string }` | `200` `Reclamo` / `400` / `404` / `409` si ya no espera a EDEA | RF-17. Ver abajo |
+
+**Listado (`GET /api/reclamos`):** todos los parámetros son opcionales y se combinan.
+
+| Parámetro | Valor |
+|-----------|-------|
+| `estado` | Uno o varios separados por coma: `PENDIENTE,ASIGNADO` |
+| `zonaId`, `tipoReclamoId` | Id |
+| `desde`, `hasta` | Fecha de carga, `AAAA-MM-DD`. Los dos días entran completos |
+| `vencidos=true` | Con el plazo pasado y corriendo: no cuentan los de `ESPERA_EDEA` ni los terminados |
+| `sinAtender=true` | Ver abajo |
+| `texto` | Número de seguimiento, vecino, tipo o número de luminaria. No distingue mayúsculas ni tildes |
+| `orden` | `ANTIGUEDAD` (por defecto) o `VENCIMIENTO` |
+| `pagina`, `tamano` | Desde 1; 20 por página, máximo 100 |
+
+Responde `{items, pagina, tamano, total, totalPaginas}`. Cada item trae `id`, `numeroSeguimiento`, `estado`, `fecha`,
+`fechaEstimadaResolucion`, `slaPausadoDesde`, `vencido`, `sinAtender`, `tipoReclamoId`, `tipoReclamoNombre`, `prioridad`,
+`luminariaId`, `zona`, `usuarioNombre` y `hoja` (la vigente o, si no hay, la última).
+
+**Sin atender:** está en `ASIGNADO` o `ESPERA_MATERIAL` pero en ninguna hoja de hoy o futura de una cuadrilla activa, así
+que ningún técnico lo ve. Se resuelve sumándolo a otra hoja: conserva el estado, queda "Reasignado a la hoja de ruta #N"
+en el historial y no se le avisa al vecino.
 
 **Transiciones** (`EstadoReclamo`):
 
@@ -161,9 +187,6 @@ solo por los de la hoja de hoy de su cuadrilla.
   `PENDIENTE`. `detalle` es obligatorio.
 - `detalle` admite 200 caracteres y queda en el historial. En los dos casos se reanuda el plazo.
 - Mientras el reclamo espera, `Reclamo.slaPausadoDesde` trae la fecha de inicio de la pausa.
-
-**Pendiente:** `GET /api/reclamos/propios` (RF: consulta de reclamos propios), filtros por estado/zona/
-prioridad, endpoint "Paquete de Reclamo" (RF-11).
 
 ---
 
@@ -308,8 +331,6 @@ Base: `/api/movimientos-stock`
 |--------------------|----|-----------|
 | `POST /api/auth/login` | RF-03 | Login con DNI + contraseña, devuelve JWT |
 | `GET /api/reclamos/propios` | — | Listar reclamos del usuario autenticado |
-| `GET /api/reclamos?estado=&zona=&prioridad=` | — | Filtros combinados de búsqueda |
-| `GET /api/reclamos/{id}/paquete` | RF-11 | Vista consolidada: reporte del vecino + tipificación + prioridad + estado + observaciones técnicas |
 | `POST /api/hojas-de-ruta/{id}/reclamos/batch` | RF-19 | Alta masiva de reclamos a una hoja de ruta |
 | `GET /api/componentes` | RF-13 | Catálogo de componentes (lámpara, fotocontrol, balasto, cableado) |
 | `GET /api/reportes/reclamos-por-zona` | RF-21 | Indicador para dashboard administrativo |

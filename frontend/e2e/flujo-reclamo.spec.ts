@@ -64,8 +64,8 @@ test.describe.serial('Flujo completo de un reclamo', () => {
     // Ya asignado: deja de ofrecerse como pendiente
     await expect(casilla).toBeHidden()
 
-    const reclamos = await admin.get<{ numeroSeguimiento: string; estado: string }[]>('reclamos')
-    expect(reclamos.find((r) => r.numeroSeguimiento === numero)?.estado).toBe('ASIGNADO')
+    const { items } = await admin.get<{ items: { estado: string }[] }>(`reclamos?texto=${numero}`)
+    expect(items.map((r) => r.estado)).toEqual(['ASIGNADO'])
   })
 
   test('el técnico lo ve en su hoja del día y cierra la reparación', async ({ page }) => {

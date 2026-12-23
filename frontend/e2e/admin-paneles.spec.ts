@@ -95,6 +95,7 @@ test.describe('Navegación', () => {
   test('el menú lateral lleva a cada sección del administrador', async ({ page }) => {
     await entrarCon(page, admin, '/admin/mapa')
     const secciones: [string, RegExp, string][] = [
+      ['Reclamos', /\/admin\/reclamos$/, 'Reclamos'],
       ['Hojas de ruta', /\/admin\/hojas-de-ruta\/nueva$/, 'Nueva hoja de ruta'],
       ['Stock de materiales', /\/admin\/stock$/, 'Gestión de stock'],
       ['Dashboard', /\/admin\/dashboard$/, 'Dashboard de reportes'],
