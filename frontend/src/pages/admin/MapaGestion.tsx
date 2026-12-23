@@ -7,13 +7,14 @@ import { BadgeEstado } from '../../components/Badges'
 import { Cargando, MensajeError } from '../../components/Estados'
 import { Leyenda, Punto } from '../../components/Leyenda'
 import { MapaLuminarias } from '../../components/MapaLuminarias'
+import { RespuestaEdea } from '../../components/RespuestaEdea'
 import type { ColorLuminaria, Luminaria, LuminariaMapa } from '../../types/api'
 import { COLOR_TEXTO, colorVisible, fecha } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 
 type FiltroColor = 'TODOS' | ColorLuminaria | 'GRIS'
 
-function PanelDetalle({ luminaria }: { luminaria: LuminariaMapa }) {
+function PanelDetalle({ luminaria, onCambio }: { luminaria: LuminariaMapa; onCambio: () => void }) {
   const navigate = useNavigate()
   const { datos, error, cargando, recargar } = useCarga(
     () => Promise.all([luminariasApi.detalle(luminaria.id), luminariasApi.historial(luminaria.id)]),
@@ -65,6 +66,18 @@ function PanelDetalle({ luminaria }: { luminaria: LuminariaMapa }) {
                   <BadgeEstado estado={o.estado} />
                 </div>
                 {o.observacion && <p className="mt-1 text-suave">“{o.observacion}”</p>}
+                {o.estado === 'ESPERA_EDEA' && (
+                  <div className="mt-2">
+                    <RespuestaEdea
+                      reclamoId={o.reclamoId}
+                      numeroSeguimiento={o.numeroSeguimiento}
+                      onRegistrada={() => {
+                        recargar()
+                        onCambio()
+                      }}
+                    />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -98,7 +111,9 @@ function PanelDetalle({ luminaria }: { luminaria: LuminariaMapa }) {
           Asignar reclamo a cuadrilla
         </button>
         {activo && activo.estado !== 'PENDIENTE' && (
-          <p className="text-center text-[11px] text-suave">El reclamo activo ya fue asignado.</p>
+          <p className="text-center text-[11px] text-suave">
+            {activo.estado === 'ESPERA_EDEA' ? 'El reclamo activo está esperando a EDEA.' : 'El reclamo activo ya fue asignado.'}
+          </p>
         )}
       </div>
     </div>
@@ -203,7 +218,7 @@ export default function MapaGestion() {
         </div>
         <aside className="min-h-0 border-t border-borde bg-superficie md:border-l md:border-t-0">
           {seleccionada ? (
-            <PanelDetalle key={seleccionada.id} luminaria={seleccionada} />
+            <PanelDetalle key={seleccionada.id} luminaria={seleccionada} onCambio={mapa.recargar} />
           ) : (
             <p className="p-6 text-center text-sm text-suave">
               Seleccioná una luminaria en el mapa para ver su detalle e historial.

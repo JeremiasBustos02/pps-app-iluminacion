@@ -118,6 +118,7 @@ varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar
 | `admin-stock.spec.ts` | Alta de material, ingresos, egresos y egreso mayor al stock |
 | `tecnico.spec.ts` | Técnico sin cuadrilla, tope de caracteres, "Cómo llegar", y hoja de ruta con lo escalado aparte y los vencimientos |
 | `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
+| `espera-edea.spec.ts` | Reclamo en espera de EDEA: respuestas del técnico y del administrador, y lo que ve el vecino |
 | `nuevo-reclamo.spec.ts` | Pasos 1 y 2 del reclamo, avisos, fotos, envío fijo abajo, confirmación y "reducir movimiento" |
 | `whatsapp.spec.ts` | Botón de WhatsApp: validación del número, link, pantallas donde va y que no tape nada. Levanta su propio Vite con la API simulada: no usa el backend |
 | `calles.spec.ts` | Unitarios de la búsqueda sobre el archivo de calles: normalización, altura, esquina, abreviaturas, errores de tipeo y sin resultado. No usa navegador ni backend |
@@ -170,9 +171,9 @@ src/
 | Vecino         | `/vecino/reclamo/confirmacion` | Número de seguimiento y tiempo estimado    |
 | Vecino         | `/vecino/reclamos`             | Consulta de estado / mis reclamos          |
 | Técnico        | `/tecnico/hoja-de-ruta`        | Hoja de ruta del día                       |
-| Técnico        | `/tecnico/reclamo/:id`         | Detalle + diagnóstico, escalar/reagendar   |
+| Técnico        | `/tecnico/reclamo/:id`         | Detalle + diagnóstico, escalar/reagendar, respuesta de EDEA |
 | Administrador  | `/admin/mapa`                  | Mapa de gestión con detalle e historial    |
-| Administrador  | `/admin/hojas-de-ruta/nueva`   | Armado de hoja de ruta                     |
+| Administrador  | `/admin/hojas-de-ruta/nueva`   | Armado de hoja de ruta y reclamos en espera de EDEA |
 | Administrador  | `/admin/stock`                 | Gestión de stock                           |
 | Administrador  | `/admin/dashboard`             | Dashboard de reportes                      |
 | Administrador  | `/admin/usuarios`              | ABM de usuarios y asignación a cuadrilla   |

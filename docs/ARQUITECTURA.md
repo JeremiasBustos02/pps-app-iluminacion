@@ -182,6 +182,8 @@ Admin agrupa reclamos pendientes en una Hoja de Ruta por Cuadrilla (RF-19)
 Técnico visualiza su Hoja de Ruta (RF-20)
         │
         ├── ¿Depende de EDEA? → estado ESPERA_EDEA, se pausa SLA (RF-17)
+        │       ├── EDEA lo resolvió → RESUELTO, sin reparación
+        │       └── EDEA no lo resolvió → ASIGNADO si está en una hoja vigente; si no, PENDIENTE
         │
         ▼
 Técnico diagnostica componente roto (RF-13) y carga observaciones (RF-14)

@@ -118,13 +118,20 @@ export class Api {
     })
   }
 
-  /** Arma la hoja de ruta de hoy de la cuadrilla con ese reclamo. */
-  async asignarHoy(cuadrillaId: number, reclamoId: number) {
-    const hoy = new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD en hora local
-    const hoja = await this.post<{ id: number }>('hojas-de-ruta', { cuadrilla: { id: cuadrillaId }, fecha: `${hoy}T12:00:00` })
+  /** Arma la hoja de ruta de hoy (o de hace unos días) de la cuadrilla con ese reclamo. */
+  async asignarHoy(cuadrillaId: number, reclamoId: number, haceDias = 0) {
+    const dia = new Date()
+    dia.setDate(dia.getDate() - haceDias)
+    const fecha = `${dia.toLocaleDateString('sv-SE')}T12:00:00` // AAAA-MM-DD en hora local
+    const hoja = await this.post<{ id: number }>('hojas-de-ruta', { cuadrilla: { id: cuadrillaId }, fecha })
     // Sin leer el cuerpo: esta respuesta no es JSON válido (la aplicación también la ignora)
     const res = await this.ctx.post('hoja-ruta-reclamos/batch', { data: { hojaDeRutaId: hoja.id, reclamoIds: [reclamoId] } })
     expect(res.status()).toBe(201)
+  }
+
+  async cambiarEstado(reclamoId: number, estado: string) {
+    const res = await this.ctx.patch(`reclamos/${reclamoId}/estado`, { params: { estado, observacion: 'Prueba E2E' } })
+    expect(res.ok(), await res.text()).toBeTruthy()
   }
 
   async dispose() {

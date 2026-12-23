@@ -118,8 +118,7 @@ class HojaDeRutaServiceTest {
     @Test
     @DisplayName("atender un reclamo registra la reparación con el técnico autenticado")
     void atenderReclamoRegistraReparacion() {
-        when(hojaDeRutaReclamoRepository.findByHojaDeRutaIdAndReclamoId(HOJA_ID, 10L))
-                .thenReturn(Optional.of(new HojaDeRutaReclamo()));
+        when(hojaDeRutaReclamoRepository.existsByHojaDeRutaIdAndReclamoId(HOJA_ID, 10L)).thenReturn(true);
         when(reclamoService.findById(10L)).thenReturn(Optional.of(reclamo(10L, EstadoReclamo.ASIGNADO, 2)));
         when(reparacionService.registrarReparacion(any())).thenReturn(null);
 
@@ -138,8 +137,7 @@ class HojaDeRutaServiceTest {
     @Test
     @DisplayName("un reclamo todavía pendiente pasa a asignado antes de registrar la reparación")
     void reclamoPendientePasaAAsignado() {
-        when(hojaDeRutaReclamoRepository.findByHojaDeRutaIdAndReclamoId(HOJA_ID, 10L))
-                .thenReturn(Optional.of(new HojaDeRutaReclamo()));
+        when(hojaDeRutaReclamoRepository.existsByHojaDeRutaIdAndReclamoId(HOJA_ID, 10L)).thenReturn(true);
         when(reclamoService.findById(10L)).thenReturn(Optional.of(reclamo(10L, EstadoReclamo.PENDIENTE, 2)));
         when(reparacionService.registrarReparacion(any())).thenReturn(new ReparacionResponseDTO(new com.entity.Reparacion()));
 
@@ -152,7 +150,7 @@ class HojaDeRutaServiceTest {
     @Test
     @DisplayName("no permite atender reclamos que no están en la hoja del día de su cuadrilla")
     void reclamoFueraDeLaHojaSeRechaza() {
-        when(hojaDeRutaReclamoRepository.findByHojaDeRutaIdAndReclamoId(HOJA_ID, 99L)).thenReturn(Optional.empty());
+        when(hojaDeRutaReclamoRepository.existsByHojaDeRutaIdAndReclamoId(HOJA_ID, 99L)).thenReturn(false);
 
         assertThatThrownBy(() -> hojaDeRutaService.atenderReclamo(TECNICO_ID, 99L, diagnostico("Arreglado")))
                 .hasMessageContaining("hoja de ruta del día");

@@ -276,7 +276,8 @@ test.describe('Mapa del vecino', () => {
           // El logo es un enlace al inicio, no una acción
           if ((await control.getAttribute('title')) === 'Ir al inicio') continue
           const nombre = (await control.getAttribute('aria-label')) ?? (await control.innerText())
-          expect(Math.min(caja.width, caja.height), nombre).toBeGreaterThanOrEqual(48)
+          // Redondeado: el navegador a veces mide 47,99997 un control de 48
+          expect(Math.round(Math.min(caja.width, caja.height)), nombre).toBeGreaterThanOrEqual(48)
           expect(caja.x, nombre).toBeGreaterThanOrEqual(0)
           expect(caja.x + caja.width, nombre).toBeLessThanOrEqual(360)
         }

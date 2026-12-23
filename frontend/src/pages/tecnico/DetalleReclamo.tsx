@@ -8,6 +8,7 @@ import { AreaConLimite } from '../../components/AreaConLimite'
 import { Cargando, MensajeError } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
 import { Modal } from '../../components/Modal'
+import { RespuestaEdea } from '../../components/RespuestaEdea'
 import type { EstadoReclamo, ReparacionResponse } from '../../types/api'
 import { SIN_CUADRILLA } from '../../utils/cuadrilla'
 import { fecha, fechaHora } from '../../utils/format'
@@ -82,6 +83,8 @@ export default function DetalleReclamo() {
 
   const { paquete, componentes, materiales, detalle, enHoja, sinCuadrilla } = datos
   const puedeAtender = !!enHoja?.pendienteDeAtencion && !resultado
+  // El historial llega del más nuevo al más viejo
+  const esperaDesde = paquete.historial.find((h) => h.estadoNuevo === 'ESPERA_EDEA')?.fechaCambio
 
   const seleccionarComponente = (valor: string) => {
     setComponenteId(valor)
@@ -193,7 +196,9 @@ export default function DetalleReclamo() {
         </section>
 
         <section className="tarjeta p-5">
-          <p className="rotulo mb-4">Registro de diagnóstico</p>
+          <p className="rotulo mb-4">
+            {puedeAtender && paquete.estado === 'ESPERA_EDEA' ? 'Respuesta de EDEA' : 'Registro de diagnóstico'}
+          </p>
 
           {resultado ? (
             <div
@@ -229,6 +234,14 @@ export default function DetalleReclamo() {
                   ? SIN_CUADRILLA
                   : 'Este reclamo no está en la hoja de ruta de hoy de tu cuadrilla.'}
             </p>
+          ) : paquete.estado === 'ESPERA_EDEA' ? (
+            <div className="space-y-4">
+              <div className="rounded-lg bg-fondo px-4 py-3 text-sm">
+                <p className="font-semibold">Esperando a EDEA desde {fechaHora(esperaDesde)}</p>
+                <p className="mt-1 text-suave">El plazo está en pausa. Cuando EDEA responda, registralo acá para poder seguir.</p>
+              </div>
+              <RespuestaEdea reclamoId={id} numeroSeguimiento={paquete.numeroSeguimiento} onRegistrada={recargar} />
+            </div>
           ) : (
             <form onSubmit={cerrarReparacion} className="space-y-4">
               <div>
@@ -286,13 +299,16 @@ export default function DetalleReclamo() {
               <button className="btn-primario w-full py-3" disabled={enviando || !observacion.trim()}>
                 {enviando ? 'Guardando…' : 'Cerrar reparación'}
               </button>
-              <button
-                type="button"
-                onClick={() => setEscalarAbierto(true)}
-                className="block w-full text-center text-sm text-suave underline underline-offset-2 hover:text-tinta"
-              >
-                Escalar / Reagendar
-              </button>
+              {/* El backend solo deja escalar o reagendar lo que está asignado */}
+              {paquete.estado === 'ASIGNADO' && (
+                <button
+                  type="button"
+                  onClick={() => setEscalarAbierto(true)}
+                  className="block w-full text-center text-sm text-suave underline underline-offset-2 hover:text-tinta"
+                >
+                  Escalar / Reagendar
+                </button>
+              )}
             </form>
           )}
         </section>

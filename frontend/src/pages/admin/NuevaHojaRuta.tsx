@@ -6,8 +6,10 @@ import { useAviso } from '../../components/avisoContexto'
 import { BadgePrioridad } from '../../components/Badges'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
+import { RespuestaEdea } from '../../components/RespuestaEdea'
 import { EncabezadoPagina } from '../../layouts/PanelLayout'
-import { hoyISO, nivelPrioridad, type NivelPrioridad } from '../../utils/format'
+import type { Reclamo } from '../../types/api'
+import { fecha, hoyISO, nivelPrioridad, type NivelPrioridad } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 
 export default function NuevaHojaRuta() {
@@ -16,22 +18,28 @@ export default function NuevaHojaRuta() {
   const avisar = useAviso()
 
   const { datos, error, cargando, recargar } = useCarga(async () => {
-    const [reclamos, tipos, mapa, cuadrillas] = await Promise.all([
+    const [reclamos, enEdea, tipos, mapa, cuadrillas] = await Promise.all([
       reclamosApi.listar({ estado: 'PENDIENTE' }),
+      reclamosApi.listar({ estado: 'ESPERA_EDEA' }),
       tiposReclamoApi.listar(),
       luminariasApi.mapa(),
       cuadrillasApi.listar(),
     ])
     const prioridadPorTipo = new Map(tipos.map((t) => [t.id, t.prioridad]))
     const zonaPorLuminaria = new Map(mapa.map((l) => [l.id, l.zonaNombre]))
+    const conDatos = (r: Reclamo) => ({
+      ...r,
+      prioridad: prioridadPorTipo.get(r.tipoReclamoId) ?? 1,
+      zona: zonaPorLuminaria.get(r.luminariaId) ?? null,
+    })
     const pendientes = reclamos
-      .map((r) => ({
-        ...r,
-        prioridad: prioridadPorTipo.get(r.tipoReclamoId) ?? 1,
-        zona: zonaPorLuminaria.get(r.luminariaId) ?? null,
-      }))
+      .map(conDatos)
       .sort((a, b) => b.prioridad - a.prioridad || a.fecha.localeCompare(b.fecha))
-    return { pendientes, cuadrillas }
+    // Primero los que esperan hace más tiempo
+    const esperandoEdea = enEdea
+      .map(conDatos)
+      .sort((a, b) => (a.slaPausadoDesde ?? '').localeCompare(b.slaPausadoDesde ?? ''))
+    return { pendientes, esperandoEdea, cuadrillas }
   })
 
   const [seleccion, setSeleccion] = useState<Set<number>>(() => new Set(preseleccion ? [preseleccion] : []))
@@ -99,6 +107,35 @@ export default function NuevaHojaRuta() {
         titulo="Nueva hoja de ruta"
         subtitulo="Seleccioná reclamos y asignalos a una cuadrilla para una fecha"
       />
+
+      {!!datos?.esperandoEdea.length && (
+        <section aria-labelledby="titulo-edea" className="tarjeta mx-4 mt-4 overflow-hidden md:mx-6 md:mt-6">
+          <div className="border-b border-borde px-5 py-3.5">
+            <h2 id="titulo-edea" className="text-sm font-semibold">
+              En espera de EDEA <span className="font-normal text-suave">({datos.esperandoEdea.length})</span>
+            </h2>
+            <p className="text-xs text-suave">Tienen el plazo en pausa hasta que se registre qué respondió EDEA.</p>
+          </div>
+          <ul className="max-h-80 divide-y divide-borde overflow-y-auto">
+            {datos.esperandoEdea.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[11px] text-suave">{r.numeroSeguimiento}</span>
+                    <BadgePrioridad prioridad={r.prioridad} />
+                    {r.zona && <span className="text-[11px] text-suave">· {r.zona}</span>}
+                  </div>
+                  <p className="mt-0.5 text-sm font-medium">{r.tipoReclamoNombre}</p>
+                  <p className="text-xs text-suave">
+                    Luminaria #{r.luminariaId} · Espera desde el {fecha(r.slaPausadoDesde)}
+                  </p>
+                </div>
+                <RespuestaEdea reclamoId={r.id} numeroSeguimiento={r.numeroSeguimiento} onRegistrada={recargar} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-5 p-4 md:p-6 lg:grid-cols-[1fr_300px]">
         <section className="tarjeta overflow-hidden">
