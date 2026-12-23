@@ -44,6 +44,7 @@ test('busca, filtra por estado y al volver del detalle conserva los filtros', as
   await entrarCon(page, admin, '/admin/mapa')
   await page.getByRole('link', { name: 'Reclamos', exact: true }).click()
   await buscador(page).fill(nombre.toUpperCase())
+  await expect(page).toHaveURL(/texto=VECINA/) // se busca un rato después de tipear
   // Al entrar solo se ven los abiertos
   await expect(cantidad(page)).toHaveText('1 reclamo')
   await expect(fila(page, abierto.numeroSeguimiento)).toContainText('Pendiente')
@@ -174,6 +175,9 @@ test('uno sin atender queda a la vista y se reasigna hasta que lo ve el técnico
   await expect(page.getByText(/ningún técnico lo ve ahora/)).toBeVisible()
   await page.getByRole('link', { name: 'Reasignar a otra hoja de ruta' }).click()
 
+  // Viene elegido aunque no esté en la primera página
+  await expect(page.getByRole('button', { name: `Quitar ${olvidado.numeroSeguimiento}` })).toBeVisible()
+  await buscador(page).fill(nombre)
   await expect(page.getByRole('checkbox', { name: new RegExp(`Seleccionar ${olvidado.numeroSeguimiento}`) })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: new RegExp(`Seleccionar ${alDia.numeroSeguimiento}`) })).toHaveCount(0)
   await page.getByLabel('Cuadrilla asignada').selectOption({ label: cuadrilla.nombre })

@@ -245,7 +245,7 @@ export interface ReclamoListado {
   hoja: HojaDeReclamo | null
 }
 
-export type OrdenReclamos = 'ANTIGUEDAD' | 'VENCIMIENTO'
+export type OrdenReclamos = 'ANTIGUEDAD' | 'VENCIMIENTO' | 'PRIORIDAD' | 'ESPERA_EDEA'
 
 export interface FiltrosReclamos {
   estados?: EstadoReclamo[]
@@ -255,6 +255,9 @@ export interface FiltrosReclamos {
   hasta?: string
   vencidos?: boolean
   sinAtender?: boolean
+  /** Los que necesitan una hoja de ruta: pendientes y sin atender. */
+  porAsignar?: boolean
+  prioridad?: 'ALTA' | 'MEDIA' | 'BAJA'
   texto?: string
   orden?: OrdenReclamos
 }
@@ -324,10 +327,33 @@ export interface HojaDelDia {
   reclamos: ReclamoEnHoja[]
 }
 
-export interface HojaDeRuta {
+/** Una hoja de ruta en el listado del administrador. */
+export interface HojaListado {
   id: number
   fecha: string
-  cuadrilla: Cuadrilla
+  cuadrillaId: number
+  cuadrilla: string
+  vigente: boolean
+  reclamos: number
+  /** Siguen abiertos y no pasaron a otra hoja. */
+  pendientes: number
+}
+
+export interface ReclamoDeHoja extends ReclamoListado {
+  /** La última hoja a la que se lo reasignó después de esta. */
+  pasoA: HojaDeReclamo | null
+}
+
+export interface HojaDetalle {
+  hoja: HojaListado
+  reclamos: ReclamoDeHoja[]
+}
+
+export interface FiltrosHojas {
+  /** AAAA-MM-DD, los dos días inclusive. */
+  desde?: string
+  hasta?: string
+  cuadrillaId?: number
 }
 
 export interface Cuadrilla {

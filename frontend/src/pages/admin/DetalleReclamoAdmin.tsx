@@ -180,16 +180,16 @@ function Acciones({ paquete: p, onCambio }: { paquete: ReclamoPaquete; onCambio:
 
 export default function DetalleReclamoAdmin() {
   const id = Number(useParams().id)
-  const { state } = useLocation() as { state: { volverA?: string } | null }
+  const { state } = useLocation() as { state: { volverA?: string; hojaId?: number } | null }
   const { datos: p, error, cargando, recargar } = useCarga(() => reclamosApi.paquete(id), [id])
 
   const volver = (
     <Link
-      to={`/admin/reclamos${state?.volverA ?? ''}`}
+      to={state?.hojaId ? `/admin/hojas-de-ruta/${state.hojaId}` : `/admin/reclamos${state?.volverA ?? ''}`}
       className="inline-flex min-h-11 items-center gap-1.5 text-sm text-marca-700 hover:underline"
     >
       <Icono nombre="flechaIzq" width={16} height={16} />
-      Volver a reclamos
+      {state?.hojaId ? `Volver a la hoja #${state.hojaId}` : 'Volver a reclamos'}
     </Link>
   )
 
@@ -224,7 +224,9 @@ export default function DetalleReclamoAdmin() {
             <ul className="space-y-2">
               {p.hojas.map((h) => (
                 <li key={h.id} className="rounded-lg border border-borde px-3 py-2.5 text-sm">
-                  <span className="font-medium">Hoja #{h.id} · {fecha(h.fecha)}</span>
+                  <Link to={`/admin/hojas-de-ruta/${h.id}`} className="font-medium text-marca-700 underline underline-offset-2">
+                    Hoja #{h.id} · {fecha(h.fecha)}
+                  </Link>
                   <span className="block break-words text-xs text-suave">
                     {h.cuadrilla} · {h.vigente ? 'Vigente' : 'Ya pasó o la cuadrilla no está activa'}
                   </span>

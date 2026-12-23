@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +25,11 @@ public interface ReclamoRepository extends JpaRepository<Reclamo, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Reclamo r WHERE r.id = :id")
     Optional<Reclamo> bloquearPorId(@Param("id") Long id);
+
+    // Siempre en el mismo orden: dos pedidos con reclamos en común se esperan en vez de trabarse entre sí
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Reclamo r WHERE r.id IN :ids ORDER BY r.id")
+    List<Reclamo> bloquearTodos(@Param("ids") Collection<Long> ids);
 
     // RF-05: reclamos activos de todas las luminarias en una sola consulta, para calcular el color del mapa
     @Query("SELECT r.luminaria.id AS luminariaId, r.estado AS estado, t.prioridad AS prioridad "

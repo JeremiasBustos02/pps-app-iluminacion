@@ -54,6 +54,7 @@ class AutorizacionPorRolTest {
     @MockBean private ComponenteService componenteService;
     @MockBean private CuadrillaService cuadrillaService;
     @MockBean private CuadrillaTecnicoService cuadrillaTecnicoService;
+    @MockBean private HojaDeRutaAdminService hojaDeRutaAdminService;
     @MockBean private HojaDeRutaReclamoService hojaDeRutaReclamoService;
     @MockBean private HojaDeRutaService hojaDeRutaService;
     @MockBean private LuminariaService luminariaService;
@@ -159,6 +160,7 @@ class AutorizacionPorRolTest {
         l.add(ep(HttpMethod.GET, "/api/hojas-de-ruta", A));
         l.add(ep(HttpMethod.GET, "/api/hojas-de-ruta/1", A));
         l.add(ep(HttpMethod.POST, "/api/hojas-de-ruta", A));
+        l.add(ep(HttpMethod.POST, "/api/hojas-de-ruta/con-reclamos", A));
         l.add(ep(HttpMethod.DELETE, "/api/hojas-de-ruta/1", A));
         l.add(ep(HttpMethod.GET, "/api/hoja-ruta-reclamos/hoja/1", A));
         l.add(ep(HttpMethod.POST, "/api/hoja-ruta-reclamos", A));

@@ -32,6 +32,8 @@ public class ReclamoListadoRepository {
             + "JOIN hr.hojaDeRuta h JOIN h.cuadrilla c "
             + "WHERE hr.reclamo = r AND h.fecha >= :hoy AND c.deletedAt IS NULL)";
 
+    private static final String PRIORIDAD = "COALESCE(t.prioridad, 1)";
+
     @PersistenceContext
     private EntityManager em;
 
@@ -41,9 +43,12 @@ public class ReclamoListadoRepository {
         String jpql = "SELECT r FROM Reclamo r LEFT JOIN FETCH r.luminaria l LEFT JOIN FETCH l.zona z "
                 + "LEFT JOIN FETCH r.tipoReclamo t LEFT JOIN FETCH r.usuario u"
                 + condiciones(filtro, parametros)
-                + " ORDER BY " + (orden == OrdenReclamos.VENCIMIENTO
-                ? "CASE WHEN " + PLAZO_CORRIENDO + " THEN 0 ELSE 1 END, r.fechaLimite ASC NULLS LAST, r.id"
-                : "r.fecha ASC NULLS LAST, r.id"); // el id desempata: sin él, una fila podría repetirse entre páginas
+                + " ORDER BY " + switch (orden) {
+                    case VENCIMIENTO -> "CASE WHEN " + PLAZO_CORRIENDO + " THEN 0 ELSE 1 END, r.fechaLimite ASC NULLS LAST";
+                    case PRIORIDAD -> PRIORIDAD + " DESC, r.fecha ASC NULLS LAST";
+                    case ESPERA_EDEA -> "r.slaPausadoDesde ASC NULLS LAST";
+                    case ANTIGUEDAD -> "r.fecha ASC NULLS LAST";
+                } + ", r.id"; // el id desempata: sin él, una fila podría repetirse entre páginas
         return conParametros(em.createQuery(jpql, Reclamo.class), parametros)
                 .setFirstResult(saltear).setMaxResults(cantidad).getResultList();
     }
@@ -69,6 +74,13 @@ public class ReclamoListadoRepository {
             y.add("t.id = :tipoReclamoId");
             parametros.put("tipoReclamoId", f.tipoReclamoId());
         }
+        if (f.prioridad() != null) {
+            y.add(PRIORIDAD + switch (f.prioridad()) {
+                case ALTA -> " >= 3";
+                case MEDIA -> " = 2";
+                case BAJA -> " < 2";
+            });
+        }
         if (f.desde() != null) {
             y.add("r.fecha >= :desde");
             parametros.put("desde", f.desde().atStartOfDay());
@@ -83,6 +95,10 @@ public class ReclamoListadoRepository {
         }
         if (f.sinAtender()) {
             y.add(SIN_ATENDER);
+            parametros.put("hoy", LocalDate.now().atStartOfDay());
+        }
+        if (f.porAsignar()) {
+            y.add("r.estado = com.enums.EstadoReclamo.PENDIENTE OR (" + SIN_ATENDER + ")");
             parametros.put("hoy", LocalDate.now().atStartOfDay());
         }
         if (f.texto() != null && !f.texto().isBlank()) {

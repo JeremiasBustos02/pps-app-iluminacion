@@ -11,6 +11,7 @@ import com.dto.ResumenReclamosDTO;
 import com.entity.Reclamo;
 import com.entity.Usuario;
 import com.enums.EstadoReclamo;
+import com.enums.NivelPrioridad;
 import com.enums.OrdenReclamos;
 import com.enums.Rol;
 import com.service.HojaDeRutaService;
@@ -52,16 +53,18 @@ public class ReclamoController {
             @RequestParam(required = false) List<EstadoReclamo> estado,
             @RequestParam(required = false) Long zonaId,
             @RequestParam(required = false) Long tipoReclamoId,
+            @RequestParam(required = false) NivelPrioridad prioridad,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(defaultValue = "false") boolean vencidos,
             @RequestParam(defaultValue = "false") boolean sinAtender,
+            @RequestParam(defaultValue = "false") boolean porAsignar,
             @RequestParam(required = false) String texto,
             @RequestParam(defaultValue = "ANTIGUEDAD") OrdenReclamos orden,
             @RequestParam(defaultValue = "1") int pagina,
             @RequestParam(defaultValue = "20") int tamano) {
-        return reclamoListadoService.listar(new FiltroReclamos(estado, zonaId, tipoReclamoId, desde, hasta,
-                vencidos, sinAtender, texto), orden, pagina, tamano);
+        return reclamoListadoService.listar(new FiltroReclamos(estado, zonaId, tipoReclamoId, prioridad,
+                desde, hasta, vencidos, sinAtender, porAsignar, texto), orden, pagina, tamano);
     }
 
     @PreAuthorize("hasRole('ADMINISTRADOR')")

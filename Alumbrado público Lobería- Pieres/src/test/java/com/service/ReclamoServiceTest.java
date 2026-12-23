@@ -200,7 +200,7 @@ class ReclamoServiceTest {
     @DisplayName("RF-17: pasar a ESPERA_EDEA pausa el SLA")
     void pasarAEsperaEdeaPausaSla() {
         Reclamo reclamo = reclamoEnEstado(EstadoReclamo.ASIGNADO);
-        when(reclamoRepository.findById(10L)).thenReturn(Optional.of(reclamo));
+        when(reclamoRepository.bloquearPorId(10L)).thenReturn(Optional.of(reclamo));
         when(reclamoRepository.save(org.mockito.ArgumentMatchers.any(Reclamo.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
@@ -329,7 +329,7 @@ class ReclamoServiceTest {
     @DisplayName("cada transición se permite o se rechaza según la tabla, y la rechazada no deja nada")
     void transiciones(EstadoReclamo desde, EstadoReclamo hasta) {
         Reclamo reclamo = reclamoEnEstado(desde);
-        when(reclamoRepository.findById(10L)).thenReturn(Optional.of(reclamo));
+        when(reclamoRepository.bloquearPorId(10L)).thenReturn(Optional.of(reclamo));
         org.mockito.Mockito.lenient().when(reclamoRepository.save(org.mockito.ArgumentMatchers.any(Reclamo.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
@@ -364,7 +364,7 @@ class ReclamoServiceTest {
     @DisplayName("RF-12: cada cambio de estado genera un solo aviso; a RESUELTO, el de reparación realizada")
     void avisaElCambioDeEstado() {
         Reclamo reclamo = reclamoEnEstado(EstadoReclamo.PENDIENTE);
-        when(reclamoRepository.findById(10L)).thenReturn(Optional.of(reclamo));
+        when(reclamoRepository.bloquearPorId(10L)).thenReturn(Optional.of(reclamo));
         when(reclamoRepository.save(org.mockito.ArgumentMatchers.any(Reclamo.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
@@ -383,7 +383,7 @@ class ReclamoServiceTest {
     @DisplayName("RF-18: pasar a ESPERA_MATERIAL corre el plazo por la reposición sin pausar el SLA")
     void esperaMaterialExtiendePlazo() {
         Reclamo reclamo = reclamoEnEstado(EstadoReclamo.ASIGNADO);
-        when(reclamoRepository.findById(10L)).thenReturn(Optional.of(reclamo));
+        when(reclamoRepository.bloquearPorId(10L)).thenReturn(Optional.of(reclamo));
         when(reclamoRepository.save(org.mockito.ArgumentMatchers.any(Reclamo.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
