@@ -28,20 +28,18 @@ test.describe.serial('Flujo completo de un reclamo', () => {
 
   test('el vecino crea el reclamo y recibe su número de seguimiento', async ({ page }) => {
     await entrarCon(page, vecino, `/vecino/reclamo/nuevo/${luminariaId}`)
-    await expect(page.getByText(`Luminaria #${luminariaId}`).first()).toBeVisible()
-
-    await page.getByRole('button', { name: 'Luminaria apagada', exact: true }).click()
-    await page.getByLabel(/Observación/).fill('Frente a la plaza, prueba E2E')
+    await page.getByRole('button', { name: 'Luz apagada o quemada', exact: true }).click()
+    await page.getByLabel('¿Qué viste?').fill('Frente a la plaza, prueba E2E')
     await page.getByLabel('Elegir de la galería').setInputFiles(archivoJpg(await fotoDePrueba(page)))
     await expect(page.getByRole('img', { name: 'Foto 1 a enviar' })).toBeVisible()
-    await page.getByRole('button', { name: 'Enviar reclamo' }).click()
+    await page.getByRole('button', { name: 'Enviar', exact: true }).click()
 
     await expect(page).toHaveURL(/\/vecino\/reclamo\/confirmacion$/)
     const textoNumero = page.getByText(/REC-\d{4}-\d{5}/).first()
     await expect(textoNumero).toBeVisible()
     numero = (await textoNumero.textContent())!.match(/REC-\d{4}-\d{5}/)![0]
 
-    await page.getByRole('button', { name: 'Consultar estado del reclamo' }).click()
+    await page.getByRole('button', { name: 'Ver mi reclamo' }).click()
     await expect(page).toHaveURL(/\/vecino\/reclamos$/)
     await expect(page.getByRole('listitem').filter({ hasText: numero })).toContainText('Pendiente')
   })
@@ -73,6 +71,7 @@ test.describe.serial('Flujo completo de un reclamo', () => {
   test('el técnico lo ve en su hoja del día y cierra la reparación', async ({ page }) => {
     await entrarCon(page, tecnico, '/tecnico/hoja-de-ruta')
     const tarjeta = page.getByRole('article').filter({ hasText: numero })
+    // Los paneles internos siguen usando el nombre del catálogo
     await expect(tarjeta).toContainText('Luminaria apagada')
     await expect(tarjeta).toContainText('Frente a la plaza')
 

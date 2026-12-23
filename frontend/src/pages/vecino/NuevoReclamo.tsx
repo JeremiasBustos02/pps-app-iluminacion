@@ -1,23 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { mensajeDeError } from '../../api/client'
-import { fotosApi, luminariasApi, reclamosApi, tiposReclamoApi, zonasApi } from '../../api/endpoints'
-import { BadgeEstado } from '../../components/Badges'
+import { fotosApi, luminariasApi, reclamosApi, tiposReclamoApi } from '../../api/endpoints'
 import { Cargando, MensajeError } from '../../components/Estados'
-import { Icono } from '../../components/Icono'
-import { EncabezadoVecino } from '../../layouts/VecinoLayout'
-import type { Reclamo, ReclamoActivo, TipoReclamo } from '../../types/api'
+import { Icono, type NombreIcono } from '../../components/Icono'
+import { PantallaReclamo } from '../../layouts/VecinoLayout'
+import type { Reclamo, TipoReclamo } from '../../types/api'
 import { TELEFONOS_EMERGENCIA } from '../../utils/emergencias'
-import { fecha, horasATexto } from '../../utils/format'
 import { comprimirFoto } from '../../utils/imagen'
 import { useCercaDe } from '../../utils/useCalles'
 import { useCarga } from '../../utils/useCarga'
-import { useMediaQuery } from '../../utils/useEsDesktop'
 import { FotosNuevoReclamo, MAX_FOTOS, type FotoElegida } from './FotosNuevoReclamo'
-import { avisoDe, horasMinimas, presentacionDe } from './tiposProblema'
-
-/** Tamaño a partir del cual los dos pasos entran juntos sin scroll. */
-const PANTALLA_AMPLIA = '(min-width: 1024px) and (min-height: 900px)'
+import { avisoDe, presentacionDe } from './tiposProblema'
 
 /**
  * Alta de un reclamo en dos pasos: elegir el problema y completar los datos. El paso vive en la URL
@@ -30,15 +24,13 @@ export default function NuevoReclamo() {
   const navigate = useNavigate()
   const estadoRuta = useLocation().state as { desdePaso1?: boolean } | null
   const [params, setParams] = useSearchParams()
-  const todoJunto = useMediaQuery(PANTALLA_AMPLIA)
 
   const { datos, error, cargando, recargar } = useCarga(
     () => Promise.all([luminariasApi.obtener(id), tiposReclamoApi.listar()]),
     [id],
   )
-  // Cargas aparte: si fallan, el vecino igual puede reclamar
+  // Carga aparte: si falla, el vecino igual puede reclamar
   const { datos: activos } = useCarga(() => luminariasApi.reclamosActivos(id), [id])
-  const { datos: zonas } = useCarga(() => zonasApi.listar(), [])
   const [ultimoId, setUltimoId] = useState<number | null>(null)
   const [observacion, setObservacion] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -53,40 +45,31 @@ export default function NuevoReclamo() {
   const [luminaria, tipos] = datos ?? [null, []]
   const tipoId = enviado?.tipoReclamoId ?? Number(params.get('tipo'))
   const elegido = tipos.find((t) => t.id === tipoId)
-  const paso2 = !todoJunto && !!elegido
-  const zonaRural = zonas?.find((z) => z.id === luminaria?.zonaId)?.areaUrbana === false
-  const zonaNombre = luminaria?.zonaNombre ?? null
+  // Mientras carga no se sabe si el tipo existe: se confía en la URL para no mostrar un paso y después el otro
+  const paso = (datos ? elegido : params.has('tipo')) ? 2 : 1
   const cerca = useCercaDe(luminaria)
   // Hay una entrada del paso 1 justo detrás en el historial
   const apilado = !!estadoRuta?.desdePaso1 && params.has('tipo')
 
   const arriba = useRef<HTMLDivElement>(null)
-  const tituloPaso2 = useRef<HTMLParagraphElement>(null)
+  const titulo = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (!paso2) return
-    arriba.current?.scrollIntoView({ block: 'start' })
-    tituloPaso2.current?.focus({ preventScroll: true })
-  }, [paso2])
+    arriba.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    titulo.current?.focus({ preventScroll: true })
+  }, [paso])
 
   // Ya enviado: primero se descarta la entrada del paso 2 y recién después se va a la confirmación,
   // para que "Atrás" no devuelva al formulario.
   useEffect(() => {
     if (!enviado) return
     if (apilado) navigate(-1)
-    else
-      navigate('/vecino/reclamo/confirmacion', {
-        replace: true,
-        state: { reclamo: enviado, zona: zonaNombre, fotosPendientes },
-      })
-  }, [enviado, apilado, zonaNombre, fotosPendientes, navigate])
+    else navigate('/vecino/reclamo/confirmacion', { replace: true, state: { reclamo: enviado, fotosPendientes } })
+  }, [enviado, apilado, fotosPendientes, navigate])
 
   const elegir = (tipo: TipoReclamo) => {
-    if (enviando) return
+    if (enviando) return // se puede llegar acá con el "Atrás" del navegador
     setUltimoId(tipo.id)
-    setParams(
-      { tipo: String(tipo.id) },
-      todoJunto ? { replace: true, state: estadoRuta } : { state: { desdePaso1: true } },
-    )
+    setParams({ tipo: String(tipo.id) }, { state: { desdePaso1: true } })
   }
 
   const cambiar = () => {
@@ -134,229 +117,174 @@ export default function NuevoReclamo() {
 
   const aviso = elegido ? avisoDe(elegido) : null
 
-  const tarjetas = (
-    <>
-      <p className="text-sm font-semibold" id="titulo-problema">¿Cuál es el problema?</p>
-      <p className="mt-0.5 text-xs text-suave">Elegí el tipo de inconveniente que observaste</p>
-      <div
-        className={`mt-3 grid ${todoJunto ? 'gap-1.5' : 'gap-2 md:grid-cols-2'}`}
-        role="group"
-        aria-labelledby="titulo-problema"
-      >
-        {tipos.map((t) => (
-          <OpcionProblema
-            key={t.id}
-            tipo={t}
-            compacta={todoJunto}
-            marcada={todoJunto ? t.id === elegido?.id : t.id === ultimoId}
-            seleccionable={todoJunto}
-            onElegir={() => elegir(t)}
-          />
-        ))}
-      </div>
-    </>
-  )
-
-  // En el paso 2 van después de la observación; con todo junto, debajo de los problemas, donde sobra alto
-  const fotosDelReclamo = (
-    <FotosNuevoReclamo
-      fotos={fotos}
-      preparando={preparando}
-      error={errorFotos}
-      deshabilitado={enviando}
-      peligro={aviso === 'peligro'}
-      onAgregar={agregarFotos}
-      onQuitar={(clave) => {
-        setFotos((previas) => previas.filter((f) => f.clave !== clave))
-        setErrorFotos(null)
-      }}
-    />
-  )
-
-  const detalle = (
-    <div className={todoJunto ? 'space-y-3' : 'space-y-4'}>
-      {aviso && <AvisoTipo variante={aviso} />}
-      {activos && activos.length > 0 && <AvisoReclamoActivo reclamos={activos} acotado={todoJunto} />}
-
-      <div>
-        <label className="etiqueta" htmlFor="obs">
-          Observación <span className="font-normal text-suave">(opcional)</span>
-        </label>
-        <p className="mb-1.5 text-xs text-suave" id="obs-ayuda">
-          Contanos, por ejemplo: {presentacionDe(elegido).ejemplo}
-        </p>
-        <textarea
-          id="obs"
-          aria-describedby="obs-ayuda"
-          className="campo min-h-20 resize-y"
-          maxLength={500}
-          placeholder="Ej.: frente al número 450, desde el lunes…"
-          value={observacion}
-          onChange={(e) => setObservacion(e.target.value)}
-        />
-      </div>
-
-      {!todoJunto && fotosDelReclamo}
-
-      {elegido && (
-        <p className="flex items-start gap-2 text-sm">
-          <Icono nombre="reloj" className="mt-0.5 shrink-0 text-suave" width={16} height={16} />
-          <span>
-            Tiempo estimado: <strong>desde {horasATexto(horasMinimas(elegido, zonaRural))}</strong>
-            <span className="block text-xs text-suave">El plazo exacto se calcula al enviar.</span>
-          </span>
-        </p>
-      )}
-    </div>
-  )
-
-  const envio = (
-    <>
-      {errorEnvio && (
-        <div className="mb-3">
-          <MensajeError mensaje={errorEnvio} />
-        </div>
-      )}
-      <button
-        className="btn-primario w-full py-3 md:ml-auto md:flex md:w-auto md:px-8"
-        disabled={!elegido || enviando || preparando}
-        onClick={enviar}
-      >
-        {enviando ? 'Enviando…' : 'Enviar reclamo'}
-      </button>
-      <p className="mt-2 text-center text-[11px] text-suave md:text-right">
-        Al enviar aceptás los términos de uso del sistema municipal.
-      </p>
-    </>
-  )
-
   return (
-    <div
-      ref={arriba}
-      className={`flex min-h-full flex-col md:mx-auto md:block md:min-h-0 md:px-6 ${
-        todoJunto ? 'max-w-5xl md:py-3' : 'md:max-w-2xl md:py-8'
-      }`}
-    >
-      <EncabezadoVecino
-        rotulo="Nuevo reclamo"
-        titulo={`Luminaria #${id}`}
-        onVolver={() => (paso2 ? cambiar() : navigate(-1))}
-      />
-      {/* Sin overflow-hidden: rompería la barra de envío fija */}
-      <div className="flex flex-1 flex-col md:block md:rounded-2xl md:border md:border-borde md:bg-superficie md:shadow-suave">
+    <PantallaReclamo ref={arriba}>
+      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 bg-superficie pl-1 pr-4 md:rounded-t-2xl md:pl-3 md:pr-6">
+        <button
+          type="button"
+          onClick={() => (paso === 2 ? cambiar() : navigate(-1))}
+          disabled={enviando}
+          aria-label="Volver"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl hover:bg-fondo disabled:opacity-40"
+        >
+          <Icono nombre="flechaIzq" width={24} height={24} />
+        </button>
+        <p className="flex-1 font-semibold text-suave">Paso {paso} de 2</p>
+        <div className="flex gap-1.5" aria-hidden="true">
+          <span className="h-1.5 w-9 rounded-full bg-marca-600 dark:bg-marca-300" />
+          <span className={`h-1.5 w-9 rounded-full ${paso === 2 ? 'bg-marca-600 dark:bg-marca-300' : 'bg-borde'}`} />
+        </div>
+      </header>
+
+      <div key={paso} className="entrar-paso flex flex-1 flex-col">
+        <h1
+          ref={titulo}
+          tabIndex={-1}
+          id="titulo-paso"
+          className="px-4 pt-1 text-2xl font-bold leading-tight outline-none md:px-6"
+        >
+          {paso === 1 ? '¿Qué pasa con la luz?' : 'Contanos más'}
+        </h1>
+
         {cargando && <Cargando />}
         {error && (
-          <div className="p-4">
+          <div className="p-4 md:px-6">
             <MensajeError mensaje={error} onReintentar={recargar} />
           </div>
         )}
 
         {luminaria && (
           <>
-            <div className="flex items-start gap-3 border-b border-borde bg-fondo/60 px-4 py-3 md:rounded-t-2xl">
-              <Icono nombre="pin" className="mt-0.5 text-marca-700" width={16} height={16} />
-              <div>
-                <p className="text-sm font-semibold">{cerca ?? `Luminaria #${luminaria.id}`}</p>
-                <p className="text-xs text-suave">
-                  {[luminaria.zonaNombre, luminaria.tipo, luminaria.potencia].filter(Boolean).join(' · ') ||
-                    'Sin datos de zona'}
-                </p>
-              </div>
-            </div>
+            {/* Queda a la vista al desplazar: así no se pierde de qué luz se trata */}
+            <p className="sticky top-14 z-10 flex items-center gap-1.5 bg-superficie px-4 py-1.5 text-suave md:px-6">
+              <Icono nombre="pin" width={20} height={20} className="shrink-0" />
+              {cerca ?? luminaria.zonaNombre ?? `Luminaria #${luminaria.id}`}
+            </p>
 
-            {todoJunto ? (
-              <div className="grid grid-cols-2 items-start gap-6 p-4">
-                <div className="space-y-3">
-                  {tarjetas}
-                  {fotosDelReclamo}
+            {elegido ? (
+              <>
+                <div className="space-y-5 px-4 pb-5 pt-2 md:px-6">
+                  <div className="space-y-3.5">
+                    <div className="flex items-center gap-3 rounded-2xl bg-marca-50 py-1.5 pl-2 pr-1">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-marca-600 text-white">
+                        <Icono nombre={presentacionDe(elegido.nombre).icono} width={24} height={24} />
+                      </span>
+                      <p className="min-w-0 flex-1 font-bold leading-tight">{presentacionDe(elegido.nombre).nombre}</p>
+                      <button type="button" className="btn-texto" onClick={cambiar} disabled={enviando}>
+                        Cambiar
+                      </button>
+                    </div>
+                    {aviso && <AvisoTipo variante={aviso} />}
+                    {!!activos?.length && (
+                      <AvisoAmbar icono="reloj" titulo="Ya hay un aviso por esta luz">
+                        Seguí solo si es otro problema.
+                      </AvisoAmbar>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-lg font-bold" htmlFor="obs">
+                      ¿Qué viste? <span className="text-base font-normal text-suave">(opcional)</span>
+                    </label>
+                    <textarea
+                      id="obs"
+                      className="campo resize-y"
+                      rows={3}
+                      maxLength={500}
+                      placeholder={presentacionDe(elegido.nombre).ejemplo}
+                      value={observacion}
+                      onChange={(e) => setObservacion(e.target.value)}
+                    />
+                  </div>
+
+                  <FotosNuevoReclamo
+                    fotos={fotos}
+                    preparando={preparando}
+                    error={errorFotos}
+                    deshabilitado={enviando}
+                    peligro={aviso === 'peligro'}
+                    onAgregar={agregarFotos}
+                    onQuitar={(clave) => {
+                      setFotos((previas) => previas.filter((f) => f.clave !== clave))
+                      setErrorFotos(null)
+                    }}
+                  />
                 </div>
-                <div>
-                  {detalle}
-                  <div className="mt-3">{envio}</div>
-                </div>
-              </div>
-            ) : elegido ? (
-              <div className="flex flex-1 flex-col px-4 pt-4 md:px-6 md:pt-6">
-                <div className="mb-4 flex items-center gap-3 rounded-xl border-2 border-marca-600 bg-marca-50 p-3">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-marca-600 text-white">
-                    <Icono nombre={presentacionDe(elegido).icono} width={22} height={22} />
-                  </span>
-                  <p ref={tituloPaso2} tabIndex={-1} className="min-w-0 flex-1 text-[15px] font-semibold outline-none">
-                    {elegido.nombre}
-                  </p>
-                  <button type="button" className="btn-chico" onClick={cambiar} disabled={enviando}>
-                    Cambiar
+
+                <div
+                  data-testid="barra-envio"
+                  className="sticky bottom-0 z-10 mt-auto border-t border-borde bg-superficie px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 md:rounded-b-2xl md:px-6"
+                >
+                  {errorEnvio && (
+                    <div role="alert" className="mb-3">
+                      <MensajeError mensaje={errorEnvio} />
+                    </div>
+                  )}
+                  <button type="button" className="btn-primario w-full" disabled={enviando || preparando} onClick={enviar}>
+                    {enviando ? 'Enviando…' : 'Enviar'}
                   </button>
                 </div>
-                <div className="mb-4">{detalle}</div>
-                <div
-                  className="sticky bottom-0 -mx-4 mt-auto border-t border-borde bg-superficie px-4 py-3 md:-mx-6 md:rounded-b-2xl md:px-6"
-                >
-                  {envio}
-                </div>
-              </div>
+              </>
             ) : (
-              <div className="p-4 md:p-6">{tarjetas}</div>
+              <div
+                role="group"
+                aria-labelledby="titulo-paso"
+                className="grid gap-2 px-4 pb-5 pt-2 md:grid-cols-2 md:px-6 md:pb-6"
+              >
+                {tipos.map((t) => (
+                  <OpcionProblema key={t.id} tipo={t} marcada={t.id === ultimoId} onElegir={() => elegir(t)} />
+                ))}
+              </div>
             )}
           </>
         )}
       </div>
-    </div>
+    </PantallaReclamo>
   )
 }
 
-function OpcionProblema({
-  tipo,
-  compacta,
-  marcada,
-  seleccionable,
-  onElegir,
-}: {
-  tipo: TipoReclamo
-  compacta: boolean
-  marcada: boolean
-  /** Con los dos pasos a la vista la tarjeta queda seleccionada; si no, solo lleva al paso 2. */
-  seleccionable: boolean
-  onElegir: () => void
-}) {
-  const nombre = `tipo-${tipo.id}-nombre`
-  const descripcion = `tipo-${tipo.id}-descripcion`
-
+function OpcionProblema({ tipo, marcada, onElegir }: { tipo: TipoReclamo; marcada: boolean; onElegir: () => void }) {
+  const { nombre, icono } = presentacionDe(tipo.nombre)
   return (
     <button
       type="button"
       onClick={onElegir}
-      aria-labelledby={nombre}
-      aria-describedby={tipo.descripcion ? descripcion : undefined}
-      aria-pressed={seleccionable ? marcada : undefined}
-      aria-current={!seleccionable && marcada ? 'true' : undefined}
-      className={`flex w-full cursor-pointer items-center gap-3.5 rounded-xl border-2 text-left transition ${
-        compacta ? 'p-1.5' : 'p-3.5'
-      } ${marcada ? 'border-marca-600 bg-marca-50' : 'border-borde hover:bg-fondo'}`}
+      aria-current={marcada ? 'true' : undefined}
+      className={`flex min-h-15 w-full items-center gap-3.5 rounded-2xl border-[1.5px] py-1.5 pl-2 pr-3 text-left font-semibold transition active:scale-[0.985] ${
+        marcada ? 'border-marca-600 bg-marca-50' : 'border-borde hover:border-slate-400 hover:bg-fondo'
+      }`}
     >
       <span
-        className={`flex shrink-0 items-center justify-center rounded-xl ${compacta ? 'size-10' : 'size-12'} ${
-          marcada ? 'bg-marca-600 text-white' : 'bg-fondo text-marca-700'
+        className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
+          marcada ? 'bg-marca-600 text-white' : 'bg-marca-50 text-marca-700'
         }`}
       >
-        <Icono nombre={presentacionDe(tipo).icono} width={24} height={24} />
+        <Icono nombre={icono} width={24} height={24} />
       </span>
-      <span className="min-w-0">
-        <span id={nombre} className="block text-[15px] font-semibold">{tipo.nombre}</span>
-        {tipo.descripcion && (
-          <span id={descripcion} className="mt-0.5 block text-xs text-suave">{tipo.descripcion}</span>
-        )}
-      </span>
+      <span className="min-w-0 flex-1">{nombre}</span>
+      <Icono nombre="flechaDer" width={20} height={20} className="shrink-0 text-suave" />
     </button>
+  )
+}
+
+function AvisoAmbar({ icono, titulo, children }: { icono: NombreIcono; titulo: string; children: string }) {
+  return (
+    <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-800">
+      <p className="flex items-center gap-2 font-bold">
+        <Icono nombre={icono} width={24} height={24} className="shrink-0" />
+        {titulo}
+      </p>
+      <p className="mt-1">{children}</p>
+    </div>
   )
 }
 
 function AvisoTipo({ variante }: { variante: 'peligro' | 'red' }) {
   if (variante === 'red') {
     return (
-      <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-800">
-        Si afecta a toda la zona puede ser un problema de la red eléctrica. Tu reclamo se registra igual.
-      </div>
+      <AvisoAmbar icono="enchufe" titulo="Puede ser un corte de EDEA">
+        Tu aviso se registra igual.
+      </AvisoAmbar>
     )
   }
   return (
@@ -371,43 +299,12 @@ function AvisoTipo({ variante }: { variante: 'peligro' | 'red' }) {
           <a
             key={t.numero}
             href={`tel:${t.numero}`}
-            className="rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-red-700"
+            className="inline-flex min-h-12 items-center rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-red-700"
           >
             {t.nombre} {t.numero}
           </a>
         ))}
       </div>
     </div>
-  )
-}
-
-function AvisoReclamoActivo({ reclamos, acotado }: { reclamos: ReclamoActivo[]; acotado: boolean }) {
-  return (
-    <section aria-label="Reclamo activo" className="rounded-xl border border-amber-300 bg-amber-50 p-3.5">
-      <p className="flex items-center gap-2 text-sm font-semibold text-amber-800">
-        <Icono nombre="reloj" />
-        {reclamos.length === 1
-          ? 'Esta luminaria ya tiene un reclamo activo'
-          : `Esta luminaria ya tiene ${reclamos.length} reclamos activos`}
-      </p>
-      {/* Con los dos pasos juntos la lista no puede empujar el botón fuera de la pantalla */}
-      <ul
-        className={`mt-2 space-y-2 ${acotado ? 'max-h-20 overflow-y-auto' : ''}`}
-        tabIndex={acotado ? 0 : undefined}
-      >
-        {reclamos.map((r) => (
-          <li key={r.numeroSeguimiento} className="rounded-lg border border-borde bg-superficie p-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-semibold">{r.numeroSeguimiento}</span>
-              <BadgeEstado estado={r.estado} />
-            </div>
-            <p className="mt-1 text-xs text-suave">{r.tipoReclamoNombre} · {fecha(r.fecha)}</p>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-xs text-amber-800">
-        Si es el mismo problema, no hace falta cargarlo de nuevo. Si es otro, podés enviarlo.
-      </p>
-    </section>
   )
 }

@@ -115,6 +115,7 @@ varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar
 | `admin-usuarios.spec.ts` | Alta, edición, baja, duplicados, búsqueda y filtros de usuarios |
 | `admin-stock.spec.ts` | Alta de material, ingresos, egresos y egreso mayor al stock |
 | `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
+| `nuevo-reclamo.spec.ts` | Pasos 1 y 2 del reclamo, avisos, fotos, envío fijo abajo, confirmación y "reducir movimiento" |
 | `whatsapp.spec.ts` | Botón de WhatsApp: validación del número, link, pantallas donde va y que no tape nada. Levanta su propio Vite con la API simulada: no usa el backend |
 | `calles.spec.ts` | Unitarios de la búsqueda sobre el archivo de calles: normalización, altura, esquina, abreviaturas, errores de tipeo y sin resultado. No usa navegador ni backend |
 | `mapa-vecino.spec.ts` | Mapa del vecino con la API simulada: toque cercano, búsqueda por calle, "Cerca de…" y ubicación |
@@ -162,7 +163,7 @@ src/
 | Todos          | `/login`, `/registro`          | Ingreso con DNI y contraseña / alta de vecino |
 | Todos          | `/recuperar`, `/restablecer`   | Pedir el link y elegir una contraseña nueva |
 | Vecino         | `/vecino/mapa`                 | Mapa de luminarias con semáforo            |
-| Vecino         | `/vecino/reclamo/nuevo/:id`    | Crear reclamo (tipificación)               |
+| Vecino         | `/vecino/reclamo/nuevo/:id`    | Crear reclamo en dos pasos: problema y detalle con fotos |
 | Vecino         | `/vecino/reclamo/confirmacion` | Número de seguimiento y tiempo estimado    |
 | Vecino         | `/vecino/reclamos`             | Consulta de estado / mis reclamos          |
 | Técnico        | `/tecnico/hoja-de-ruta`        | Hoja de ruta del día                       |

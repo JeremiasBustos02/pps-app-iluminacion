@@ -1,45 +1,58 @@
 import type { NombreIcono } from '../../components/Icono'
 import type { TipoReclamo } from '../../types/api'
 
+interface Presentacion {
+  /** Cómo lo dice un vecino. En los paneles internos se sigue viendo el nombre del catálogo. */
+  nombre: string
+  icono: NombreIcono
+  /** Única ayuda de la observación. */
+  ejemplo: string
+}
+
 /**
- * Presentación de cada tipo de reclamo en la pantalla del vecino. La descripción y el orden vienen
- * de la base; acá solo va lo visual. Un tipo que no figure usa los valores genéricos.
+ * Presentación de cada tipo de reclamo en las pantallas del vecino, según su nombre en el catálogo. El
+ * orden viene de la base. Un tipo que no figure usa su propio nombre y los valores genéricos.
  */
-const POR_NOMBRE: Record<string, { icono: NombreIcono; ejemplo: string }> = {
+const POR_NOMBRE: Record<string, Presentacion> = {
   'Luminaria apagada': {
+    nombre: 'Luz apagada o quemada',
     icono: 'focoApagado',
-    ejemplo: 'Desde cuándo está apagada y si las de al lado funcionan.',
+    ejemplo: 'Ej.: no prende desde el lunes',
   },
   'Parpadeo intermitente': {
+    nombre: 'La luz parpadea',
     icono: 'parpadeo',
-    ejemplo: 'Cada cuánto parpadea y en qué horario lo notaste.',
+    ejemplo: 'Ej.: parpadea toda la noche',
   },
   'Caída de rama': {
+    nombre: 'Rama caída',
     icono: 'rama',
-    ejemplo: 'Si la rama toca los cables y si obstruye la vereda o la calle.',
+    ejemplo: 'Ej.: tapa la vereda',
   },
   'Poste dañado o caído': {
+    nombre: 'Poste caído o dañado',
     icono: 'poste',
-    ejemplo: 'Si está inclinado o en el suelo y si corta el paso.',
+    ejemplo: 'Ej.: está inclinado hacia la calle',
   },
   'Cableado expuesto': {
+    nombre: 'Cables sueltos',
     icono: 'rayo',
-    ejemplo: 'A qué altura están los cables y si echan chispas.',
+    ejemplo: 'Ej.: cuelgan sobre la vereda',
   },
   'Corte de luz general': {
+    nombre: 'Toda la zona sin luz',
     icono: 'enchufe',
-    ejemplo: 'Qué cuadras están sin luz y si las casas también se quedaron sin luz.',
+    ejemplo: 'Ej.: tampoco hay luz en las casas',
   },
   Otro: {
+    nombre: 'Otro problema',
     icono: 'puntos',
-    ejemplo: 'Qué está pasando y desde cuándo.',
+    ejemplo: 'Contanos qué pasa',
   },
 }
 
-const GENERICO = { icono: 'alerta' as NombreIcono, ejemplo: 'Desde cuándo pasa y alguna referencia para ubicar el lugar.' }
-
-export function presentacionDe(tipo: TipoReclamo | undefined) {
-  return (tipo && POR_NOMBRE[tipo.nombre]) || GENERICO
+export function presentacionDe(nombreCatalogo: string): Presentacion {
+  return POR_NOMBRE[nombreCatalogo] ?? { nombre: nombreCatalogo, icono: 'alerta', ejemplo: 'Contanos qué pasa' }
 }
 
 const PRIORIDAD_ALTA = 3
@@ -48,13 +61,4 @@ const PRIORIDAD_ALTA = 3
 export function avisoDe(tipo: TipoReclamo): 'peligro' | 'red' | null {
   if (tipo.nombre === 'Corte de luz general') return 'red'
   return tipo.prioridad >= PRIORIDAD_ALTA ? 'peligro' : null
-}
-
-/**
- * Plazo mínimo que se le muestra al vecino antes de enviar. Repite la base de TiempoEstimadoService
- * (prioridad y zona rural); el backend suma además la carga de las cuadrillas al crear el reclamo.
- */
-export function horasMinimas(tipo: TipoReclamo, zonaRural: boolean) {
-  const base = tipo.prioridad === 3 ? 24 : tipo.prioridad === 2 ? 72 : 168
-  return base + (zonaRural ? 24 : 0)
 }

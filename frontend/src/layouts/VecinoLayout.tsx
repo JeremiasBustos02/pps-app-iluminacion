@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/sesion'
 import { Icono, type NombreIcono } from '../components/Icono'
@@ -18,6 +18,8 @@ export function VecinoLayout() {
   const { usuario } = useAuth()
   const { pathname } = useLocation()
   const contenido = useRef<HTMLDivElement>(null)
+  // En los pasos del reclamo y la confirmación no van la navegación del celular ni WhatsApp, para no distraer
+  const enReclamo = pathname.startsWith('/vecino/reclamo/')
 
   useEffect(() => {
     contenido.current?.scrollTo(0, 0)
@@ -58,30 +60,33 @@ export function VecinoLayout() {
         </div>
       </header>
 
-      <div ref={contenido} className="min-h-0 flex-1 overflow-y-auto">
+      {/* relative: sin él, los controles ocultos (sr-only) se escapan de este scroll y se desplaza la página entera */}
+      <div ref={contenido} className="relative min-h-0 flex-1 overflow-y-auto">
         <Outlet />
       </div>
 
-      <nav
-        className="grid shrink-0 grid-cols-3 border-t border-borde bg-superficie/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-        aria-label="Secciones"
-      >
-        {TABS.map((t) => (
-          <NavLink
-            key={t.a}
-            to={t.a}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-1 py-2 text-sm ${
-                isActive ? 'font-semibold text-marca-700' : 'font-medium text-suave'
-              }`
-            }
-          >
-            <Icono nombre={t.icono} width={20} height={20} />
-            {t.texto}
-          </NavLink>
-        ))}
-      </nav>
-      {/* El mapa ubica el suyo; en los pasos del reclamo no va, para no distraer ni achicar el envío */}
+      {!enReclamo && (
+        <nav
+          className="grid shrink-0 grid-cols-3 border-t border-borde bg-superficie/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          aria-label="Secciones"
+        >
+          {TABS.map((t) => (
+            <NavLink
+              key={t.a}
+              to={t.a}
+              className={({ isActive }) =>
+                `flex flex-col items-center gap-1 py-2 text-sm ${
+                  isActive ? 'font-semibold text-marca-700' : 'font-medium text-suave'
+                }`
+              }
+            >
+              <Icono nombre={t.icono} width={20} height={20} />
+              {t.texto}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+      {/* El mapa ubica el suyo */}
       {pathname === '/vecino/reclamos' && <BotonWhatsapp sobreNavegacion />}
     </div>
   )
@@ -91,30 +96,16 @@ export function VecinoLayout() {
 export function EncabezadoVecino({
   rotulo,
   titulo,
-  onVolver,
-  accion,
 }: {
   rotulo: string
   titulo: string
-  onVolver?: () => void
-  accion?: React.ReactNode
 }) {
   return (
     <header className="sticky top-0 z-[1100] flex items-center gap-3 bg-gradient-to-r from-marca-700 to-marca-600 px-4 py-3.5 text-white md:static md:bg-none md:px-0 md:pb-6 md:pt-0 md:text-tinta">
-      {onVolver && (
-        <button
-          onClick={onVolver}
-          aria-label="Volver"
-          className="-ml-1 rounded-lg p-1 md:ml-0 md:rounded-xl md:border md:border-borde md:bg-superficie md:p-2 md:text-tinta md:shadow-suave md:hover:bg-slate-50"
-        >
-          <Icono nombre="flechaIzq" />
-        </button>
-      )}
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75 md:text-suave">{rotulo}</p>
         <h1 className="truncate text-base font-bold md:text-2xl">{titulo}</h1>
       </div>
-      {accion && <div className="md:hidden">{accion}</div>}
     </header>
   )
 }
@@ -133,6 +124,17 @@ export function PaginaVecino({
   return (
     <div className={`vecino md:mx-auto md:px-6 md:py-8 ${ancho} ${conWhatsapp ? siHayWhatsapp('pb-24 md:pb-24') : ''}`}>
       {children}
+    </div>
+  )
+}
+
+/** Pasos del reclamo y confirmación: pantalla completa en celular, tarjeta centrada en desktop. */
+export function PantallaReclamo({ children, ref }: { children: ReactNode; ref?: Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className="vecino flex min-h-full flex-col md:block md:px-6 md:py-8">
+      <div className="flex flex-1 flex-col md:mx-auto md:max-w-2xl md:rounded-2xl md:border md:border-borde md:bg-superficie md:shadow-suave">
+        {children}
+      </div>
     </div>
   )
 }

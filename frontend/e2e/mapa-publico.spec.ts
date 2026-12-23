@@ -71,7 +71,7 @@ test.describe('Mapa público', () => {
     await page.getByRole('button', { name: 'Ingresar' }).click()
 
     await expect(page).toHaveURL(new RegExp(`/vecino/reclamo/nuevo/${luminariaId}$`))
-    await expect(page.getByText(`Luminaria #${luminariaId}`).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: '¿Qué pasa con la luz?' })).toBeVisible()
     await vecino.dispose()
   })
 

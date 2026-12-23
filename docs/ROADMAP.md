@@ -151,10 +151,12 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Botón flotante de WhatsApp para consultar a la municipalidad (pantallas públicas, mapa y Mis reclamos; no en los pasos del reclamo). Se activa con `VITE_WHATSAPP_NUMERO`; sin esa variable no se muestra
 * [x] Mapa del vecino simplificado: dos colores ("Sin avisos" / "Ya la reportaron"), se elige la luz más cercana al toque (22 px) y "Usar mi ubicación" (queda en el teléfono; en producción necesita HTTPS)
 * [ ] Definir el número de WhatsApp de la municipalidad y cargarlo en el build de producción
-* [ ] Aviso breve de privacidad en el registro: qué datos se guardan y para qué. **El texto lo tiene que validar la municipalidad**
+* [x] Aviso breve de privacidad en el registro: qué datos se guardan y para qué
+* [ ] **A validar con la municipalidad:** el texto de ese aviso de privacidad, que hoy es provisorio (`frontend/src/pages/Registro.tsx`)
 * [x] Búsqueda por calle, altura y esquina, y "Cerca de España 202", con un archivo propio de calles de OpenStreetMap (las luminarias no tienen dirección cargada). Se busca en el teléfono: no se manda lo que escribe el vecino
 * [ ] Verificar en el lugar cuál es Luro y cuál Albarellos: en OpenStreetMap las alturas de una están sobre la otra
-* [ ] Flujo del reclamo en dos pasos también en escritorio, sin la frase de los términos de uso y con nombres simples ("Luz apagada", también como "Luz quemada")
+* [x] Flujo del reclamo en dos pasos también en escritorio, sin la frase de los términos de uso y con nombres simples solo para el vecino ("Luz apagada o quemada", "Cables sueltos"); los paneles internos siguen con el nombre del catálogo
+* [x] Confirmación con plazo estimado, número de seguimiento para copiar y acceso al reclamo
 * [ ] Detalle del reclamo para el vecino, con línea de tiempo y motivo de rechazo
 * [ ] Definir la política de retención de las fotos (hoy no se borran)
 * [ ] Pantalla para que el vecino y el administrador vean las fotos (la API ya lo permite)

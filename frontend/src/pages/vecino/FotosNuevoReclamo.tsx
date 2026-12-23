@@ -30,27 +30,29 @@ export function FotosNuevoReclamo({ fotos, preparando, error, deshabilitado, pel
 
   return (
     <div role="group" aria-labelledby="titulo-fotos">
-      <p className="etiqueta !mb-0.5" id="titulo-fotos">
-        Fotos <span className="font-normal text-suave">(opcional, hasta {MAX_FOTOS})</span>
+      <p className="text-lg font-bold" id="titulo-fotos">
+        Fotos <span className="text-base font-normal text-suave">(opcional, hasta {MAX_FOTOS})</span>
       </p>
-      <p className="mb-2 text-xs text-suave">
+      <p className="text-suave">
         Que no aparezcan personas.{peligro && ' No te acerques para sacarla.'}
       </p>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {fotos.map((f, i) => (
-          <Miniatura key={f.clave} blob={f.blob} numero={i + 1} deshabilitado={deshabilitado} onQuitar={() => onQuitar(f.clave)} />
-        ))}
-        {!lleno && (
-          <>
-            {/* Dos controles: con uno solo, algunos Android no ofrecen la cámara */}
-            <Selector texto="Sacar foto" deshabilitado={deshabilitado || preparando} capture="environment" onChange={elegir} />
-            <Selector texto="Elegir de la galería" deshabilitado={deshabilitado || preparando} multiple onChange={elegir} />
-          </>
-        )}
-        {preparando && <span role="status" className="text-xs text-suave">Preparando foto…</span>}
-      </div>
-      {error && <p role="alert" className="mt-1.5 text-xs text-red-600">{error}</p>}
+      {fotos.length > 0 && (
+        <div className="mt-3 flex gap-3">
+          {fotos.map((f, i) => (
+            <Miniatura key={f.clave} blob={f.blob} numero={i + 1} deshabilitado={deshabilitado} onQuitar={() => onQuitar(f.clave)} />
+          ))}
+        </div>
+      )}
+      {!lleno && (
+        <div className="mt-2.5 grid gap-0.5 md:grid-cols-2 md:gap-2">
+          {/* Dos controles: con uno solo, algunos Android no ofrecen la cámara */}
+          <Selector texto="Sacar foto" deshabilitado={deshabilitado || preparando} capture="environment" onChange={elegir} />
+          <Selector texto="Elegir de la galería" deshabilitado={deshabilitado || preparando} multiple onChange={elegir} />
+        </div>
+      )}
+      {preparando && <p role="status" className="mt-1.5 text-suave">Preparando foto…</p>}
+      {error && <p role="alert" className="mt-1.5 text-red-600">{error}</p>}
     </div>
   )
 }
@@ -62,11 +64,11 @@ function Selector({
 }: { texto: string; deshabilitado: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label
-      className={`btn-chico cursor-pointer has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-marca-200 ${
+      className={`${input.multiple ? 'btn-texto' : 'btn-secundario'} cursor-pointer has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-marca-200 ${
         deshabilitado ? 'pointer-events-none opacity-40' : ''
       }`}
     >
-      <Icono nombre={input.multiple ? 'mas' : 'camara'} width={14} height={14} />
+      {!input.multiple && <Icono nombre="camara" width={24} height={24} />}
       {texto}
       {/* Con estos tipos, iPhone entrega JPEG en lugar de HEIC */}
       <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={deshabilitado} {...input} />
@@ -88,15 +90,18 @@ function Miniatura({
   const url = useUrlDeBlob(blob)
   return (
     <span className="relative">
-      <img src={url} alt={`Foto ${numero} a enviar`} className="size-14 rounded-lg border border-borde object-cover" />
+      <img src={url} alt={`Foto ${numero} a enviar`} className="size-23 rounded-xl border border-borde object-cover" />
       <button
         type="button"
         onClick={onQuitar}
         disabled={deshabilitado}
         aria-label={`Quitar foto ${numero}`}
-        className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full border border-borde bg-superficie text-tinta shadow-suave"
+        className="absolute -right-2.5 -top-2.5 flex size-12 items-center justify-center rounded-full"
       >
-        <Icono nombre="cerrar" width={12} height={12} />
+        {/* Se ve chico para no tapar la foto, pero se toca en 48 px */}
+        <span className="flex size-7.5 items-center justify-center rounded-full border border-borde bg-superficie text-tinta shadow-suave">
+          <Icono nombre="cerrar" width={16} height={16} />
+        </span>
       </button>
     </span>
   )
