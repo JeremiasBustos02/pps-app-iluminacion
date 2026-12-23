@@ -21,8 +21,8 @@ const GRUPOS: { grupo: Grupo; titulo: string }[] = [
 ]
 
 /**
- * Lo que la cuadrilla tiene para hacer está ASIGNADO. En la hoja, un reclamo en espera o devuelto a PENDIENTE es uno
- * que ya se escaló o se reagendó.
+ * Lo que la cuadrilla tiene para hacer está ASIGNADO; uno en espera ya se escaló. Los devueltos a PENDIENTE salen de la
+ * hoja: si aparece uno, se reagendó antes de que el backend los quitara.
  */
 function grupoDe(r: ReclamoEnHoja): Grupo {
   if (!r.pendienteDeAtencion) return 'completados'

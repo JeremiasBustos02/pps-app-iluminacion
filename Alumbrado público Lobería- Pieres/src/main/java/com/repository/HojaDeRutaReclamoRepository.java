@@ -20,6 +20,9 @@ public interface HojaDeRutaReclamoRepository extends JpaRepository<HojaDeRutaRec
     boolean existsByReclamoIdAndHojaDeRutaFechaGreaterThanEqualAndHojaDeRutaCuadrillaDeletedAtIsNull(
             Long reclamoId, LocalDateTime desde);
 
+    // En qué hojas está desde esa fecha, sin importar si la cuadrilla sigue activa
+    List<HojaDeRutaReclamo> findByReclamoIdAndHojaDeRutaFechaGreaterThanEqual(Long reclamoId, LocalDateTime desde);
+
     // Todas las hojas de esos reclamos en una sola consulta, de la más nueva a la más vieja
     @Query("SELECT new com.repository.HojaDeReclamoRow(hr.id, hr.reclamo.id, h.id, h.fecha, c.nombre, "
             + "CASE WHEN c.deletedAt IS NULL THEN true ELSE false END) "

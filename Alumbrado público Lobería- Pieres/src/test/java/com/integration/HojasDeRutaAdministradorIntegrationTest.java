@@ -8,6 +8,7 @@ import com.entity.ReclamoHistorial;
 import com.enums.EstadoReclamo;
 import com.enums.Rol;
 import com.jayway.jsonpath.JsonPath;
+import com.repository.HojaDeReclamoRow;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
@@ -181,15 +182,75 @@ class HojasDeRutaAdministradorIntegrationTest extends PanelAdministradorBase {
     }
 
     @Test
-    @DisplayName("uno devuelto a pendientes se puede asignar a otra cuadrilla aunque su hoja siga vigente")
+    @DisplayName("al devolverlo a pendientes sale de las hojas de hoy y futuras, no de las pasadas, y queda en el historial")
     void devueltoAPendientes() throws Exception {
+        vecino.setAvisosEmail(true);
+        usuarioRepository.save(vecino);
         Cuadrilla otra = cuadrilla();
-        Reclamo r = enHoja(reclamo(EstadoReclamo.ASIGNADO, ahora, 1), otra, ahora);
-        enviar(patch("/api/reclamos/" + r.getId() + "/estado").param("estado", "PENDIENTE").param("observacion", "Lo toma otra"),
-                tokenAdmin, null).andExpect(status().isOk());
+        HojaDeRuta pasada = hoja(otra, hoy.minusDays(1).atTime(23, 59));
+        HojaDeRuta deHoy = hoja(otra, hoy.atStartOfDay());
+        HojaDeRuta futura = hoja(otra, hoy.plusDays(3).atTime(8, 0));
+        Reclamo r = reclamo(EstadoReclamo.ASIGNADO, ahora, 1);
+        Reclamo companero = sumar(deHoy, reclamo(EstadoReclamo.ASIGNADO, ahora, 1));
+        for (HojaDeRuta h : List.of(pasada, deHoy, futura)) {
+            sumar(h, r);
+        }
 
-        crear(hoy, r).andExpect(status().isCreated());
-        listar("cuadrillaId=" + otra.getId()).andExpect(jsonPath("$.items[0].pendientes").value(0));
+        assertThat(estadoHttp(cambiar(r, "PENDIENTE", "Lo toma otra"))).isEqualTo(200);
+
+        assertThat(hojasDe(r)).containsExactly(pasada.getId());
+        assertThat(hojasDe(companero)).containsExactly(deHoy.getId());
+        // El motivo que se escribió no se pierde, y cada hoja deja su registro
+        assertThat(observaciones(r)).containsExactlyInAnyOrder("Lo toma otra",
+                "Quitado de la hoja de ruta #" + deHoy.getId(), "Quitado de la hoja de ruta #" + futura.getId());
+        // Para el vecino fue un solo cambio
+        assertThat(notificacionRepository.findByUsuarioIdOrderById(vecino.getId())).hasSize(1);
+
+        String json = crear(hoy, r).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Integer nueva = JsonPath.read(json, "$.id");
+        assertThat(hojasDe(r)).containsExactly(nueva.longValue(), pasada.getId());
+        detalle(deHoy.getId()).andExpect(jsonPath("$.reclamos.length()").value(1))
+                .andExpect(jsonPath("$.reclamos[0].id").value(companero.getId()));
+    }
+
+    @Test
+    @DisplayName("devolverlo a pendientes conserva lo que la cuadrilla ya trabajó en una hoja pasada")
+    void devolverConservaElTrabajo() throws Exception {
+        var tecnico = usuario(Rol.TECNICO, "Técnico de ayer");
+        enviar(post("/api/cuadrilla-tecnicos"), tokenAdmin,
+                "{\"cuadrillaId\":" + cuadrilla.getId() + ",\"tecnicoId\":" + tecnico.getId() + "}").andExpect(status().isCreated());
+        HojaDeRuta trabajada = hoja(cuadrilla, ahora);
+        Reclamo r = sumar(trabajada, reclamo(EstadoReclamo.ASIGNADO, ahora, 1));
+        enviar(post("/api/hojas-de-ruta/mi-hoja-del-dia/reclamos/" + r.getId() + "/atender"), login(tecnico),
+                "{\"observacion\":\"Se cambió la lámpara\"}").andExpect(status().isCreated());
+        trabajada.setFecha(ahora.minusDays(1));
+        hojaDeRutaRepository.save(trabajada);
+
+        // Volvió a fallar: se reabre, entra en la hoja de hoy y se devuelve
+        assertThat(estadoHttp(cambiar(r, "ASIGNADO", "Volvió a fallar"))).isEqualTo(200);
+        sumar(hoja(cuadrilla, ahora), r);
+        assertThat(estadoHttp(cambiar(r, "PENDIENTE", "Lo toma otra"))).isEqualTo(200);
+
+        assertThat(hojasDe(r)).containsExactly(trabajada.getId());
+        detalle(trabajada.getId()).andExpect(jsonPath("$.reclamos[0].id").value(r.getId()));
+        enviar(get("/api/reclamos/" + r.getId() + "/paquete"), tokenAdmin, null)
+                .andExpect(jsonPath("$.observacionesCuadrilla.length()").value(1))
+                .andExpect(jsonPath("$.observacionesCuadrilla[0].observacion").value("Se cambió la lámpara"))
+                .andExpect(jsonPath("$.observacionesCuadrilla[0].tecnicos[0]").value("Técnico de ayer"));
+    }
+
+    @Test
+    @DisplayName("devolver y asignar a la vez: nunca queda en dos hojas vigentes")
+    void devolverYAsignarALaVez() throws Exception {
+        for (int vuelta = 0; vuelta < 5; vuelta++) {
+            Reclamo r = enHoja(reclamo(EstadoReclamo.ASIGNADO, ahora, 1), cuadrilla(), ahora);
+            List<Integer> respuestas = aLaVez(() -> estadoHttp(cambiar(r, "PENDIENTE", "Lo toma otra")),
+                    () -> estadoHttp(crear(hoy, r)));
+
+            boolean asignado = estado(r) == EstadoReclamo.ASIGNADO;
+            assertThat(respuestas).isEqualTo(List.of(200, asignado ? 201 : 409));
+            assertThat(hojasDe(r)).hasSize(asignado ? 1 : 0);
+        }
     }
 
     @Test
@@ -372,6 +433,16 @@ class HojasDeRutaAdministradorIntegrationTest extends PanelAdministradorBase {
     private static String pedido(Long cuadrillaId, LocalDate fecha, String ids) {
         return "{\"cuadrillaId\":" + cuadrillaId + ",\"fecha\":" + (fecha == null ? null : "\"" + fecha + "\"")
                 + ",\"reclamoIds\":" + ids + "}";
+    }
+
+    private ResultActions cambiar(Reclamo r, String estado, String motivo) throws Exception {
+        return enviar(patch("/api/reclamos/" + r.getId() + "/estado").param("estado", estado).param("observacion", motivo),
+                tokenAdmin, null);
+    }
+
+    /** Ids de las hojas en las que está, de la más nueva a la más vieja. */
+    private List<Long> hojasDe(Reclamo r) {
+        return hojaDeRutaReclamoRepository.findHojasDe(List.of(r.getId())).stream().map(HojaDeReclamoRow::hojaId).toList();
     }
 
     private List<String> observaciones(Reclamo r) {

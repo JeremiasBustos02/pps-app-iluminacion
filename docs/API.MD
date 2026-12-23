@@ -181,6 +181,9 @@ en el historial y no se le avisa al vecino.
 | `RECHAZADO` | `PENDIENTE` |
 | `CERRADO` | — |
 
+**Volver a `PENDIENTE`** (por cualquier camino) quita el reclamo de todas las hojas de hoy en adelante y deja en el
+historial "Quitado de la hoja de ruta #N" por cada una. Las hojas pasadas y las reparaciones registradas no se tocan.
+
 **Respuesta de EDEA:** es la única salida de `ESPERA_EDEA`. El ADMINISTRADOR responde por cualquier reclamo; el TECNICO,
 solo por los de la hoja de hoy de su cuadrilla.
 

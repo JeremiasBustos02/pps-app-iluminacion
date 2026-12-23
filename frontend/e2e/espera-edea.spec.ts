@@ -155,8 +155,13 @@ test('"Escalar / Reagendar" solo aparece en lo asignado', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Escalar / Reagendar' })).toBeVisible()
     await admin.cambiarEstado(reclamo.id, estado)
     await page.reload()
-    // Cerrar la reparación sigue siendo posible en los dos
-    await expect(page.getByRole('button', { name: 'Cerrar reparación' })).toBeVisible()
+    if (estado === 'PENDIENTE') {
+      // Devuelto a pendientes sale de la hoja: ya no es de esta cuadrilla
+      await expect(page.getByText('Este reclamo no está en la hoja de ruta de hoy de tu cuadrilla.')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Cerrar reparación' })).toHaveCount(0)
+    } else {
+      await expect(page.getByRole('button', { name: 'Cerrar reparación' })).toBeVisible()
+    }
     await expect(page.getByRole('button', { name: 'Escalar / Reagendar' })).toHaveCount(0)
   }
 })
