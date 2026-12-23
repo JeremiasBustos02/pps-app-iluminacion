@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { luminariasApi } from '../../api/endpoints'
 import { BotonWhatsapp } from '../../components/BotonWhatsapp'
@@ -7,9 +7,11 @@ import { MensajeError } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
 import { MapaLuminarias } from '../../components/MapaLuminarias'
 import type { LuminariaMapa } from '../../types/api'
+import { ALTURA_CERCA_METROS, buscarLugar, metrosEntre, type Lugar } from '../../utils/calles'
 import { yaReportada } from '../../utils/format'
 import { COLOR_LUZ_VECINO } from '../../utils/mapa'
 import { pedirUbicacion } from '../../utils/ubicacion'
+import { cargarCalles, recordarDireccion, useCercaDe } from '../../utils/useCalles'
 import { useCarga } from '../../utils/useCarga'
 import { useEsDesktop } from '../../utils/useEsDesktop'
 
@@ -19,6 +21,9 @@ interface Props {
 }
 
 const SIN_LUCES: LuminariaMapa[] = []
+const SIN_OPCIONES: Lugar[] = []
+/** Más que esto no entra en el celular sin tapar todo el mapa. */
+const MAX_OPCIONES = 5
 
 export default function MapaVecino({ onReportar }: Props = {}) {
   const navigate = useNavigate()
@@ -31,19 +36,29 @@ export default function MapaVecino({ onReportar }: Props = {}) {
   const [enfocar, setEnfocar] = useState<[number, number] | null>(null)
   const [busqueda, setBusqueda] = useState('')
   const [avisoBusqueda, setAvisoBusqueda] = useState<string | null>(null)
+  const [opciones, setOpciones] = useState(SIN_OPCIONES)
   const [ubicacion, setUbicacion] = useState<Ubicacion | null>(null)
   const [ubicando, setUbicando] = useState(false)
-  const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null)
+  /** Qué lugar muestra el mapa y cómo seguir, después de ubicarse o de buscar una calle. */
+  const [avisoLugar, setAvisoLugar] = useState<string | null>(null)
+  const cerca = useCercaDe(elegida)
 
   const zonaMapa = useRef<HTMLDivElement>(null)
   const tituloLuz = useRef<HTMLHeadingElement>(null)
+  const campo = useRef<HTMLInputElement>(null)
+  const lista = useRef<HTMLUListElement>(null)
   const [llevarFoco, setLlevarFoco] = useState(false)
+
+  const limpiarBusqueda = () => {
+    setAvisoBusqueda(null)
+    setOpciones(SIN_OPCIONES)
+  }
 
   const elegir = (l: LuminariaMapa) => {
     setElegida(l)
     setEnfocar([l.latitud, l.longitud])
-    setAvisoBusqueda(null)
-    setAvisoUbicacion(null)
+    limpiarBusqueda()
+    setAvisoLugar(null)
   }
 
   // Al buscar, el foco pasa a la luz encontrada: cierra el teclado del celular y la anuncia el lector de pantalla
@@ -53,28 +68,72 @@ export default function MapaVecino({ onReportar }: Props = {}) {
     setLlevarFoco(false)
   }, [llevarFoco])
 
+  useEffect(() => {
+    if (opciones.length) lista.current?.querySelector('button')?.focus()
+  }, [opciones])
+
   const cerrar = () => {
     setElegida(null)
     zonaMapa.current?.focus({ preventScroll: true })
   }
 
-  const buscar = (e: FormEvent) => {
+  const irA = (lugar: Lugar) => {
+    const luz = lugar.tipo === 'altura' ? luzCercana(luces, lugar.punto) : null
+    if (luz) {
+      recordarDireccion(luz.id, lugar.nombre)
+      elegir(luz)
+      return setLlevarFoco(true)
+    }
+    limpiarBusqueda()
+    setElegida(null)
+    setEnfocar([...lugar.punto])
+    setAvisoLugar(comoSeguir(lugar))
+    zonaMapa.current?.focus({ preventScroll: true })
+  }
+
+  const buscar = async (e: FormEvent) => {
     e.preventDefault()
-    const numero = busqueda.replace(/\D/g, '')
+    limpiarBusqueda()
     if (cargando) return setAvisoBusqueda('Todavía estamos cargando el mapa. Probá en un momento.')
-    if (!numero) return setAvisoBusqueda('Escribí el número de la luminaria.')
-    const l = luces.find((x) => x.id === Number(numero))
-    if (!l) return setAvisoBusqueda(`No encontramos la luminaria ${numero}. Buscala en el mapa.`)
-    elegir(l)
-    setLlevarFoco(true)
+    if (error) return setAvisoBusqueda('No pudimos cargar el mapa. Probá de nuevo.')
+    if (!busqueda.trim()) return setAvisoBusqueda('Escribí una calle y altura, una esquina o el número de luminaria.')
+    const calles = await cargarCalles().catch(() => null)
+    const r = buscarLugar(calles ?? [], busqueda, luces)
+    if (r.tipo === 'luminaria') {
+      const l = luces.find((x) => x.id === r.id)
+      if (!l) return setAvisoBusqueda(`No encontramos la luminaria ${r.id}. Buscala en el mapa.`)
+      elegir(l)
+      return setLlevarFoco(true)
+    }
+    if (!calles) return setAvisoBusqueda('No pudimos cargar las calles. Probá de nuevo o movete por el mapa.')
+    if (r.tipo === 'nada') return setAvisoBusqueda('No encontramos esa calle. Probá con otra o movete por el mapa.')
+    if (r.tipo === 'no-se-cruzan') return setAvisoBusqueda('Esas calles no se cruzan. Probá con otra esquina.')
+    if (r.lugares.length === 1) irA(r.lugares[0])
+    else setOpciones(r.lugares)
+  }
+
+  /** Flechas para recorrer las opciones y Escape para volver a escribir; con Tab también se llega. */
+  const moverse = (e: KeyboardEvent) => {
+    if (!opciones.length) return
+    if (e.key === 'Escape') {
+      setOpciones(SIN_OPCIONES)
+      campo.current?.focus()
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const botones = [...lista.current!.querySelectorAll('button')]
+      const destino = botones.indexOf(e.target as HTMLButtonElement) + (e.key === 'ArrowDown' ? 1 : -1)
+      if (destino < 0) campo.current?.focus()
+      else botones[Math.min(destino, botones.length - 1)].focus()
+    }
   }
 
   const ubicar = async () => {
     setUbicando(true)
-    setAvisoUbicacion(null)
+    limpiarBusqueda()
+    setAvisoLugar(null)
     const r = await pedirUbicacion(luces)
     setUbicando(false)
-    setAvisoUbicacion(r.mensaje)
+    setAvisoLugar(r.mensaje)
     if (!r.punto) return
     setElegida(null)
     setUbicacion({ punto: r.punto, precision: r.precision })
@@ -82,19 +141,33 @@ export default function MapaVecino({ onReportar }: Props = {}) {
   }
 
   const buscador = (
-    <form onSubmit={buscar} role="search">
-      <div className="flex min-h-13 items-center gap-1 rounded-2xl bg-superficie pl-3.5 pr-0.5 shadow-elevada focus-within:outline-3 focus-within:outline-marca-500 md:border md:border-borde md:shadow-none">
-        <Icono nombre="buscar" width={22} height={22} className="shrink-0 text-suave" />
+    <form onSubmit={buscar} onKeyDown={moverse} role="search">
+      <label htmlFor="buscar-lugar" className="etiqueta max-md:sr-only">
+        Buscar calle y altura, esquina o número de luminaria
+      </label>
+      <div className="flex min-h-13 items-center rounded-2xl bg-superficie px-0.5 shadow-elevada focus-within:outline-3 focus-within:outline-marca-500 md:border md:border-borde md:shadow-none">
+        <button
+          type="submit"
+          aria-label="Buscar"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl text-suave hover:bg-fondo"
+        >
+          <Icono nombre="buscar" width={22} height={22} />
+        </button>
         <input
+          id="buscar-lugar"
+          ref={campo}
           value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          aria-label="Buscar por número de luminaria"
+          onChange={(e) => {
+            setBusqueda(e.target.value)
+            limpiarBusqueda()
+          }}
           aria-describedby={avisoBusqueda ? 'aviso-busqueda' : undefined}
-          placeholder="Número de luminaria"
-          inputMode="numeric"
+          placeholder="Calle y altura"
           enterKeyHint="search"
           autoComplete="off"
-          className="h-12 min-w-0 flex-1 bg-transparent px-1.5 text-base outline-none placeholder:text-suave"
+          autoCorrect="off"
+          spellCheck={false}
+          className="h-12 min-w-0 flex-1 bg-transparent pr-1.5 text-base outline-none placeholder:text-suave"
         />
         <button
           type="button"
@@ -116,6 +189,31 @@ export default function MapaVecino({ onReportar }: Props = {}) {
           {avisoBusqueda}
         </p>
       )}
+      {opciones.length > 0 && (
+        <div
+          role="group"
+          aria-labelledby="titulo-opciones"
+          className="mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl border border-borde bg-superficie p-1.5 shadow-elevada md:shadow-none"
+        >
+          <p id="titulo-opciones" className="px-3 py-2 text-suave">
+            {opciones.length > MAX_OPCIONES ? 'Hay muchas. Escribí el nombre completo o elegí una:' : '¿Cuál es?'}
+          </p>
+          <ul ref={lista}>
+            {opciones.slice(0, MAX_OPCIONES).map((lugar) => (
+              <li key={lugar.nombre}>
+                <button
+                  type="button"
+                  onClick={() => irA(lugar)}
+                  className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left font-semibold hover:bg-fondo focus-visible:-outline-offset-2"
+                >
+                  <Icono nombre="pin" width={20} height={20} className="shrink-0 text-marca-700" />
+                  {lugar.nombre}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </form>
   )
 
@@ -127,7 +225,7 @@ export default function MapaVecino({ onReportar }: Props = {}) {
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 pt-2">
           <h2 ref={tituloLuz} tabIndex={-1} className="text-xl font-bold leading-tight outline-none">
-            {elegida.zonaNombre ?? 'Luz elegida'}
+            {cerca ?? elegida.zonaNombre ?? 'Luz elegida'}
           </h2>
           <p className="text-suave">Luminaria #{elegida.id}</p>
         </div>
@@ -167,7 +265,7 @@ export default function MapaVecino({ onReportar }: Props = {}) {
 
   const pista = cargando
     ? 'Cargando el mapa…'
-    : (avisoUbicacion ?? (ubicando ? 'Buscando tu ubicación…' : esDesktop || elegida ? null : 'Tocá la luz que no anda'))
+    : (avisoLugar ?? (ubicando ? 'Buscando tu ubicación…' : esDesktop || elegida ? null : 'Tocá la luz que no anda'))
 
   // isolate: los paneles de Leaflet usan z-index altos y taparían la luz elegida
   const mapa = (
@@ -239,6 +337,30 @@ export default function MapaVecino({ onReportar }: Props = {}) {
       {panelLuz}
     </div>
   )
+}
+
+/** La luz más cercana a una dirección, si hay alguna ahí nomás. */
+function luzCercana(luces: LuminariaMapa[], punto: [number, number]): LuminariaMapa | null {
+  let mejor: LuminariaMapa | null = null
+  let minima = ALTURA_CERCA_METROS
+  for (const l of luces) {
+    const metros = metrosEntre(punto, [l.latitud, l.longitud])
+    if (metros <= minima) [mejor, minima] = [l, metros]
+  }
+  return mejor
+}
+
+function comoSeguir({ nombre, detalle }: Lugar): string {
+  switch (detalle) {
+    case 'falta-altura':
+      return `${nombre}. Agregá la altura o tocá la luz en el mapa.`
+    case 'altura-desconocida':
+      return `${nombre}. No encontramos esa altura: tocá la luz en el mapa.`
+    case 'calle-sin-alturas':
+      return `${nombre}. Acá no tenemos las alturas: tocá la luz en el mapa.`
+    default:
+      return `${nombre}. Tocá la luz que no anda.`
+  }
 }
 
 /** Guía de colores plegada: se consulta una vez y no hace falta tenerla siempre a la vista. */

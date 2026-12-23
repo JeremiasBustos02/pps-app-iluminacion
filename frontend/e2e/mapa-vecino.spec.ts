@@ -1,18 +1,18 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 /**
- * Mapa del vecino: toque cercano, luz ya reportada y ubicación. La API se simula para saber en qué píxel está
+ * Mapa del vecino: toque cercano, luz ya reportada, búsqueda por calle y ubicación. La API se simula para saber en qué píxel está
  * cada luz: la primera cae justo en el centro del mapa.
  */
 const CENTRO = { latitud: -38.164, longitud: -58.781 }
 const LUZ = { id: 1, ...CENTRO, zonaId: 1, zonaNombre: 'Zona Este', color: 'VERDE', marcaGris: false }
-/** Unos 60 px a la derecha con el zoom inicial. */
+/** Unos 60 px a la derecha con el zoom inicial. Queda en la esquina de España y Alberdi. */
 const REPORTADA = { ...LUZ, id: 2, longitud: -58.7797, zonaNombre: 'Zona Sur', color: 'AMARILLO' }
 
-async function abrir(page: Page, ruta = '/vecino/mapa') {
+async function abrir(page: Page, ruta = '/vecino/mapa', luces = [LUZ, REPORTADA]) {
   await page.route(
     (url) => url.pathname.startsWith('/api/'),
-    (r) => r.fulfill({ json: new URL(r.request().url()).pathname === '/api/luminarias/mapa' ? [LUZ, REPORTADA] : [] }),
+    (r) => r.fulfill({ json: new URL(r.request().url()).pathname === '/api/luminarias/mapa' ? luces : [] }),
   )
   // El mapa de fondo no hace falta: sin él los tests no dependen de internet
   await page.route(/tile\.openstreetmap\.org/, (r) => r.abort())
@@ -25,6 +25,16 @@ async function abrir(page: Page, ruta = '/vecino/mapa') {
   await page.goto(ruta)
   await expect(ubicarme(page)).toBeEnabled()
 }
+
+const buscador = (page: Page) => page.getByLabel('Buscar calle y altura, esquina o número de luminaria')
+async function buscar(page: Page, texto: string) {
+  await buscador(page).fill(texto)
+  await buscador(page).press('Enter')
+}
+/** El cartel sobre el mapa, que también leen los lectores de pantalla (el otro "status" es el de los avisos). */
+const cartel = (page: Page) => page.getByRole('status').filter({ hasText: /\S/ })
+const soloArchivo = (r: Route) => (r.request().resourceType() === 'fetch' ? r.abort() : r.continue())
+const opcion = (page: Page, nombre: string) => page.getByRole('group', { name: '¿Cuál es?' }).getByRole('button', { name: nombre, exact: true })
 
 const ubicarme = (page: Page) => page.getByRole('button', { name: 'Usar mi ubicación' })
 const panel = (page: Page) => page.getByRole('region', { name: 'Luz elegida' })
@@ -83,15 +93,118 @@ test.describe('Mapa del vecino', () => {
 
   test('buscar por número elige la luz y le pasa el foco; si no existe, avisa', async ({ page }) => {
     await abrir(page)
-    const buscador = page.getByLabel('Buscar por número de luminaria')
-    await buscador.fill('999')
-    await buscador.press('Enter')
+    await buscar(page, '999')
     await expect(page.getByRole('alert')).toHaveText('No encontramos la luminaria 999. Buscala en el mapa.')
 
-    await buscador.fill('2')
-    await buscador.press('Enter')
-    await expect(page.getByRole('heading', { name: 'Zona Sur' })).toBeFocused()
+    await buscar(page, '2')
+    await expect(page.getByRole('heading', { name: 'Cerca de Alberdi 109' })).toBeFocused()
+    await expect(panel(page)).toContainText('Luminaria #2')
     await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('buscar calle y altura elige la luz más cercana, sin mandar lo escrito a ningún lado @mobile', async ({ page }) => {
+    await abrir(page)
+    const pedidos: string[] = []
+    page.on('request', (r) => pedidos.push(r.url() + (r.postData() ?? '')))
+    await buscar(page, 'espana 202')
+    await expect(page.getByRole('heading', { name: 'Cerca de España 202' })).toBeFocused()
+    await expect(panel(page)).toContainText('Luminaria #2')
+    await page.waitForTimeout(600)
+    // Lo único que sale es el fondo del mapa de la zona que se mira, igual que al moverlo con el dedo
+    expect(pedidos.filter((p) => !/^https:\/\/\w\.tile\.openstreetmap\.org\/[\d/]+\.png$/.test(p))).toEqual([])
+  })
+
+  test('buscar una esquina lleva el mapa ahí sin elegir una luz @mobile', async ({ page }) => {
+    const enLaEsquina = { ...LUZ, id: 3, latitud: -38.16266, longitud: -58.78185 }
+    await abrir(page, '/vecino/mapa', [LUZ, REPORTADA, enLaEsquina])
+    await buscar(page, 'España y Campos')
+    await expect(cartel(page)).toHaveText('España y Avenida Campos. Tocá la luz que no anda.')
+    await expect(panel(page)).toHaveCount(0)
+    await expect(buscador(page)).not.toBeFocused()
+    // Terminado el movimiento, en el centro del mapa está la luz de esa esquina
+    await page.waitForTimeout(600)
+    await tocar(page, 0)
+    await expect(panel(page)).toContainText('Luminaria #3')
+  })
+
+  test('sin coincidencia lo dice, y el aviso se va al volver a escribir @mobile', async ({ page }) => {
+    await abrir(page)
+    await buscar(page, 'Siempreviva 742')
+    await expect(page.getByRole('alert')).toHaveText('No encontramos esa calle. Probá con otra o movete por el mapa.')
+    await expect(buscador(page)).toHaveAccessibleDescription(/No encontramos esa calle/)
+    await buscador(page).fill('España y Belgrano')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveText('Esas calles no se cruzan. Probá con otra esquina.')
+  })
+
+  test('donde no hay alturas lleva a la calle y dice que toque la luz en el mapa @mobile', async ({ page }) => {
+    await abrir(page)
+    await buscar(page, 'Palavecino 100')
+    await expect(cartel(page)).toHaveText(
+      'Tomás Palavecino, Tamangueyú. Acá no tenemos las alturas: tocá la luz en el mapa.',
+    )
+    await expect(panel(page)).toHaveCount(0)
+    await buscar(page, 'España 5000')
+    await expect(cartel(page)).toHaveText('España. No encontramos esa altura: tocá la luz en el mapa.')
+  })
+
+  test('con varias coincidencias muestra una lista que se recorre con el teclado', async ({ page }) => {
+    await abrir(page)
+    await buscar(page, 'san martin')
+    const [avenida, libertador, sola] = ['Avenida San Martín', 'Libertador General San Martín', 'San Martín'].map((n) =>
+      opcion(page, n),
+    )
+    await expect(avenida).toBeFocused()
+    await expect(avenida).toHaveCSS('outline-style', 'solid')
+    await page.keyboard.press('ArrowDown')
+    await expect(libertador).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(sola).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(sola).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(buscador(page)).toBeFocused()
+    await expect(avenida).toHaveCount(0)
+
+    await page.keyboard.press('Enter')
+    await expect(avenida).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(buscador(page)).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(avenida).toHaveCount(0)
+    await expect(cartel(page)).toHaveText('Avenida San Martín. Agregá la altura o tocá la luz en el mapa.')
+  })
+
+  test('el paso 1 del reclamo nombra la luz igual que la búsqueda @mobile', async ({ page }) => {
+    await abrir(page)
+    await page.route('**/api/luminarias/2', (r) => r.fulfill({ json: { ...REPORTADA, tipo: null, potencia: null } }))
+    await buscar(page, 'España 210')
+    await expect(panel(page)).toContainText('Cerca de España 210')
+    await panel(page).getByRole('button', { name: 'Es otro problema' }).click()
+    await expect(page.getByText('Cerca de España 210')).toBeVisible()
+    // Al recargar ya no se sabe qué se buscó: se calcula desde la luz, que está en la esquina
+    await page.reload()
+    await expect(page.getByText('Cerca de Alberdi 109')).toBeVisible()
+  })
+
+  test('sin el archivo de calles muestra la zona como siempre @mobile', async ({ page }) => {
+    await page.route(/calles-loberia/, soloArchivo)
+    await abrir(page)
+    await tocar(page, 0)
+    await expect(panel(page).getByRole('heading', { name: 'Zona Este' })).toBeVisible()
+    await buscar(page, 'España 202')
+    await expect(page.getByRole('alert')).toHaveText(
+      'No pudimos cargar las calles. Probá de nuevo o movete por el mapa.',
+    )
+    // El número de luminaria no necesita el archivo
+    await buscar(page, '2')
+    await expect(panel(page).getByRole('heading', { name: 'Zona Sur' })).toBeVisible()
+    // Al volver la conexión, la búsqueda anda sin recargar la página
+    await page.unroute(/calles-loberia/, soloArchivo)
+    await buscar(page, 'España 202')
+    await expect(panel(page).getByRole('heading', { name: 'Cerca de España 202' })).toBeVisible()
   })
 
   test('la guía de colores está plegada y se abre con el teclado', async ({ page }) => {
@@ -169,6 +282,11 @@ test.describe('Mapa del vecino', () => {
         }
       }
       await revisar()
+      expect(await buscador(page).evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px')
+      await buscar(page, 'san martin')
+      await expect(opcion(page, 'San Martín')).toBeInViewport({ ratio: 1 })
+      await revisar()
+      await page.keyboard.press('Escape')
       await tocar(page, 10)
       await expect(panel(page)).toBeVisible()
       await revisar()

@@ -56,6 +56,35 @@ Con `VITE_WHATSAPP_NUMERO` definido aparece un botón fijo abajo a la derecha qu
   administrador ni de técnico.
 - **Al agregar una pantalla** con algo en esa esquina, dejarle lugar con `siHayWhatsapp()` (`utils/whatsappConfig.ts`).
 
+### Archivo de calles
+
+La búsqueda por calle y altura o por esquina, y el "Cerca de España 202", salen de `src/datos/calles-loberia.json`:
+145 calles de Lobería, Tamangueyú y Pieres con su trazado y, donde hay, sus alturas. El navegador lo baja una vez y
+busca ahí: **lo que escribe el vecino no se manda a ningún servidor**.
+
+Para actualizarlo (a mano, cuando cambian las calles; no lo hace el build):
+
+```bash
+npm run calles                        # baja los datos de Overpass, el servicio de consultas de OpenStreetMap
+npm run calles -- --desde osm.json    # usa una respuesta de Overpass ya guardada
+```
+
+- Overpass es público y a veces está saturado: el script reintenta y, si no puede o los datos vienen incompletos, no
+  cambia el archivo.
+- Hay una calle por renglón: revisar el `git diff` y correr `npx playwright test calles` antes de guardar el cambio.
+- Para corregir un nombre o una altura, editarlo en [OpenStreetMap](https://www.openstreetmap.org) y volver a correr
+  el script. Lo que se cambie en el archivo se pierde en la próxima actualización.
+- **Sin alturas:** Pieres, Acceso, Zona 227 y casi todo Tamangueyú. Ahí la búsqueda lleva a la calle y pide tocar la
+  luz en el mapa.
+- **Luro y Albarellos:** en OpenStreetMap las alturas de una están sobre la otra. El script las descarta hasta que
+  alguien que conozca el lugar lo corrija.
+- Si Apache no comprime JSON, agregarlo a `mod_deflate` (`application/json`): baja de 41 KB a 12 KB.
+
+**Licencia:** los datos son © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
+`calles-loberia.json` es una base de datos derivada y se comparte con la misma licencia,
+[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), aparte de la del resto del
+código. El crédito a OpenStreetMap que aparece en el mapa no se puede sacar.
+
 ## Tests end-to-end (Playwright)
 
 Los tests de `e2e/` recorren la aplicación en un navegador real contra el backend real.
@@ -87,6 +116,8 @@ varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar
 | `admin-stock.spec.ts` | Alta de material, ingresos, egresos y egreso mayor al stock |
 | `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
 | `whatsapp.spec.ts` | Botón de WhatsApp: validación del número, link, pantallas donde va y que no tape nada. Levanta su propio Vite con la API simulada: no usa el backend |
+| `calles.spec.ts` | Unitarios de la búsqueda sobre el archivo de calles: normalización, altura, esquina, abreviaturas, errores de tipeo y sin resultado. No usa navegador ni backend |
+| `mapa-vecino.spec.ts` | Mapa del vecino con la API simulada: toque cercano, búsqueda por calle, "Cerca de…" y ubicación |
 | `admin-paneles.spec.ts` | Mapa, dashboard, navegación lateral y versión mobile |
 
 ## Despliegue en Apache
@@ -117,6 +148,7 @@ src/
 ├── api/          cliente HTTP (token JWT, manejo de errores) y endpoints por recurso
 ├── auth/         sesión (login, rol, rutas protegidas)
 ├── components/   mapa, badges, leyenda, modal, estados de carga/error
+├── datos/        calles de Lobería (OpenStreetMap, licencia ODbL)
 ├── layouts/      VecinoLayout (barra inferior en mobile / superior en desktop) y PanelLayout (sidebar / menú desplegable)
 ├── pages/        login, registro, vecino/, tecnico/, admin/
 ├── types/        tipos de los DTO del backend
