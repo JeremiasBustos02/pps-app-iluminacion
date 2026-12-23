@@ -9,3 +9,4 @@ out/
 # Logs
 logs/
 *.log
+**/data/fotos/

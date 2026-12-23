@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BotonTema } from '../components/BotonTema'
+import { BotonWhatsapp } from '../components/BotonWhatsapp'
 import { Modal } from '../components/Modal'
 import { Marca } from '../components/Marca'
 import MapaVecino from './vecino/MapaVecino'
@@ -37,6 +38,8 @@ export default function MapaPublico() {
       <div className="min-h-0 flex-1">
         <MapaVecino publico onReportar={setLuminariaId} />
       </div>
+
+      <BotonWhatsapp />
 
       <Modal titulo="Ingresá para reportar" abierto={luminariaId != null} onCerrar={() => setLuminariaId(null)}>
         <div className="space-y-4">

@@ -148,6 +148,8 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Crear reclamo seleccionando luminaria en el mapa (RF-07)
 * [x] Consultar estado y número de seguimiento propios (RF-08, RF-10)
 * [x] Adjuntar hasta 3 fotos al reclamo (opcional), comprimidas en el celular; el técnico las ve en el detalle
+* [x] Botón flotante de WhatsApp para consultar a la municipalidad (pantallas públicas y del vecino). Se activa con `VITE_WHATSAPP_NUMERO`; sin esa variable no se muestra
+* [ ] Definir el número de WhatsApp de la municipalidad y cargarlo en el build de producción
 * [ ] Definir la política de retención de las fotos (hoy no se borran)
 * [ ] Pantalla para que el vecino y el administrador vean las fotos (la API ya lo permite)
 * [ ] Probar la carga de fotos en un iPhone real (cámara y galería)
@@ -216,7 +218,7 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 
 ### Fase 10 — Deploy
 
-* [ ] Variables de entorno (credenciales DB, JWT secret, mail, `APP_FRONTEND_URL`). Las fotos ya usan `FOTOS_DIR`
+* [ ] Variables de entorno (credenciales DB, JWT secret, mail, `APP_FRONTEND_URL`, `VITE_WHATSAPP_NUMERO` al compilar el frontend). Las fotos ya usan `FOTOS_DIR`
 * [ ] `FORWARD_HEADERS_STRATEGY=native` detrás de Apache, con el puerto del backend cerrado al resto (ver `NOTIFICACIONES.md`)
 * [ ] Backup de la carpeta de fotos junto con la base
 * [ ] Dockerizar backend y frontend

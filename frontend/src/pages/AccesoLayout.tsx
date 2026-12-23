@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BotonTema } from '../components/BotonTema'
+import { BotonWhatsapp } from '../components/BotonWhatsapp'
 import { Icono, type NombreIcono } from '../components/Icono'
 import { Isotipo, NOMBRE_COMPLETO, NOMBRE_SISTEMA } from '../components/Marca'
+import { siHayWhatsapp } from '../utils/whatsappConfig'
 
 const PASOS: { icono: NombreIcono; titulo: string; texto: string }[] = [
   {
@@ -258,7 +260,9 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
 
       <footer className="barra-institucional text-tinta">
         <FranjaInstitucional />
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-8">
+        <div
+          className={`mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-8 ${siHayWhatsapp('pr-20 sm:max-xl:pr-24')}`}
+        >
           <div className="flex items-center gap-3">
             <Isotipo tamano={36} sinPlaca />
             <div className="leading-tight">
@@ -282,6 +286,7 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
           </div>
         </div>
       </footer>
+      <BotonWhatsapp />
     </div>
   )
 }

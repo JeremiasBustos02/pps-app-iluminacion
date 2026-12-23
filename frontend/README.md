@@ -37,7 +37,24 @@ Ver `.env.example`. Se pueden definir en un `.env.local` (no se versiona).
 |------------------|---------------------------------------------------------------------|-------------------------|
 | `VITE_API_URL`   | URL base de la API usada por el navegador                           | `/api`                  |
 | `VITE_BASE_PATH` | Subcarpeta donde se publica la app en Apache (ej. `/alumbrado/`)    | `/`                     |
+| `VITE_WHATSAPP_NUMERO` | Número del botón flotante de WhatsApp (ver abajo). Vacío o inválido: el botón no se muestra | — |
+| `VITE_WHATSAPP_MENSAJE` | Mensaje que aparece ya escrito en el chat | `Hola, quiero hacer una consulta sobre el alumbrado público` |
 | `BACKEND_URL`    | Solo desarrollo: destino del proxy de `/api`                        | `http://localhost:8080` |
+
+Las variables `VITE_*` quedan fijas al compilar: si cambian hay que volver a correr `npm run build` (o reiniciar
+`npm run dev`).
+
+### Botón de WhatsApp
+
+Con `VITE_WHATSAPP_NUMERO` definido aparece un botón fijo abajo a la derecha que abre un chat con la municipalidad.
+
+- **Formato:** internacional, solo dígitos, sin `+`, espacios ni guiones: `549` + código de área + número para un
+  celular (`5492262XXXXXX`), o `54` + código de área + número para una línea fija con WhatsApp Business. Solo se
+  aceptan números argentinos. Si el botón no aparece, revisar primero el formato.
+- **Mensaje:** si tiene un `#`, va entre comillas; si no, el archivo `.env` lo toma como comentario.
+- **Dónde se ve:** en el mapa público, las pantallas de acceso y todas las del vecino. No está en los paneles de
+  administrador ni de técnico.
+- **Al agregar una pantalla** con algo en esa esquina, dejarle lugar con `siHayWhatsapp()` (`utils/whatsappConfig.ts`).
 
 ## Tests end-to-end (Playwright)
 
@@ -69,6 +86,7 @@ varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar
 | `admin-usuarios.spec.ts` | Alta, edición, baja, duplicados, búsqueda y filtros de usuarios |
 | `admin-stock.spec.ts` | Alta de material, ingresos, egresos y egreso mayor al stock |
 | `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
+| `whatsapp.spec.ts` | Botón de WhatsApp: validación del número, link, pantallas donde va y que no tape nada. Levanta su propio Vite con la API simulada: no usa el backend |
 | `admin-paneles.spec.ts` | Mapa, dashboard, navegación lateral y versión mobile |
 
 ## Despliegue en Apache

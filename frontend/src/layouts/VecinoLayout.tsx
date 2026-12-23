@@ -3,8 +3,10 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/sesion'
 import { Icono, type NombreIcono } from '../components/Icono'
 import { BotonTema } from '../components/BotonTema'
+import { BotonWhatsapp } from '../components/BotonWhatsapp'
 import { Marca } from '../components/Marca'
 import { iniciales } from '../utils/format'
+import { siHayWhatsapp } from '../utils/whatsappConfig'
 
 const TABS: { a: string; texto: string; icono: NombreIcono }[] = [
   { a: '/vecino/mapa', texto: 'Mapa', icono: 'pin' },
@@ -79,6 +81,7 @@ export function VecinoLayout() {
           </NavLink>
         ))}
       </nav>
+      <BotonWhatsapp sobreNavegacion />
     </div>
   )
 }
@@ -117,7 +120,9 @@ export function EncabezadoVecino({
 
 /** Contenedor de pantallas de contenido del vecino: ancho completo en celular, tarjeta centrada en desktop. */
 export function PaginaVecino({ children, ancho = 'max-w-2xl' }: { children: React.ReactNode; ancho?: string }) {
-  return <div className={`md:mx-auto md:px-6 md:py-8 ${ancho}`}>{children}</div>
+  return (
+    <div className={`md:mx-auto md:px-6 md:py-8 ${ancho} ${siHayWhatsapp('pb-24 md:pb-24')}`}>{children}</div>
+  )
 }
 
 export function TarjetaVecino({ children }: { children: React.ReactNode }) {

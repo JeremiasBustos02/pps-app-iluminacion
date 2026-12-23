@@ -10,6 +10,7 @@ import type { LuminariaMapa } from '../../types/api'
 import { COLOR_TEXTO, colorVisible } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
 import { useEsDesktop } from '../../utils/useEsDesktop'
+import { siHayWhatsapp } from '../../utils/whatsappConfig'
 
 interface Props {
   /** Mapa sin sesión (inicio público): sin encabezado propio y con otra acción al reportar. */
@@ -128,7 +129,7 @@ export default function MapaVecino({ publico, onReportar }: Props = {}) {
               Ninguna luminaria seleccionada
             </div>
           )}
-          <div className="mt-auto border-t border-borde pt-4">
+          <div className={`mt-auto border-t border-borde pt-4 ${siHayWhatsapp('pr-16')}`}>
             <p className="rotulo mb-3">Estado de luminarias</p>
             <Leyenda />
             <p className="mt-4 text-xs text-suave">
@@ -151,7 +152,7 @@ export default function MapaVecino({ publico, onReportar }: Props = {}) {
       )}
       <div className="border-b border-borde px-4 py-3">{buscador}</div>
       {mapa}
-      <div className="border-t border-borde px-4 py-3">
+      <div className={`border-t border-borde px-4 py-3 ${siHayWhatsapp('pr-20')}`}>
         <p className="rotulo mb-2">Estado de luminarias</p>
         <Leyenda />
       </div>
