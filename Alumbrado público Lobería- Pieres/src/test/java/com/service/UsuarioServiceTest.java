@@ -48,7 +48,7 @@ class UsuarioServiceTest {
         UsuarioDTO dto = new UsuarioDTO();
         dto.setNombre("Juan Perez");
         dto.setEmail("juan@vecino.com");
-        dto.setPassword("secreta123");
+        dto.setPassword("Secreta123");
         dto.setDni(30111222L);
         return dto;
     }
@@ -94,7 +94,7 @@ class UsuarioServiceTest {
             UsuarioDTO dto = dtoBase();
             when(usuarioRepository.existsByEmail(dto.getEmail())).thenReturn(false);
             when(usuarioRepository.existsByDni(dto.getDni())).thenReturn(false);
-            when(passwordEncoder.encode("secreta123")).thenReturn("HASH_BCRYPT");
+            when(passwordEncoder.encode("Secreta123")).thenReturn("HASH_BCRYPT");
             stubSaveUsuarioDevolviendoId(1L);
 
             usuarioService.saveFromDTO(dto);
@@ -104,7 +104,7 @@ class UsuarioServiceTest {
             Usuario guardado = captor.getValue();
 
             assertThat(guardado.getPasswordHash()).isEqualTo("HASH_BCRYPT");
-            assertThat(guardado.getPasswordHash()).isNotEqualTo("secreta123");
+            assertThat(guardado.getPasswordHash()).isNotEqualTo("Secreta123");
             assertThat(guardado.getRol()).isEqualTo(Rol.VECINO); // rol nulo en el DTO => VECINO
         }
 
@@ -119,6 +119,19 @@ class UsuarioServiceTest {
                     .hasMessageContaining("DNI");
 
             verify(usuarioRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("rechaza el alta si la contraseña no cumple la regla")
+        void rechazaPasswordInvalidaEnElAlta() {
+            UsuarioDTO dto = dtoBase();
+            dto.setPassword("secreta123");
+
+            assertThatThrownBy(() -> usuarioService.saveFromDTO(dto))
+                    .hasMessageContaining("mayúscula");
+
+            verify(usuarioRepository, never()).save(any());
+            verify(passwordEncoder, never()).encode(any());
         }
 
         @Test
@@ -267,13 +280,29 @@ class UsuarioServiceTest {
             Usuario existente = usuarioExistente(1L, Rol.VECINO, 30111222L);
             when(usuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
             when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
-            when(passwordEncoder.encode("claveNueva")).thenReturn("HASH_NUEVO");
+            when(passwordEncoder.encode("ClaveNueva1")).thenReturn("HASH_NUEVO");
 
             UsuarioDTO dto = dtoBase();
-            dto.setPassword("claveNueva");
+            dto.setPassword("ClaveNueva1");
             usuarioService.updateFromDTO(1L, dto);
 
             assertThat(existente.getPasswordHash()).isEqualTo("HASH_NUEVO");
+        }
+
+        @Test
+        @DisplayName("rechaza la edición si la contraseña nueva no cumple la regla")
+        void rechazaPasswordInvalidaEnLaEdicion() {
+            Usuario existente = usuarioExistente(1L, Rol.VECINO, 30111222L);
+            when(usuarioRepository.findById(1L)).thenReturn(Optional.of(existente));
+
+            UsuarioDTO dto = dtoBase();
+            dto.setPassword("corta1");
+
+            assertThatThrownBy(() -> usuarioService.updateFromDTO(1L, dto))
+                    .hasMessageContaining("mínimo 8 caracteres");
+
+            assertThat(existente.getPasswordHash()).isEqualTo("HASH_ORIGINAL");
+            verify(usuarioRepository, never()).save(any());
         }
 
         @Test

@@ -3,8 +3,10 @@ import { mensajeDeError } from '../api/client'
 import { usuariosApi } from '../api/endpoints'
 import { ROL_TEXTO } from '../auth/sesion'
 import type { Cuadrilla, Rol, UsuarioRequest, UsuarioResponse } from '../types/api'
+import { LARGO_MINIMO, passwordValida } from '../utils/password'
 import { CampoPassword } from './CampoPassword'
 import { MensajeError } from './Estados'
+import { RequisitosPassword } from './RequisitosPassword'
 
 export const ROLES: Rol[] = ['ADMINISTRADOR', 'TECNICO', 'VECINO']
 
@@ -92,12 +94,14 @@ export function FormularioUsuario({ usuario, cuadrillas, esUnoMismo = false, cua
     onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value })),
   })
 
+  // En la edición, el campo vacío deja la contraseña como está
+  const passwordOk = (!esAlta && form.password === '') || passwordValida(form.password)
+
   const formValido =
     form.nombre.trim() &&
     form.email.trim() &&
     Number(form.dni) > 0 &&
-    (!esAlta || form.password.length >= 6) &&
-    (form.password === '' || form.password.length >= 6)
+    passwordOk
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
@@ -189,10 +193,13 @@ export function FormularioUsuario({ usuario, cuadrillas, esUnoMismo = false, cua
           id="u-pass"
           autoComplete="new-password"
           required={esAlta}
-          minLength={6}
-          placeholder={esAlta ? 'Mínimo 6 caracteres' : 'Dejar vacío para no cambiarla'}
+          minLength={LARGO_MINIMO}
+          placeholder={esAlta ? undefined : 'Dejar vacío para no cambiarla'}
+          aria-invalid={form.password !== '' && !passwordOk}
+          aria-describedby="u-ayuda-pass"
           {...campo('password')}
         />
+        <RequisitosPassword id="u-ayuda-pass" password={form.password} />
       </div>
 
       {errorForm && <MensajeError mensaje={errorForm} />}

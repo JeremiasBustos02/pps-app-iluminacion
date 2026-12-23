@@ -57,6 +57,7 @@ public class UsuarioService {
         if (dto.getDni() == null) {
             throw new RuntimeException("El DNI es obligatorio");
         }
+        ReglaPassword.validar(dto.getPassword());
         if (usuarioRepository.existsByEmail(dto.getEmail())) {
             throw new RuntimeException("El email ya se encuentra registrado: " + dto.getEmail());
         }
@@ -117,6 +118,7 @@ public class UsuarioService {
 
         // Si se envió una nueva contraseña, actualizar el hash
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
+            ReglaPassword.validar(dto.getPassword());
             usuario.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
         }
 
