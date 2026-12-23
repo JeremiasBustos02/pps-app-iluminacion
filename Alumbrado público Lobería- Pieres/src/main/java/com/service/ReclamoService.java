@@ -246,10 +246,27 @@ public class ReclamoService {
 
         reclamoHistorialRepository.save(historial);
 
-        // 3. RF-12: aviso al vecino
+        // 3. Un pendiente no está a cargo de ninguna cuadrilla
+        if (nuevoEstado == EstadoReclamo.PENDIENTE) {
+            quitarDeHojas(reclamoGuardado);
+        }
+
+        // 4. RF-12: aviso al vecino
         notificacionService.encolar(evento, reclamoGuardado);
 
         return reclamoGuardado;
+    }
+
+    /**
+     * RF-19: saca el reclamo de las hojas de hoy en adelante, así al asignarlo de nuevo no queda en dos. Las hojas
+     * pasadas no se tocan: son el registro de lo que se trabajó.
+     */
+    private void quitarDeHojas(Reclamo reclamo) {
+        List<HojaDeRutaReclamo> asignaciones = hojaDeRutaReclamoRepository
+                .findByReclamoIdAndHojaDeRutaFechaGreaterThanEqual(reclamo.getId(), LocalDate.now().atStartOfDay());
+        hojaDeRutaReclamoRepository.deleteAll(asignaciones);
+        asignaciones.stream().map(a -> a.getHojaDeRuta().getId()).distinct().sorted()
+                .forEach(hojaId -> registrarSinCambioDeEstado(reclamo, "Quitado de la hoja de ruta #" + hojaId));
     }
 
     void pausarSla(Reclamo reclamo, LocalDateTime ahora) {
@@ -295,16 +312,16 @@ public class ReclamoService {
             cambiarEstado(reclamo, EstadoReclamo.ASIGNADO, "Asignado a la hoja de ruta #" + hojaDeRutaId,
                     EventoNotificacion.ESTADO_CAMBIADO);
         } else if (reclamo.getEstado().enManosDeCuadrilla()) {
-            registrarReasignacion(reclamo, hojaDeRutaId);
+            registrarSinCambioDeEstado(reclamo, "Reasignado a la hoja de ruta #" + hojaDeRutaId);
         }
     }
 
-    private void registrarReasignacion(Reclamo reclamo, Long hojaDeRutaId) {
+    private void registrarSinCambioDeEstado(Reclamo reclamo, String observacion) {
         ReclamoHistorial historial = new ReclamoHistorial();
         historial.setReclamo(reclamo);
         historial.setEstadoAnterior(reclamo.getEstado());
         historial.setEstadoNuevo(reclamo.getEstado());
-        historial.setObservacion("Reasignado a la hoja de ruta #" + hojaDeRutaId);
+        historial.setObservacion(observacion);
         reclamoHistorialRepository.save(historial);
     }
 

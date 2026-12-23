@@ -215,6 +215,7 @@ class EsperaEdeaIntegrationTest {
         responder(tokenAdmin, NO_RESUELTO).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("PENDIENTE"));
         verificarHistorial(EstadoReclamo.PENDIENTE, "EDEA no lo resolvió: La falla es del artefacto");
         verificarUnAvisoPorCanal(EstadoReclamo.PENDIENTE);
+        assertThat(observaciones()).noneMatch(o -> o.startsWith("Quitado")); // la hoja pasada lo conserva
 
         hojaDeHoyCon(reclamoId);
         assertThat(reclamo().getEstado()).isEqualTo(EstadoReclamo.ASIGNADO);
@@ -230,7 +231,9 @@ class EsperaEdeaIntegrationTest {
                 .andExpect(status().isOk());
         enviar(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/cuadrillas/" + cuadrillaId),
                 tokenAdmin, null).andExpect(status().is2xxSuccessful());
+        assertThat(observaciones()).noneMatch(o -> o.startsWith("Quitado"));
         responder(tokenAdmin, NO_RESUELTO).andExpect(jsonPath("$.estado").value("PENDIENTE"));
+        assertThat(observaciones()).containsOnlyOnce("Quitado de la hoja de ruta #" + hojaId);
     }
 
     // --- quién y cómo ---------------------------------------------------------------------------
@@ -303,6 +306,11 @@ class EsperaEdeaIntegrationTest {
 
     private Reclamo reclamo() {
         return reclamoRepository.findById(reclamoId).orElseThrow();
+    }
+
+    private List<String> observaciones() {
+        return historialRepository.findByReclamoIdOrderByFechaCambioDesc(reclamoId).stream()
+                .map(ReclamoHistorial::getObservacion).toList();
     }
 
     private List<ReclamoHistorial> salidasDeEdea() {

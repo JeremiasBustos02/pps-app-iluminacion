@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { Api, entrarCon, luminariaAlAzar, sufijo } from './utils'
+import { Api, entrarCon, luminariaAlAzar, PASSWORD_PRUEBA, sufijo } from './utils'
 
 let admin: Api
 let cuadrilla: { id: number; nombre: string }
@@ -192,6 +192,47 @@ test('una hoja vieja muestra a cuál pasó cada reclamo y cuál quedó sin atend
   await expect(page.getByRole('row').filter({ hasText: 'Completa' })).toHaveCount(1)
   await page.getByRole('row').filter({ hasText: '1 sin terminar' }).getByRole('link').click()
   await expect(page.getByRole('row').filter({ hasText: olvidado.numeroSeguimiento })).toContainText('Sin atender')
+})
+
+test('al devolver un reclamo y dárselo a otra cuadrilla, queda solo en la hoja nueva', async ({ page }) => {
+  const { reclamos: [r, companero] } = await vecinoCon(2)
+  const otra = await admin.crearCuadrilla()
+  const vieja = await crearHoja([r.id, companero.id])
+
+  await entrarCon(page, admin, `/admin/hojas-de-ruta/${vieja.id}`)
+  await page.getByRole('link', { name: r.numeroSeguimiento }).click()
+  await page.getByRole('button', { name: 'Devolver a pendientes' }).click()
+  const ventana = page.getByRole('dialog', { name: 'Devolver a pendientes' })
+  await ventana.getByLabel('Motivo').fill('Lo toma otra cuadrilla')
+  await ventana.getByRole('button', { name: 'Devolver a pendientes' }).click()
+  await expect(aviso(page, 'El reclamo volvió a pendientes.')).toBeVisible()
+  await expect(page.getByText('Lo toma otra cuadrilla')).toBeVisible()
+  await expect(page.getByText(`Quitado de la hoja de ruta #${vieja.id}`)).toBeVisible()
+  await expect(page.getByText('Todavía no estuvo en ninguna.')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Asignar a una hoja de ruta' }).click()
+  await page.getByLabel('Cuadrilla asignada').selectOption({ label: otra.nombre })
+  await confirmar(page).click()
+  await expect(aviso(page, `para ${otra.nombre} con 1 reclamo.`)).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: r.numeroSeguimiento })).toContainText('Asignado')
+
+  await page.goto(`/admin/hojas-de-ruta/${vieja.id}`)
+  await expect(page.getByText('1 reclamo · 1 sin terminar')).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: companero.numeroSeguimiento })).toBeVisible()
+  await expect(page.getByText(r.numeroSeguimiento)).toHaveCount(0)
+
+  // Lo mismo ve cada técnico en su hoja de hoy
+  for (const [c, suyo, ajeno] of [[cuadrilla, companero, r], [otra, r, companero]] as const) {
+    const { dni } = await admin.crearUsuario({ nombre: `Técnico ${sufijo()}`, rol: 'TECNICO', cuadrillaId: c.id })
+    const tecnico = await Api.login(dni, PASSWORD_PRUEBA)
+    const contexto = await page.context().browser()!.newContext()
+    const pantalla = await contexto.newPage()
+    await entrarCon(pantalla, tecnico, new URL('/tecnico/hoja-de-ruta', page.url()).href)
+    await expect(pantalla.getByRole('article').filter({ hasText: suyo.numeroSeguimiento })).toBeVisible()
+    await expect(pantalla.getByRole('article').filter({ hasText: ajeno.numeroSeguimiento })).toHaveCount(0)
+    await contexto.close()
+    await tecnico.dispose()
+  }
 })
 
 test('una hoja inexistente avisa y deja volver', async ({ page }) => {

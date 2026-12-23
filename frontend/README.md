@@ -120,7 +120,7 @@ varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar
 | `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
 | `espera-edea.spec.ts` | Reclamo en espera de EDEA: respuestas del técnico y del administrador, y lo que ve el vecino |
 | `admin-reclamos.spec.ts` | Reclamos del administrador: filtros, páginas, rechazar, cerrar, devolver, reasignar uno sin atender, EDEA y celular |
-| `admin-hojas.spec.ts` | Hojas de ruta: listado, detalle, a qué hoja pasó cada reclamo, armado eligiendo de varias páginas, choque con otra persona y celular |
+| `admin-hojas.spec.ts` | Hojas de ruta: listado, detalle, a qué hoja pasó cada reclamo, devolver uno y dárselo a otra cuadrilla, armado eligiendo de varias páginas, choque con otra persona y celular |
 | `nuevo-reclamo.spec.ts` | Pasos 1 y 2 del reclamo, avisos, fotos, envío fijo abajo, confirmación y "reducir movimiento" |
 | `whatsapp.spec.ts` | Botón de WhatsApp: validación del número, link, pantallas donde va y que no tape nada. Levanta su propio Vite con la API simulada: no usa el backend |
 | `calles.spec.ts` | Unitarios de la búsqueda sobre el archivo de calles: normalización, altura, esquina, abreviaturas, errores de tipeo y sin resultado. No usa navegador ni backend |

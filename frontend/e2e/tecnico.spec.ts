@@ -118,9 +118,10 @@ test('la hoja de ruta separa lo escalado con su estado y marca lo que vence @mob
 
   await expect(grupo('Pendientes').getByRole('article')).toHaveCount(1)
   await expect(grupo('Pendientes')).toContainText(pendiente.numeroSeguimiento)
-  await expect(grupo('Escalados').getByRole('article')).toHaveCount(2)
+  await expect(grupo('Escalados').getByRole('article')).toHaveCount(1)
   await expect(tarjeta(enEspera)).toContainText('Espera EDEA')
-  await expect(tarjeta(reagendado)).toContainText('Reagendado')
+  // Lo devuelto a pendientes deja de estar a cargo de la cuadrilla
+  await expect(tarjeta(reagendado)).toHaveCount(0)
 
   // Se adelanta el reloj del navegador hasta el plazo que calculó el backend
   const hojas = await tecnico.get<{ reclamos: { id: number; fechaLimite: string }[] }[]>('hojas-de-ruta/mi-hoja-del-dia')
@@ -131,7 +132,6 @@ test('la hoja de ruta separa lo escalado con su estado y marca lo que vence @mob
   await page.clock.setFixedTime(limite.getTime() + 60_000)
   await page.reload()
   await expect(tarjeta(pendiente)).toContainText('Vencido')
-  await expect(tarjeta(reagendado)).toContainText('Vencido')
   // En espera de EDEA el plazo está en pausa
   await expect(tarjeta(enEspera)).toBeVisible()
   await expect(tarjeta(enEspera)).not.toContainText('Vencido')
