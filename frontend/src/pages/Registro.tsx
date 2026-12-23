@@ -140,6 +140,14 @@ export default function Registro() {
           )}
         </div>
         <CasillasAvisos avisos={avisos} onCambio={(cambio) => setAvisos((a) => ({ ...a, ...cambio }))} />
+        {/* Texto provisorio: lo tiene que validar la municipalidad (ver docs/ROADMAP.md) */}
+        <section aria-labelledby="titulo-privacidad" className="rounded-xl bg-fondo p-3.5 text-sm">
+          <h2 id="titulo-privacidad" className="font-semibold">Qué hacemos con tus datos</h2>
+          <p className="mt-1">
+            Guardamos tu nombre, DNI y email, y también tu celular y dirección si los cargás. Los usamos para tu cuenta,
+            para atender tus reclamos y para avisarte, si lo elegís.
+          </p>
+        </section>
         {error && (
           <div role="alert">
             <MensajeError mensaje={error} />

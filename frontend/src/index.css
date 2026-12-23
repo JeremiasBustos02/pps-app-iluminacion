@@ -152,6 +152,14 @@ html.oscuro .vecino {
   height: 24px;
   margin-top: 0;
 }
+.vecino .btn-primario.w-full {
+  font-size: 1.0625rem;
+}
+/* Acción secundaria sin borde: "Cambiar", "Copiar", "Volver al mapa" */
+.vecino .btn-texto {
+  @apply inline-flex items-center justify-center rounded-xl px-2.5 font-semibold text-marca-700 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-50;
+  min-height: 48px;
+}
 /* Borde con contraste suficiente (3:1): es lo único que dice que se puede tocar */
 .vecino :is(.btn-secundario, .campo) {
   border-color: #7f8ca3;
@@ -226,7 +234,7 @@ html.oscuro body {
   background-attachment: fixed;
 }
 /* Textos de color: versiones claras para mantener el contraste */
-.oscuro :is(.text-marca-600, .text-marca-700, .text-marca-800) { color: #9db8ff; }
+.oscuro :is(.text-marca-600, .text-marca-700, .text-marca-800, .btn-texto) { color: #9db8ff; }
 .oscuro :is(.text-red-600, .text-red-700) { color: #fca5a5; }
 .oscuro :is(.text-amber-600, .text-amber-700, .text-amber-800) { color: #fcd34d; }
 .oscuro :is(.text-green-700, .text-green-800) { color: #86efac; }
@@ -279,6 +287,26 @@ html.oscuro body {
 .subir-hoja {
   animation: subir-hoja 0.2s ease-out;
 }
+/* Pasos del reclamo y tilde de la confirmación */
+@keyframes entrar-paso {
+  from { opacity: 0; transform: translateX(14px); }
+}
+.entrar-paso {
+  animation: entrar-paso 0.18s ease-out;
+}
+@keyframes crecer-tilde {
+  from { opacity: 0; transform: scale(0.7); }
+}
+@keyframes dibujar-tilde {
+  from { stroke-dashoffset: 24; }
+}
+.tilde-listo {
+  animation: crecer-tilde 0.2s ease-out;
+}
+.tilde-listo path {
+  stroke-dasharray: 24;
+  animation: dibujar-tilde 0.35s 0.12s ease-out backwards;
+}
 
 /* En el celular el fundido empieza más abajo: los botones quedan siempre sobre el azul */
 @media (max-width: 639px) {
@@ -307,8 +335,14 @@ html {
   .aparecer-fondo,
   .subir-tarjeta,
   .subir-hoja,
+  .entrar-paso,
+  .tilde-listo,
+  .tilde-listo path,
   .animate-pulse {
     animation: none;
+  }
+  .vecino :is(a, button, label) {
+    transition: none;
   }
 }
 

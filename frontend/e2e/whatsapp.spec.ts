@@ -39,7 +39,18 @@ const RESPUESTAS: Record<string, unknown> = {
   '/api/luminarias/1/reclamos-activos': [
     { numeroSeguimiento: 'REC-2026-00001', estado: 'PENDIENTE', fecha: '2026-12-20T10:00:00', tipoReclamoNombre: 'Otro' },
   ],
-  '/api/zonas': [{ id: 1, nombre: 'Lobería', areaUrbana: true }],
+  '/api/reclamos/mis-reclamos': Array.from({ length: 9 }, (_, i) => ({
+    id: i + 1,
+    numeroSeguimiento: `REC-2026-0000${i + 1}`,
+    estado: 'PENDIENTE',
+    fecha: `2026-12-${20 - i}T10:00:00`,
+    tiempoEstimado: 72,
+    slaPausado: false,
+    fechaEstimadaResolucion: '2026-12-23T10:00:00',
+    luminariaId: 1,
+    tipoReclamoId: 1,
+    tipoReclamoNombre: 'Luminaria apagada',
+  })),
   '/api/tc': [
     'Luminaria apagada',
     'Parpadeo intermitente',
@@ -169,8 +180,8 @@ test.describe('Con número configurado', () => {
       await expect(boton(page), ruta).toBeVisible()
     }
     await abrir(page, servidor, '/vecino/reclamo/nuevo/1', 'VECINO')
-    await page.getByRole('button', { name: 'Cableado expuesto' }).click()
-    await expect(page.getByRole('button', { name: 'Enviar reclamo' })).toBeVisible()
+    await page.getByRole('button', { name: 'Cables sueltos' }).click()
+    await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeVisible()
     await expect(boton(page)).toHaveCount(0)
     await abrir(page, servidor, '/vecino/perfil', 'VECINO')
     await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
@@ -204,7 +215,23 @@ test.describe('Con número configurado', () => {
       await page.getByLabel('Buscar calle y altura, esquina o número de luminaria').fill('1')
       await page.keyboard.press('Enter')
       await noTapa(page, page.getByRole('button', { name: 'Reportar esta luz' }))
+
+      await noTapaElUltimoReclamo(page)
     })
+  }
+
+  /** Con la lista desplazada hasta el final, el último reclamo queda entero por encima del botón. */
+  async function noTapaElUltimoReclamo(page: Page) {
+    await abrir(page, servidor, '/vecino/reclamos', 'VECINO')
+    const ultimo = page.getByRole('listitem').filter({ hasText: 'REC-2026-00009' })
+    await ultimo.evaluate((el) => {
+      let n: HTMLElement | null = el.parentElement
+      while (n && getComputedStyle(n).overflowY !== 'auto') n = n.parentElement
+      n!.scrollTo({ top: n!.scrollHeight, behavior: 'instant' })
+    })
+    await noTapa(page, ultimo)
+    const separacion = (await boton(page).boundingBox())!.y - (await ultimo.boundingBox().then((c) => c!.y + c!.height))
+    expect(separacion).toBeGreaterThanOrEqual(16)
   }
 
   for (const [width, height] of [[360, 640], [412, 839]]) {
@@ -232,6 +259,7 @@ test.describe('Con número configurado', () => {
       await abrir(page, servidor, '/vecino/reclamos', 'VECINO')
       await noTapa(page, page.getByRole('button', { name: 'Buscar' }))
       await noTapa(page, page.getByRole('navigation', { name: 'Secciones' }))
+      await noTapaElUltimoReclamo(page)
     })
   }
 

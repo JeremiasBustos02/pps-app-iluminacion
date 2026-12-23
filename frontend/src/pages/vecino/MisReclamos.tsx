@@ -10,6 +10,7 @@ import { EncabezadoVecino, PaginaVecino, TarjetaVecino } from '../../layouts/Vec
 import type { Reclamo } from '../../types/api'
 import { fecha, fechaHora } from '../../utils/format'
 import { useCarga } from '../../utils/useCarga'
+import { presentacionDe } from './tiposProblema'
 
 function TarjetaReclamo({ r, resaltado }: { r: Reclamo; resaltado?: boolean }) {
   return (
@@ -18,7 +19,7 @@ function TarjetaReclamo({ r, resaltado }: { r: Reclamo; resaltado?: boolean }) {
         <span className="font-mono text-[11px] text-suave">{r.numeroSeguimiento}</span>
         <BadgeEstado estado={r.estado} />
       </div>
-      <p className="mt-1.5 text-sm font-semibold">{r.tipoReclamoNombre}</p>
+      <p className="mt-1.5 text-sm font-semibold">{presentacionDe(r.tipoReclamoNombre).nombre}</p>
       <p className="text-xs text-suave">Luminaria #{r.luminariaId} · {fecha(r.fecha)}</p>
       <p className="mt-2 flex items-center gap-1.5 text-xs">
         <Icono nombre="reloj" width={14} height={14} className="text-suave" />

@@ -76,6 +76,11 @@ test.describe('Registro de vecinos', () => {
     const dni = dniUnico()
     await page.goto('/registro')
 
+    // Aviso de privacidad: qué se guarda y para qué
+    const privacidad = page.getByRole('region', { name: 'Qué hacemos con tus datos' })
+    await expect(privacidad).toContainText('Guardamos tu nombre, DNI y email')
+    await expect(privacidad).toContainText('Los usamos para')
+
     await page.getByLabel('Nombre y apellido').fill('Vecina de Prueba')
     await page.getByLabel('DNI').fill(String(dni))
     await page.getByLabel('Email').fill(`registro.${dni}@e2e.local`)
