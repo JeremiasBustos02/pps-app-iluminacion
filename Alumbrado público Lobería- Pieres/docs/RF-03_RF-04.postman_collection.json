@@ -22,7 +22,7 @@
         "url": "{{baseUrl}}/api/auth/registro",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Ana Vecina\",\n  \"email\": \"ana@vecino.com\",\n  \"password\": \"clave1234\",\n  \"dni\": 30111222,\n  \"celular\": \"2262-400400\",\n  \"calle\": \"San Martin\",\n  \"numeroCalle\": 123\n}"
+          "raw": "{\n  \"nombre\": \"Ana Vecina\",\n  \"email\": \"ana@vecino.com\",\n  \"password\": \"Clave1234\",\n  \"dni\": 30111222,\n  \"celular\": \"2262-400400\",\n  \"calle\": \"San Martin\",\n  \"numeroCalle\": 123\n}"
         }
       }
     },
@@ -50,7 +50,7 @@
         "url": "{{baseUrl}}/api/auth/login",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"dni\": 30111222,\n  \"password\": \"clave1234\"\n}"
+          "raw": "{\n  \"dni\": 30111222,\n  \"password\": \"Clave1234\"\n}"
         }
       }
     },
@@ -131,7 +131,7 @@
         "url": "{{baseUrl}}/api/usuarios",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Luis Tecnico\",\n  \"email\": \"luis@cuadrilla.com\",\n  \"password\": \"clave1234\",\n  \"dni\": 28999888,\n  \"rol\": \"TECNICO\",\n  \"cuadrillaId\": 1\n}"
+          "raw": "{\n  \"nombre\": \"Luis Tecnico\",\n  \"email\": \"luis@cuadrilla.com\",\n  \"password\": \"Clave1234\",\n  \"dni\": 28999888,\n  \"rol\": \"TECNICO\",\n  \"cuadrillaId\": 1\n}"
         }
       }
     },
@@ -182,7 +182,7 @@
         "method": "POST",
         "header": [ { "key": "Content-Type", "value": "application/json" } ],
         "url": "{{baseUrl}}/api/auth/login",
-        "body": { "mode": "raw", "raw": "{\n  \"dni\": 28999888,\n  \"password\": \"clave1234\"\n}" }
+        "body": { "mode": "raw", "raw": "{\n  \"dni\": 28999888,\n  \"password\": \"Clave1234\"\n}" }
       }
     }
   ]

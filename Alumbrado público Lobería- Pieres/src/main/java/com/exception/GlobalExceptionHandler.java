@@ -32,9 +32,9 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
     }
 
-    // Errores que ya traen su código (404, 413…); sin esto los atraparía el handler de RuntimeException
+    // Errores que ya traen su código (404, 413, 429 por demasiados pedidos, 410 por un link vencido o usado)
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> handleStatus(ResponseStatusException ex) {
+    public ResponseEntity<Map<String, Object>> handleResponseStatus(ResponseStatusException ex) {
         return build(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason());
     }
 

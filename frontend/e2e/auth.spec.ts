@@ -84,8 +84,16 @@ test.describe('Registro de vecinos', () => {
     const password = page.getByLabel('Contraseña', { exact: true })
     const repetir = page.getByLabel('Repetir contraseña')
 
+    const requisitos = page.getByRole('list', { name: 'Requisitos de la contraseña' }).getByRole('listitem')
     await password.fill('123')
     await expect(password).toHaveAttribute('aria-invalid', 'true')
+    await expect(crear).toBeDisabled()
+
+    // Larga pero sin mayúscula: se marcan los requisitos cumplidos y el botón sigue deshabilitado
+    await password.fill('prueba123')
+    await repetir.fill('prueba123')
+    await expect(requisitos.filter({ hasText: 'caracteres' })).toHaveAttribute('data-cumplido', 'true')
+    await expect(requisitos.filter({ hasText: 'mayúscula' })).toHaveAttribute('data-cumplido', 'false')
     await expect(crear).toBeDisabled()
 
     await password.fill(PASSWORD_PRUEBA)

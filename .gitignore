@@ -1,3 +1,11 @@
 *.http
 target/
 data/fotos/
+
+# IDE
+.idea/
+out/
+
+# Logs
+logs/
+*.log

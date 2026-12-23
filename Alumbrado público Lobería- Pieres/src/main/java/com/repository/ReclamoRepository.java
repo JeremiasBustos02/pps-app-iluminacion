@@ -19,7 +19,6 @@ public interface ReclamoRepository extends JpaRepository<Reclamo, Long> {
     Optional<Reclamo> findByNumeroSeguimiento(String numeroSeguimiento);
     List<Reclamo> findByUsuarioId(Long usuarioId);
     List<Reclamo> findByLuminariaIdOrderByFechaDesc(Long luminariaId);
-    List<Reclamo> findByEstado(String estado);
 
     // Bloquea la fila hasta el fin de la transacción
     @Lock(LockModeType.PESSIMISTIC_WRITE)

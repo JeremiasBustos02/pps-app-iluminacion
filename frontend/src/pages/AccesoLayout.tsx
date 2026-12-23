@@ -79,10 +79,11 @@ export function AccesoLayout({ titulo, subtitulo, children }: { titulo: string; 
   const location = useLocation()
   const [params] = useSearchParams()
   const enRegistro = location.pathname.endsWith('/registro')
+  const enRecuperacion = /\/(recuperar|restablecer)$/.test(location.pathname)
   const recienRegistrado = !!(location.state as { registrado?: boolean } | null)?.registrado
   // En el celular el inicio muestra botones; el formulario se abre aparte (?formulario).
   // En tablet y escritorio el formulario siempre está visible.
-  const vistaFormulario = enRegistro || recienRegistrado || params.has('formulario')
+  const vistaFormulario = enRegistro || enRecuperacion || recienRegistrado || params.has('formulario')
   const esMovil = useEsMovil()
   // En el celular el formulario se abre como ventana sobre el inicio desenfocado
   const modalMovil = esMovil && vistaFormulario

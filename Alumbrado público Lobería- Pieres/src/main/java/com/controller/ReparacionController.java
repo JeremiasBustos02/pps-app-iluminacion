@@ -2,7 +2,6 @@ package com.controller;
 
 import com.dto.ReparacionDTO;
 import com.dto.ReparacionResponseDTO;
-import com.entity.Reparacion;
 import com.service.ReparacionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

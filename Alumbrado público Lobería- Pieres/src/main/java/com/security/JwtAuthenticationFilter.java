@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -44,13 +43,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (jwtService.esValido(token)) {
                 try {
                     String dni = jwtService.extraerDni(token);
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(dni);
+                    UsuarioSesion usuario = userDetailsService.loadUserByUsername(dni);
 
-                    UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                            userDetails, null, userDetails.getAuthorities());
-                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    // Si no coincide, el token es anterior a un cambio de contraseña: se continúa sin autenticar
+                    if (usuario.getVersionSesion() == jwtService.extraerVersion(token)) {
+                        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                                usuario, null, usuario.getAuthorities());
+                        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    }
                 } catch (UsernameNotFoundException e) {
                     // Token valido pero el usuario ya no existe o fue dado de baja: se continua sin autenticar
                     SecurityContextHolder.clearContext();

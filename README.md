@@ -9,7 +9,7 @@ gestionar el ciclo completo de reclamos, reparaciones y stock de materiales.
 > 📄 Requisitos funcionales completos: ver `RF-01` a `RF-21` en la especificación del proyecto.
 > 🗺️ Estado de avance y próximos pasos: [`roadmap.md`](./roadmap.md)
 > 🏗️ Diseño técnico del sistema: [`arquitectura.md`](./arquitectura.md)
-> 🔌 Referencia de endpoints: [`api.md`](./api.md)
+> 🔌 Referencia de endpoints: [`API.MD`](docs/API.MD)
 
 ---
 
@@ -32,7 +32,7 @@ abiertos vía `permitAll()`) ni frontend. Antes de usar este sistema en producci
 | Base de datos | PostgreSQL + extensión PostGIS |
 | Migración de esquema | Flyway |
 | Migración de datos QGIS | ogr2ogr |
-| Servicio de mail | Spring Boot Starter Mail + Thymeleaf *(no iniciado)* |
+| Notificaciones | Spring Boot Starter Mail y WhatsApp Cloud API *(apagadas por defecto)* — ver [`docs/NOTIFICACIONES.md`](docs/NOTIFICACIONES.md) |
 
 ---
 
@@ -116,8 +116,29 @@ de entorno o con un `application-local.properties` que **no se commitea**.
 ./mvnw spring-boot:run
 ```
 
-La API queda disponible en `http://localhost:8080/api`. Ver [`api.md`](./api.md) para el detalle de
+La API queda disponible en `http://localhost:8080/api`. Ver [`API.MD`](docs/API.MD) para el detalle de
 cada endpoint.
+
+---
+
+## 🔔 Notificaciones al vecino
+
+Vienen apagadas: los avisos se escriben en el log y no se envía nada. Se activan por canal con
+`NOTIFICACIONES_EMAIL_ENABLED` y `NOTIFICACIONES_WHATSAPP_ENABLED`, más las credenciales, siempre en variables
+de entorno. La lista completa y los pasos para producción están en
+[`docs/NOTIFICACIONES.md`](docs/NOTIFICACIONES.md).
+
+---
+
+## 🔑 Recuperación de contraseña
+
+Desde el login, con el DNI: llega un link por mail que vence a los 30 minutos y sirve una sola vez. Necesita el mail
+activado y `APP_FRONTEND_URL` con la dirección `https` del frontend. Detrás de Apache, y solo ahí, va además
+`FORWARD_HEADERS_STRATEGY=native`.
+
+En desarrollo no hace falta un servidor de mail: con `SPRING_PROFILES_ACTIVE=dev` el link aparece en el log. Ese perfil
+no se usa nunca en producción. Detalle en
+[`docs/NOTIFICACIONES.md`](docs/NOTIFICACIONES.md#recuperación-de-contraseña).
 
 ---
 
@@ -142,7 +163,7 @@ seguridad de [`arquitectura.md`](./arquitectura.md#5-seguridad-estado-actual-y-o
 ## 🧭 Cómo contribuir / por dónde seguir
 
 1. Revisar [`roadmap.md`](./roadmap.md) para ver qué fase está en curso.
-2. Antes de agregar un endpoint nuevo, revisar [`api.md`](./api.md) para mantener las convenciones
+2. Antes de agregar un endpoint nuevo, revisar [`API.MD`](docs/API.MD) para mantener las convenciones
    existentes (DTOs para recursos con mapeo geográfico o de negocio, entidad directa para recursos
    simples).
 3. Cualquier cambio de modelo de datos debe ir acompañado de un script Flyway nuevo (`Vn__descripcion.sql`),

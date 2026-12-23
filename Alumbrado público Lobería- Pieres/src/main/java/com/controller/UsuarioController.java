@@ -37,6 +37,9 @@ public class UsuarioController {
 
     @PostMapping
     public ResponseEntity<UsuarioResponseDTO> create(@RequestBody UsuarioDTO dto) {
+        // El consentimiento para recibir avisos solo lo puede dar el propio vecino (RF-12)
+        dto.setAvisosEmail(false);
+        dto.setAvisosWhatsapp(false);
         Usuario creado = usuarioService.saveFromDTO(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.toResponseDTO(creado));
     }

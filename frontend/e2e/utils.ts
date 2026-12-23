@@ -12,7 +12,7 @@ export interface Sesion {
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8080/api'
 
-export const PASSWORD_PRUEBA = 'prueba123'
+export const PASSWORD_PRUEBA = 'Prueba123'
 
 /** Sufijo único por ejecución para no chocar con datos de corridas anteriores. */
 export function sufijo() {

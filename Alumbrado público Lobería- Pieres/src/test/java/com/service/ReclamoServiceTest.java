@@ -6,6 +6,8 @@ import com.entity.Reclamo;
 import com.entity.TipoReclamo;
 import com.entity.Usuario;
 import com.enums.EstadoReclamo;
+import com.notificacion.EventoNotificacion;
+import com.notificacion.NotificacionService;
 import com.repository.LuminariaRepository;
 import com.repository.ReclamoHistorialRepository;
 import com.repository.ReclamoRepository;
@@ -37,6 +39,7 @@ class ReclamoServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ReclamoHistorialRepository reclamoHistorialRepository;
     @Mock private TiempoEstimadoService tiempoEstimadoService;
+    @Mock private NotificacionService notificacionService;
 
     @InjectMocks private ReclamoService reclamoService;
 
@@ -86,6 +89,7 @@ class ReclamoServiceTest {
         ArgumentCaptor<Reclamo> captor = ArgumentCaptor.forClass(Reclamo.class);
         verify(reclamoRepository).save(captor.capture());
         assertThat(captor.getValue().getFecha()).isNotNull();
+        verify(notificacionService).encolar(EventoNotificacion.RECLAMO_CREADO, resultado);
     }
 
     @Test
@@ -224,6 +228,25 @@ class ReclamoServiceTest {
         assertThat(resultado.getMinutosPausa()).isGreaterThanOrEqualTo(119);
         assertThat(resultado.getFechaLimite()).isAfter(java.time.LocalDateTime.of(2026, 9, 4, 9, 59));
         verify(reclamoHistorialRepository).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    // --- RF-12: avisos al vecino ---
+
+    @Test
+    @DisplayName("RF-12: cada cambio de estado genera un solo aviso; a RESUELTO, el de reparación realizada")
+    void avisaElCambioDeEstado() {
+        Reclamo reclamo = reclamoEnEstado(EstadoReclamo.PENDIENTE);
+        when(reclamoRepository.findById(10L)).thenReturn(Optional.of(reclamo));
+        when(reclamoRepository.save(org.mockito.ArgumentMatchers.any(Reclamo.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        reclamoService.updateEstado(10L, EstadoReclamo.ASIGNADO, "ok");
+        verify(notificacionService).encolar(EventoNotificacion.ESTADO_CAMBIADO, reclamo);
+
+        reclamoService.updateEstado(10L, EstadoReclamo.ASIGNADO, "sin cambios");
+        reclamoService.updateEstado(10L, EstadoReclamo.RESUELTO, "ok");
+        verify(notificacionService).encolar(EventoNotificacion.REPARACION_REALIZADA, reclamo);
+        org.mockito.Mockito.verifyNoMoreInteractions(notificacionService);
     }
 
     // --- RF-18: bloqueo por falta de material ---

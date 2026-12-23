@@ -2,9 +2,6 @@ package com.security;
 
 import com.entity.Usuario;
 import com.repository.UsuarioRepository;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -20,7 +17,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     // El "username" de Spring Security es el DNI (RF-03: se inicia sesion con DNI y contrasena)
     @Override
-    public UserDetails loadUserByUsername(String dni) throws UsernameNotFoundException {
+    public UsuarioSesion loadUserByUsername(String dni) throws UsernameNotFoundException {
         Long dniNumerico;
         try {
             dniNumerico = Long.valueOf(dni);
@@ -32,10 +29,6 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .filter(u -> u.getDeletedAt() == null)
                 .orElseThrow(() -> new UsernameNotFoundException("DNI no registrado: " + dni));
 
-        return User.builder()
-                .username(String.valueOf(usuario.getDni()))
-                .password(usuario.getPasswordHash())
-                .authorities(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name()))
-                .build();
+        return new UsuarioSesion(usuario);
     }
 }

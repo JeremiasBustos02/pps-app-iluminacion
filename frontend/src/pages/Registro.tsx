@@ -2,17 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { mensajeDeError } from '../api/client'
 import { authApi } from '../api/endpoints'
+import { CampoCelular, CasillasAvisos } from '../components/CamposAvisos'
 import { CampoPassword } from '../components/CampoPassword'
 import { MensajeError } from '../components/Estados'
+import { RequisitosPassword } from '../components/RequisitosPassword'
+import { avisosParaEnviar } from '../utils/avisos'
+import { LARGO_MINIMO, passwordValida } from '../utils/password'
 import { AccesoLayout } from './AccesoLayout'
 
-const MIN_PASSWORD = 6
+const SIN_AVISOS = { celular: '', avisosEmail: false, avisosWhatsapp: false }
 
 const INICIAL = {
   nombre: '',
   dni: '',
   email: '',
-  celular: '',
   calle: '',
   numeroCalle: '',
   password: '',
@@ -24,13 +27,16 @@ export default function Registro() {
   // Si venía de querer reclamar una luminaria, se conserva para volver ahí después de ingresar
   const desde = (useLocation().state as { desde?: string } | null)?.desde
   const [f, setF] = useState(INICIAL)
+  const [avisos, setAvisos] = useState(SIN_AVISOS)
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
   const set = (campo: keyof typeof INICIAL) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((prev) => ({ ...prev, [campo]: e.target.value }))
 
-  const passwordCorta = f.password.length > 0 && f.password.length < MIN_PASSWORD
+  const datosAvisos = avisosParaEnviar(avisos)
+  const passwordOk = passwordValida(f.password)
+  const passwordInvalida = f.password.length > 0 && !passwordOk
   const noCoinciden = f.repetir.length > 0 && f.password !== f.repetir
 
   const enviar = async (e: FormEvent) => {
@@ -39,6 +45,7 @@ export default function Registro() {
       setError('Las contraseñas no coinciden.')
       return
     }
+    if (!datosAvisos) return
     setError(null)
     setEnviando(true)
     try {
@@ -47,7 +54,7 @@ export default function Registro() {
         dni: Number(f.dni),
         email: f.email.trim(),
         password: f.password,
-        celular: f.celular.trim() || undefined,
+        ...datosAvisos,
         calle: f.calle.trim() || undefined,
         numeroCalle: f.numeroCalle ? Number(f.numeroCalle) : undefined,
       })
@@ -79,10 +86,7 @@ export default function Registro() {
               required
             />
           </div>
-          <div>
-            <label className="etiqueta" htmlFor="celular">Celular</label>
-            <input id="celular" className="campo" inputMode="tel" autoComplete="tel" value={f.celular} onChange={set('celular')} />
-          </div>
+          <CampoCelular valor={avisos.celular} onCambio={(celular) => setAvisos((a) => ({ ...a, celular }))} />
         </div>
         <div>
           <label className="etiqueta" htmlFor="email">Email</label>
@@ -111,14 +115,12 @@ export default function Registro() {
             autoComplete="new-password"
             value={f.password}
             onChange={set('password')}
-            minLength={MIN_PASSWORD}
-            aria-invalid={passwordCorta}
+            minLength={LARGO_MINIMO}
+            aria-invalid={passwordInvalida}
             aria-describedby="ayuda-password"
             required
           />
-          <p id="ayuda-password" className={`mt-1 text-xs ${passwordCorta ? 'text-red-600' : 'text-suave'}`}>
-            Mínimo {MIN_PASSWORD} caracteres.
-          </p>
+          <RequisitosPassword id="ayuda-password" password={f.password} />
         </div>
         <div>
           <label className="etiqueta" htmlFor="repetir">Repetir contraseña</label>
@@ -137,12 +139,13 @@ export default function Registro() {
             </p>
           )}
         </div>
+        <CasillasAvisos avisos={avisos} onCambio={(cambio) => setAvisos((a) => ({ ...a, ...cambio }))} />
         {error && (
           <div role="alert">
             <MensajeError mensaje={error} />
           </div>
         )}
-        <button type="submit" className="btn-primario w-full" disabled={enviando || passwordCorta || noCoinciden}>
+        <button type="submit" className="btn-primario w-full" disabled={enviando || !passwordOk || noCoinciden || !datosAvisos}>
           {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
         </button>
       </form>

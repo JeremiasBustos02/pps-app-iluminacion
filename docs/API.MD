@@ -22,13 +22,14 @@ de requisitos.
 
 ## Permisos por rol (resumen)
 
-Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `GET /api/luminarias/mapa`) exige `Authorization: Bearer <token>`: sin token responde `401`, con un rol no permitido `403`. La matriz está verificada por `AutorizacionPorRolTest`.
+Todo endpoint salvo los públicos (`/api/auth/registro`, `/api/auth/login`, `/api/auth/recuperar`, `/api/auth/restablecer`, `GET /api/luminarias/mapa`) exige `Authorization: Bearer <token>`: sin token responde `401`, con un rol no permitido `403`. La matriz está verificada por `AutorizacionPorRolTest`.
 
 | Recurso | VECINO | TECNICO | ADMINISTRADOR |
 |---------|:------:|:-------:|:-------------:|
 | `GET /api/zonas`, `GET /api/tc` (lectura) | ✅ | ✅ | ✅ |
 | `GET /api/luminarias/{id}/reclamos-activos` | ✅ | ✅ | ✅ |
 | `POST/PUT/DELETE /api/zonas`, `POST/DELETE /api/tc` | ❌ | ❌ | ✅ |
+| `GET/PUT /api/perfil/notificaciones` (siempre sobre el usuario del token) | ✅ | ❌ | ❌ |
 | `/api/movimientos-stock/**` (también los `GET`) | ❌ | ❌ | ✅ |
 | `/api/hojas-de-ruta` (listar, crear, borrar) y `/api/hoja-ruta-reclamos/**` | ❌ | ❌ | ✅ |
 | `GET /api/hojas-de-ruta/mi-hoja-del-dia` y `POST …/mi-hoja-del-dia/reclamos/{id}/atender` | ❌ | ✅ | ❌ |
@@ -51,6 +52,28 @@ Base: `/api/usuarios`
 | DELETE | `/api/usuarios/{id}` | — | `204` | Soft delete (RF-04) |
 
 **Pendiente:** `POST /api/auth/login` (RF-03) no existe todavía.
+
+---
+
+## Recuperación de contraseña
+
+Públicos, sin token de sesión.
+
+| Método | Path | Body | Respuesta | Notas |
+|--------|------|------|-----------|-------|
+| POST | `/api/auth/recuperar` | `{dni}` | `200` `{message}` / `429` | RF-03. La misma respuesta exista o no la cuenta. `429` al superar el límite por IP |
+| POST | `/api/auth/restablecer` | `{token, password}` | `204` / `400` / `410` | `400`: la contraseña no cumple la regla y el link sigue sirviendo. `410`: link vencido, usado, reemplazado o inválido, con el motivo en `message`. Cierra las sesiones abiertas |
+
+---
+
+## Perfil del vecino
+
+| Método | Path | Body | Respuesta | Notas |
+|--------|------|------|-----------|-------|
+| GET | `/api/perfil/notificaciones` | — | `200` `{email, celular, avisosEmail, avisosEmailFecha, avisosWhatsapp, avisosWhatsappFecha}` | RF-12. Solo VECINO, sus propios datos |
+| PUT | `/api/perfil/notificaciones` | `{celular, avisosEmail, avisosWhatsapp}` | `200` igual que el GET / `400` | El celular se guarda como `+549…`; vacío lo borra. Desmarcar un canal es la baja: cancela lo pendiente |
+
+`POST /api/auth/registro` acepta los mismos tres campos, opcionales. Un celular inválido responde `400`.
 
 ---
 
@@ -136,7 +159,7 @@ Errores: `400` (no es JPG ni PNG, archivo dañado, más de 30 megapíxeles o el 
   antes de subir. Otro cliente que suba fotos tiene que hacer lo mismo.
 - **Almacenamiento:** los archivos van a la carpeta de la variable de entorno `FOTOS_DIR` (por defecto
   `./data/fotos`, relativa a donde se ejecuta el backend), con nombre aleatorio; los datos, a la tabla
-  `reclamo_foto` (migración V16). En producción conviene una ruta absoluta e **incluirla en el backup**
+  `reclamo_foto` (migración V19). En producción conviene una ruta absoluta e **incluirla en el backup**
   junto con la base.
 - **Retención: por definir.** No hay borrado automático de fotos. Mientras no haya una política, un
   reclamo con fotos tampoco se puede borrar con `DELETE /api/reclamos/{id}` (lo impide la clave foránea).

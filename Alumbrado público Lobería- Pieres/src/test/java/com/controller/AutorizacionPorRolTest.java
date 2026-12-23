@@ -1,9 +1,12 @@
 package com.controller;
 
+import com.entity.Usuario;
+import com.enums.Rol;
 import com.security.CustomUserDetailsService;
 import com.security.JwtAuthenticationFilter;
 import com.security.JwtService;
 import com.security.SecurityConfig;
+import com.security.UsuarioSesion;
 import com.service.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,8 +18,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -59,8 +60,10 @@ class AutorizacionPorRolTest {
     @MockBean private MapaLuminariaService mapaLuminariaService;
     @MockBean private MaterialService materialService;
     @MockBean private MovimientoStockService movimientoStockService;
+    @MockBean private PreferenciasAvisosService preferenciasAvisosService;
     @MockBean private ReclamoFotoService reclamoFotoService;
     @MockBean private ReclamoService reclamoService;
+    @MockBean private RecuperacionPasswordService recuperacionPasswordService;
     @MockBean private ReparacionMaterialService reparacionMaterialService;
     @MockBean private ReparacionService reparacionService;
     @MockBean private ReparacionTecnicoService reparacionTecnicoService;
@@ -133,6 +136,10 @@ class AutorizacionPorRolTest {
         l.add(ep(HttpMethod.GET, "/api/reclamos/1/fotos", V, T, A));
         l.add(ep(HttpMethod.GET, "/api/reclamos/1/fotos/1", V, T, A));
 
+        // Perfil propio del vecino (RF-12)
+        l.add(ep(HttpMethod.GET, "/api/perfil/notificaciones", V));
+        l.add(ep(HttpMethod.PUT, "/api/perfil/notificaciones", V));
+
         // Reparaciones
         l.add(ep(HttpMethod.GET, "/api/reparaciones", T, A));
         l.add(ep(HttpMethod.GET, "/api/reparaciones/1", T, A));
@@ -181,11 +188,13 @@ class AutorizacionPorRolTest {
 
     private void sesionDe(String rol) {
         String dni = String.valueOf(1000 + rol.length());
+        Usuario usuario = new Usuario();
+        usuario.setDni(Long.valueOf(dni));
+        usuario.setPasswordHash("x");
+        usuario.setRol(Rol.valueOf(rol));
         when(jwtService.esValido("token-" + rol)).thenReturn(true);
         when(jwtService.extraerDni("token-" + rol)).thenReturn(dni);
-        when(customUserDetailsService.loadUserByUsername(dni)).thenReturn(
-                User.builder().username(dni).password("x")
-                        .authorities(new SimpleGrantedAuthority("ROLE_" + rol)).build());
+        when(customUserDetailsService.loadUserByUsername(dni)).thenReturn(new UsuarioSesion(usuario));
     }
 
     /** Status de la respuesta; 0 si el controller falló después de autorizar (la autorización ya pasó). */
@@ -249,9 +258,11 @@ class AutorizacionPorRolTest {
     }
 
     @Test
-    @DisplayName("registro y login son públicos")
+    @DisplayName("registro, login y recuperación de contraseña son públicos")
     void authPublico() {
         assertThat(bloqueado(llamar(ep(HttpMethod.POST, "/api/auth/login"), null))).isFalse();
         assertThat(bloqueado(llamar(ep(HttpMethod.POST, "/api/auth/registro"), null))).isFalse();
+        assertThat(llamar(ep(HttpMethod.POST, "/api/auth/recuperar"), null)).isEqualTo(200);
+        assertThat(llamar(ep(HttpMethod.POST, "/api/auth/restablecer"), null)).isEqualTo(204);
     }
 }
