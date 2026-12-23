@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { mensajeDeError } from '../api/client'
 import { authApi } from '../api/endpoints'
+import { conservarDestino } from '../auth/sesion'
 import { CampoCelular, CasillasAvisos } from '../components/CamposAvisos'
 import { CampoPassword } from '../components/CampoPassword'
 import { MensajeError } from '../components/Estados'
@@ -25,7 +26,7 @@ const INICIAL = {
 export default function Registro() {
   const navigate = useNavigate()
   // Si venía de querer reclamar una luminaria, se conserva para volver ahí después de ingresar
-  const desde = (useLocation().state as { desde?: string } | null)?.desde
+  const destino = conservarDestino(useLocation().state)
   const [f, setF] = useState(INICIAL)
   const [avisos, setAvisos] = useState(SIN_AVISOS)
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +59,7 @@ export default function Registro() {
         calle: f.calle.trim() || undefined,
         numeroCalle: f.numeroCalle ? Number(f.numeroCalle) : undefined,
       })
-      navigate('/login', { replace: true, state: { registrado: true, desde } })
+      navigate('/login', { replace: true, state: { registrado: true, ...destino } })
     } catch (err) {
       setError(mensajeDeError(err))
     } finally {
@@ -159,7 +160,7 @@ export default function Registro() {
       </form>
       <p className="mt-5 text-center text-sm text-suave">
         ¿Ya tenés cuenta?{' '}
-        <Link to="/login?formulario" state={desde ? { desde } : undefined} className="font-semibold text-marca-700 hover:underline">
+        <Link to="/login?formulario" state={destino} className="font-semibold text-marca-700 hover:underline">
           Ingresá
         </Link>
       </p>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { mensajeDeError } from '../../api/client'
+import { ApiError, mensajeDeError } from '../../api/client'
 import { fotosApi, luminariasApi, reclamosApi, tiposReclamoApi } from '../../api/endpoints'
+import { useAuth } from '../../auth/sesion'
 import { Cargando, MensajeError } from '../../components/Estados'
 import { Icono, type NombreIcono } from '../../components/Icono'
 import { PantallaReclamo } from '../../layouts/VecinoLayout'
@@ -14,6 +15,12 @@ import { FotosNuevoReclamo, MAX_FOTOS, type FotoElegida } from './FotosNuevoRecl
 import { avisoDe, presentacionDe } from './tiposProblema'
 
 /**
+ * Lo cargado cuando la sesión venció justo al enviar: se recupera al volver de ingresar. Solo vive en memoria, y
+ * solo para la misma persona y la misma luz.
+ */
+let sinEnviar: { usuarioId?: number; luminariaId: number; observacion: string; fotos: FotoElegida[] } | null = null
+
+/**
  * Alta de un reclamo en dos pasos: elegir el problema y completar los datos. El paso vive en la URL
  * (?tipo=N) para que "Atrás" vuelva al primero sin salir de la pantalla. El componente no se desmonta
  * al cambiar de paso, así que la observación y las fotos se conservan.
@@ -22,6 +29,13 @@ export default function NuevoReclamo() {
   const { luminariaId } = useParams()
   const id = Number(luminariaId)
   const navigate = useNavigate()
+  const usuarioId = useAuth().usuario?.id
+  const [recuperado] = useState(() =>
+    sinEnviar?.usuarioId === usuarioId && sinEnviar?.luminariaId === id ? sinEnviar : null,
+  )
+  useEffect(() => {
+    sinEnviar = null
+  }, [])
   const estadoRuta = useLocation().state as { desdePaso1?: boolean } | null
   const [params, setParams] = useSearchParams()
 
@@ -32,11 +46,11 @@ export default function NuevoReclamo() {
   // Carga aparte: si falla, el vecino igual puede reclamar
   const { datos: activos } = useCarga(() => luminariasApi.reclamosActivos(id), [id])
   const [ultimoId, setUltimoId] = useState<number | null>(null)
-  const [observacion, setObservacion] = useState('')
+  const [observacion, setObservacion] = useState(recuperado?.observacion ?? '')
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState<Reclamo | null>(null)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
-  const [fotos, setFotos] = useState<FotoElegida[]>([])
+  const [fotos, setFotos] = useState<FotoElegida[]>(recuperado?.fotos ?? [])
   const [preparando, setPreparando] = useState(false)
   const [errorFotos, setErrorFotos] = useState<string | null>(null)
   // Fotos que no se pudieron subir con el reclamo ya creado: se reintentan en la confirmación
@@ -106,6 +120,7 @@ export default function NuevoReclamo() {
         observacion: observacion.trim() || undefined,
       })
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) sinEnviar = { usuarioId, luminariaId: id, observacion, fotos }
       setErrorEnvio(mensajeDeError(e))
       setEnviando(false)
       return

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { AvisoProvider } from './components/Aviso'
 import { RequireRole } from './auth/RequireRole'
@@ -40,7 +40,8 @@ const MENU_ADMIN: ItemMenu[] = [
 // "/": sin sesión es el mapa público; con sesión, el inicio de cada rol
 function Inicio() {
   const { usuario } = useAuth()
-  return usuario ? <Navigate to={INICIO_POR_ROL[usuario.rol]} replace /> : <MapaPublico />
+  const { state } = useLocation() // la luz elegida, si se vuelve con "Atrás" después de ingresar
+  return usuario ? <Navigate to={INICIO_POR_ROL[usuario.rol]} replace state={state} /> : <MapaPublico />
 }
 
 export default function App() {

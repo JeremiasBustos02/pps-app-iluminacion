@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { luminariasApi } from '../../api/endpoints'
 import { BotonWhatsapp } from '../../components/BotonWhatsapp'
 import type { Ubicacion } from '../../components/CapaVecino'
@@ -18,6 +18,8 @@ import { useEsDesktop } from '../../utils/useEsDesktop'
 interface Props {
   /** Qué hacer al reportar; por defecto abre el reclamo. Sin sesión, antes hay que ingresar. */
   onReportar?: (luminariaId: number) => void
+  /** Avisa qué luz quedó elegida (null: ninguna), una vez cargado el mapa. */
+  onElegida?: (luminariaId: number | null) => void
 }
 
 const SIN_LUCES: LuminariaMapa[] = []
@@ -25,7 +27,7 @@ const SIN_OPCIONES: Lugar[] = []
 /** Más que esto no entra en el celular sin tapar todo el mapa. */
 const MAX_OPCIONES = 5
 
-export default function MapaVecino({ onReportar }: Props = {}) {
+export default function MapaVecino({ onReportar, onElegida }: Props = {}) {
   const navigate = useNavigate()
   const reportar = (id: number) => (onReportar ? onReportar(id) : navigate(`/vecino/reclamo/nuevo/${id}`))
   const esDesktop = useEsDesktop()
@@ -48,6 +50,21 @@ export default function MapaVecino({ onReportar }: Props = {}) {
   const campo = useRef<HTMLInputElement>(null)
   const lista = useRef<HTMLUListElement>(null)
   const [llevarFoco, setLlevarFoco] = useState(false)
+
+  // Al volver del ingreso, la luz que ya estaba elegida
+  const estadoRuta = useLocation().state as { luz?: number | null } | null
+  const [luzInicial] = useState(estadoRuta?.luz)
+  useEffect(() => {
+    const l = datos?.find((x) => x.id === luzInicial)
+    if (!l) return
+    setElegida(l)
+    setEnfocar([l.latitud, l.longitud])
+  }, [datos, luzInicial])
+
+  const elegidaId = elegida?.id ?? null
+  useEffect(() => {
+    if (datos) onElegida?.(elegidaId)
+  }, [datos, elegidaId, onElegida])
 
   const limpiarBusqueda = () => {
     setAvisoBusqueda(null)

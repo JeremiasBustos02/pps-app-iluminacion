@@ -14,9 +14,10 @@ de requisitos.
   (auto-registro de vecino).
 - **Soft delete:** los recursos con `deletedAt` (Usuario, Zona, Luminaria, Cuadrilla, Material) no se
   borran físicamente; el `DELETE` marca `deletedAt` y los `GET` los excluyen automáticamente.
-- **Códigos de estado usados:** `200 OK`, `201 Created`, `204 No Content`, `404 Not Found`. No hay
-  todavía manejo centralizado de errores (`@ControllerAdvice`); las excepciones de negocio
-  (`RuntimeException`) hoy no se traducen a un `400`/`409` estructurado.
+- **Códigos de estado usados:** `200 OK`, `201 Created`, `204 No Content`, `404 Not Found`.
+  `GlobalExceptionHandler` traduce los errores a un JSON con el motivo en `message`: reglas de negocio,
+  datos que rechaza la base o pedidos que no se pueden leer → `400`; falla de la base → `500`. El detalle
+  técnico (SQL, JSON) nunca va en la respuesta.
 
 ---
 
@@ -202,6 +203,13 @@ Base: `/api/hojas-de-ruta`
 | GET | `/api/hojas-de-ruta/{id}` | — | `200` `HojaDeRuta` / `404` | |
 | POST | `/api/hojas-de-ruta` | `HojaDeRuta` (cuadrillaId, fecha) | `201` `HojaDeRuta` | RF-19 |
 | DELETE | `/api/hojas-de-ruta/{id}` | — | `204` | ⚠️ Hard delete |
+
+### Hoja del día del técnico
+
+| Método | Path | Body | Respuesta | Notas |
+|--------|------|------|-----------|-------|
+| GET | `/api/hojas-de-ruta/mi-hoja-del-dia` | — | `200` `HojaDelDiaDTO[]` / `409` | RF-20. `409`: el técnico todavía no tiene cuadrilla |
+| POST | `/api/hojas-de-ruta/mi-hoja-del-dia/reclamos/{id}/atender` | `ReparacionDTO` | `201` `ReparacionResponseDTO` / `400` / `409` | `observacion` obligatoria, hasta 255 caracteres. El mismo tope vale para la `observacion` de `PATCH /api/reclamos/{id}/estado` |
 
 ### Reclamos asignados a una hoja de ruta
 

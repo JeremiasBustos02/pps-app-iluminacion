@@ -111,9 +111,11 @@ varias veces sobre la misma base, pero esos datos quedan cargados: conviene usar
 | Archivo | Qué cubre |
 |---------|-----------|
 | `auth.spec.ts` | Login, mostrar/ocultar contraseña, registro con validaciones, permisos por rol |
+| `ingreso.spec.ts` | El reclamo no se pierde al ingresar, registrarse o si vence la sesión; mensajes de error propios |
 | `recuperar-password.spec.ts` | Recuperación de contraseña: pedido, link, cambio, sesión vieja y link reutilizado |
 | `admin-usuarios.spec.ts` | Alta, edición, baja, duplicados, búsqueda y filtros de usuarios |
 | `admin-stock.spec.ts` | Alta de material, ingresos, egresos y egreso mayor al stock |
+| `tecnico.spec.ts` | Técnico sin cuadrilla y tope de caracteres del diagnóstico y del motivo |
 | `flujo-reclamo.spec.ts` | Reclamo de punta a punta: vecino → administrador → técnico → vecino |
 | `nuevo-reclamo.spec.ts` | Pasos 1 y 2 del reclamo, avisos, fotos, envío fijo abajo, confirmación y "reducir movimiento" |
 | `whatsapp.spec.ts` | Botón de WhatsApp: validación del número, link, pantallas donde va y que no tape nada. Levanta su propio Vite con la API simulada: no usa el backend |

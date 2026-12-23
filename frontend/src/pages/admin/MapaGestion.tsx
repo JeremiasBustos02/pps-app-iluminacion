@@ -15,13 +15,13 @@ type FiltroColor = 'TODOS' | ColorLuminaria | 'GRIS'
 
 function PanelDetalle({ luminaria }: { luminaria: LuminariaMapa }) {
   const navigate = useNavigate()
-  const { datos, error, cargando } = useCarga(
+  const { datos, error, cargando, recargar } = useCarga(
     () => Promise.all([luminariasApi.detalle(luminaria.id), luminariasApi.historial(luminaria.id)]),
     [luminaria.id],
   )
 
   if (cargando) return <Cargando />
-  if (error || !datos) return <div className="p-4"><MensajeError mensaje={error ?? 'Sin datos'} /></div>
+  if (error || !datos) return <div className="p-4"><MensajeError mensaje={error ?? 'Sin datos'} onReintentar={recargar} /></div>
 
   const [detalle, historial] = datos
   const color = colorVisible(detalle)

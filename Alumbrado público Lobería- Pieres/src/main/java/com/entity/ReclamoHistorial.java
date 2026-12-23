@@ -10,6 +10,9 @@ import java.time.LocalDateTime;
 @Table(name = "reclamo_historial")
 public class ReclamoHistorial {
 
+    /** Tope de la columna. El formulario del técnico usa el mismo (DetalleReclamo.tsx). */
+    public static final int MAX_OBSERVACION = 255;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -27,6 +30,7 @@ public class ReclamoHistorial {
     @Column(name = "estado_nuevo", nullable = false)
     private EstadoReclamo estadoNuevo;
 
+    @Column(length = MAX_OBSERVACION)
     private String observacion;
 
     @Column(name = "fecha_cambio", updatable = false)

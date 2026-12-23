@@ -95,7 +95,8 @@ test.describe('Recuperar contraseña', () => {
     await expect(page).toHaveURL(/\/vecino\/mapa$/)
 
     await paginaVieja.reload()
-    await expect(paginaVieja).toHaveURL(/\/login$/)
+    await expect(paginaVieja).toHaveURL(/\/login\?formulario/)
+    await expect(paginaVieja.getByText('Tu sesión venció. Ingresá de nuevo.')).toBeVisible()
 
     await page.goto(link)
     await elegir(page, 'Otra45678')

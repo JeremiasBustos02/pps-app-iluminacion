@@ -203,6 +203,22 @@ class ReparacionServiceTest {
     }
 
     @Test
+    @DisplayName("un diagnóstico más largo que el límite se rechaza antes de tocar el reclamo; justo en el límite se acepta")
+    void diagnosticoDemasiadoLargoSeRechaza() {
+        ReparacionDTO dto = dtoConReclamo();
+        dto.setObservacion("a".repeat(Reparacion.MAX_OBSERVACION + 1));
+
+        assertThatThrownBy(() -> reparacionService.registrarReparacion(dto))
+                .hasMessage("Las observaciones no pueden superar los 255 caracteres");
+        verify(reclamoService, never()).updateEstado(any(), any(), any());
+        verify(reparacionRepository, never()).save(any());
+
+        dto.setObservacion("a".repeat(Reparacion.MAX_OBSERVACION));
+        when(reparacionRepository.save(any(Reparacion.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(reparacionService.registrarReparacion(dto).getObservacion()).hasSize(255);
+    }
+
+    @Test
     @DisplayName("una cantidad inválida de material se rechaza antes de tocar el reclamo")
     void cantidadInvalidaSeRechaza() {
         ReparacionDTO dto = dtoConReclamo();

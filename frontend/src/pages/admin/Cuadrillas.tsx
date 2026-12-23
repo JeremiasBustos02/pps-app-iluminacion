@@ -367,8 +367,9 @@ export default function Cuadrillas() {
         <div className="space-y-4">
           <p className="text-sm">
             ¿Dar de baja la cuadrilla <strong>{aEliminar?.nombre}</strong>?
-            {tecnicosAEliminar.length > 0 &&
-              ` Sus ${tecnicosAEliminar.length} técnicos (${tecnicosAEliminar.join(', ')}) quedarán sin cuadrilla.`}{' '}
+            {tecnicosAEliminar.length === 1 && ` Su técnico (${tecnicosAEliminar[0].nombre}) quedará sin cuadrilla.`}
+            {tecnicosAEliminar.length > 1 &&
+              ` Sus ${tecnicosAEliminar.length} técnicos (${tecnicosAEliminar.map((t) => t.nombre).join(', ')}) quedarán sin cuadrilla.`}{' '}
             Su historial se conserva.
           </p>
           {errorForm && <MensajeError mensaje={errorForm} />}

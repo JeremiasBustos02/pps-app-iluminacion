@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, ApiError } from './client'
 import type {
   Componente,
   Cuadrilla,
@@ -50,7 +50,7 @@ export const perfilApi = {
 
 export const luminariasApi = {
   mapa: (zonaId?: number) => api.get<LuminariaMapa[]>('/luminarias/mapa', { zonaId }),
-  obtener: (id: number) => api.get<Luminaria>(`/luminarias/${id}`),
+  obtener: (id: number) => api.get<Luminaria>(`/luminarias/${id}`, undefined, 'No encontramos esa luz. Elegila en el mapa.'),
   reclamosActivos: (id: number) => api.get<ReclamoActivo[]>(`/luminarias/${id}/reclamos-activos`),
   detalle: (id: number) => api.get<LuminariaDetalle>(`/luminarias/${id}/detalle`),
   historial: (id: number) => api.get<LuminariaHistorial>(`/luminarias/${id}/historial`),
@@ -72,7 +72,11 @@ export const reclamosApi = {
   obtener: (id: number) => api.get<Reclamo>(`/reclamos/${id}`),
   paquete: (id: number) => api.get<ReclamoPaquete>(`/reclamos/${id}/paquete`),
   seguimiento: (numero: string) =>
-    api.get<Reclamo>(`/reclamos/seguimiento/${encodeURIComponent(numero)}`),
+    api.get<Reclamo>(
+      `/reclamos/seguimiento/${encodeURIComponent(numero)}`,
+      undefined,
+      'No encontramos un reclamo con ese número. Revisalo y probá de nuevo.',
+    ),
   misReclamos: () => api.get<Reclamo[]>('/reclamos/mis-reclamos'),
   crear: (datos: ReclamoRequest) => api.post<Reclamo>('/reclamos', datos),
   cambiarEstado: (id: number, estado: EstadoReclamo, observacion: string) =>
@@ -96,7 +100,12 @@ export const fotosApi = {
 }
 
 export const hojasRutaApi = {
-  miHojaDelDia: () => api.get<HojaDelDia[]>('/hojas-de-ruta/mi-hoja-del-dia'),
+  /** null: el técnico todavía no tiene cuadrilla (409). */
+  miHojaDelDia: () =>
+    api.get<HojaDelDia[]>('/hojas-de-ruta/mi-hoja-del-dia').catch((e) => {
+      if (e instanceof ApiError && e.status === 409) return null
+      throw e
+    }),
   atender: (reclamoId: number, datos: ReparacionRequest) =>
     api.post<ReparacionResponse>(
       `/hojas-de-ruta/mi-hoja-del-dia/reclamos/${reclamoId}/atender`,

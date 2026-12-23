@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { mensajeDeError } from '../api/client'
 import { authApi } from '../api/endpoints'
+import { conservarDestino } from '../auth/sesion'
 import { MensajeError } from '../components/Estados'
 import { AccesoLayout } from './AccesoLayout'
 
 export default function RecuperarPassword() {
+  const destino = conservarDestino(useLocation().state)
   const [dni, setDni] = useState('')
   const [respuesta, setRespuesta] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +64,7 @@ export default function RecuperarPassword() {
         ¿No tenés acceso a ese mail? Comunicate con la Municipalidad para que te asignen una contraseña nueva.
       </p>
       <p className="mt-3 text-center text-sm">
-        <Link to="/login?formulario" className="font-semibold text-marca-700 hover:underline">
+        <Link to="/login?formulario" state={destino} className="font-semibold text-marca-700 hover:underline">
           Volver al ingreso
         </Link>
       </p>

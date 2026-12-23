@@ -128,6 +128,11 @@ public class ReclamoService {
 
     @Transactional
     public Reclamo updateEstado(Long id, EstadoReclamo nuevoEstado, String observacion) {
+        if (observacion != null && observacion.length() > ReclamoHistorial.MAX_OBSERVACION) {
+            throw new IllegalArgumentException(
+                    "El motivo no puede superar los " + ReclamoHistorial.MAX_OBSERVACION + " caracteres");
+        }
+
         Reclamo reclamo = findById(id)
                 .orElseThrow(() -> new RuntimeException("Reclamo no encontrado: " + id));
 

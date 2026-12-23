@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { mensajeDeError } from '../api/client'
-import { INICIO_POR_ROL, useAuth } from '../auth/sesion'
+import { conservarDestino, INICIO_POR_ROL, useAuth, type EstadoAcceso } from '../auth/sesion'
 import { CampoPassword } from '../components/CampoPassword'
 import { MensajeError } from '../components/Estados'
 import { AccesoLayout } from './AccesoLayout'
@@ -10,7 +10,7 @@ export default function Login() {
   const { usuario, ingresar } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const estado = location.state as { desde?: string; registrado?: boolean; restablecida?: boolean } | null
+  const estado = location.state as EstadoAcceso | null
 
   const [dni, setDni] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +25,9 @@ export default function Login() {
     return desde && desde.startsWith(inicio.split('/').slice(0, 2).join('/')) ? desde : inicio
   }
 
-  if (usuario) return <Navigate to={destino(usuario.rol)} replace />
+  const luz = estado?.luz != null ? { luz: estado.luz } : undefined
+
+  if (usuario) return <Navigate to={destino(usuario.rol)} replace state={luz} />
 
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -42,13 +44,21 @@ export default function Login() {
     setEnviando(true)
     try {
       const u = await ingresar(Number(dniForm), passwordForm)
-      navigate(destino(u.rol), { replace: true })
+      navigate(destino(u.rol), { replace: true, state: luz })
     } catch (err) {
       setError(mensajeDeError(err))
     } finally {
       setEnviando(false)
     }
   }
+
+  const explicacion = estado?.vencida
+    ? 'Tu sesión venció. Ingresá de nuevo.'
+    : estado?.registrado || !estado?.desde
+      ? null
+      : estado.luz != null
+        ? 'Para reportar la luz, primero ingresá. Después seguís con tu reclamo.'
+        : 'Para ver esa pantalla, primero ingresá.'
 
   return (
     <AccesoLayout titulo="Ingresar" subtitulo="Accedé con tu DNI y contraseña.">
@@ -60,6 +70,11 @@ export default function Login() {
       {estado?.restablecida && (
         <p className="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
           Cambiaste tu contraseña. Ingresá con la nueva.
+        </p>
+      )}
+      {explicacion && (
+        <p role="status" className="mb-4 rounded-lg bg-marca-50 px-3 py-2 text-sm font-medium text-marca-700">
+          {explicacion}
         </p>
       )}
       <form onSubmit={enviar} className="space-y-4">
@@ -90,7 +105,7 @@ export default function Login() {
             required
           />
           <p className="mt-2 text-right text-sm">
-            <Link to="/recuperar" className="font-semibold text-marca-700 hover:underline">
+            <Link to="/recuperar" state={conservarDestino(estado)} className="font-semibold text-marca-700 hover:underline">
               ¿Olvidaste tu contraseña?
             </Link>
           </p>
@@ -106,7 +121,7 @@ export default function Login() {
       </form>
       <p className="mt-5 text-center text-sm text-suave">
         ¿Sos vecino y no tenés cuenta?{' '}
-        <Link to="/registro" state={estado?.desde ? { desde: estado.desde } : undefined} className="font-semibold text-marca-700 hover:underline">
+        <Link to="/registro" state={conservarDestino(estado)} className="font-semibold text-marca-700 hover:underline">
           Registrate
         </Link>
       </p>
