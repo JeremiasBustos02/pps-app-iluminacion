@@ -86,6 +86,11 @@ export function colorVisible(l: { color: ColorLuminaria; marcaGris: boolean }): 
   return l.color
 }
 
+/** Para el vecino alcanza con saber si la Municipalidad ya está al tanto; la prioridad es un dato interno. */
+export function yaReportada(l: { color: ColorLuminaria }): boolean {
+  return l.color !== 'VERDE'
+}
+
 export function moneda(valor: number | null | undefined): string {
   if (valor == null) return '—'
   return valor.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 })

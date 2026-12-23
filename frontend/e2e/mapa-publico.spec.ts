@@ -3,12 +3,15 @@ import { Api, dniUnico, entrarCon, luminariaAlAzar, PASSWORD_PRUEBA } from './ut
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8080/api'
 
+/** Si la luz ya tenía un reclamo de otro test, el botón cambia de nombre. */
+const reportar = (page: Page) => page.getByRole('button', { name: /^(Reportar esta luz|Es otro problema)$/ })
+
 /** Busca la luminaria por número en el mapa público y abre su tarjeta. */
 async function seleccionarLuminaria(page: Page, id: number) {
   await page.goto('/')
-  // Buscar antes de que lleguen las luminarias no encuentra nada; mientras cargan el contador dice 0
-  await expect(page.getByText(/^[1-9][\d.]* luminarias en el sistema$/)).toBeVisible()
-  const buscador = page.getByPlaceholder('Buscar luminaria por número…')
+  // Buscar antes de que lleguen las luminarias no encuentra nada: este botón se habilita cuando ya están
+  await expect(page.getByRole('button', { name: 'Usar mi ubicación' })).toBeEnabled()
+  const buscador = page.getByLabel('Buscar por número de luminaria')
   await buscador.fill(String(id))
   await buscador.press('Enter')
   await expect(page.getByText(`Luminaria #${id}`).first()).toBeVisible()
@@ -18,7 +21,8 @@ test.describe('Mapa público', () => {
   test('sin sesión, "/" muestra el mapa con los botones Ingresar y Registrarse', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByText(/luminarias en el sistema$/)).toBeVisible()
+    await expect(page.getByTestId('mapa')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Alumbrado de Lobería, ir al inicio' })).toBeVisible()
 
     const acceso = page.getByRole('navigation', { name: 'Acceso' })
     await acceso.getByRole('link', { name: 'Ingresar' }).click()
@@ -57,9 +61,9 @@ test.describe('Mapa público', () => {
     const luminariaId = luminariaAlAzar()
     await seleccionarLuminaria(page, luminariaId)
 
-    await page.getByRole('button', { name: 'Reportar un problema' }).click()
+    await reportar(page).click()
     const pedido = page.getByRole('dialog', { name: 'Ingresá para reportar' })
-    await expect(pedido).toContainText(`#${luminariaId}`)
+    await expect(pedido).toContainText('Después seguís con esta misma luz.')
     await pedido.getByRole('link', { name: 'Ingresar' }).click()
 
     await page.getByLabel('DNI').fill(String(vecino.sesion.dni))
@@ -76,7 +80,7 @@ test.describe('Mapa público', () => {
     const dni = dniUnico()
     await seleccionarLuminaria(page, luminariaId)
 
-    await page.getByRole('button', { name: 'Reportar un problema' }).click()
+    await reportar(page).click()
     await page.getByRole('dialog', { name: 'Ingresá para reportar' }).getByRole('link', { name: 'Registrarse' }).click()
     await expect(page).toHaveURL(/\/registro$/)
 
@@ -95,10 +99,15 @@ test.describe('Mapa público', () => {
     await expect(page).toHaveURL(new RegExp(`/vecino/reclamo/nuevo/${luminariaId}$`))
   })
 
-  test('en el celular "/" muestra el mapa y Ingresar abre el formulario @mobile', async ({ page }) => {
+  test('en el celular "/" muestra el mapa con una sola acción, e Ingresar lleva también al registro @mobile', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('Tocá una luminaria para reportar un problema')).toBeVisible()
-    await page.getByRole('navigation', { name: 'Acceso' }).getByRole('link', { name: 'Ingresar' }).click()
-    await expect(page.getByRole('dialog', { name: 'Ingresar' })).toBeVisible()
+    await expect(page.getByText('Tocá la luz que no anda')).toBeVisible()
+    const acceso = page.getByRole('navigation', { name: 'Acceso' }).getByRole('link')
+    await expect(acceso.filter({ visible: true })).toHaveText(['Ingresar'])
+    await acceso.filter({ hasText: 'Ingresar' }).click()
+    const ingreso = page.getByRole('dialog', { name: 'Ingresar' })
+    await expect(ingreso).toBeVisible()
+    await ingreso.getByRole('link', { name: 'Registrate' }).click()
+    await expect(page).toHaveURL(/\/registro$/)
   })
 })

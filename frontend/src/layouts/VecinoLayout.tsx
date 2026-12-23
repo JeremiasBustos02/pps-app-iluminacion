@@ -10,7 +10,7 @@ import { siHayWhatsapp } from '../utils/whatsappConfig'
 
 const TABS: { a: string; texto: string; icono: NombreIcono }[] = [
   { a: '/vecino/mapa', texto: 'Mapa', icono: 'pin' },
-  { a: '/vecino/reclamos', texto: 'Mis Reclamos', icono: 'portapapeles' },
+  { a: '/vecino/reclamos', texto: 'Mis reclamos', icono: 'portapapeles' },
   { a: '/vecino/perfil', texto: 'Perfil', icono: 'usuario' },
 ]
 
@@ -27,14 +27,14 @@ export function VecinoLayout() {
     <div className="mx-auto flex h-full max-w-md flex-col bg-superficie md:max-w-none md:bg-transparent">
       <header className="barra-marca-horizontal hidden shrink-0 text-white md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3">
-          <Marca />
+          <Marca vecino />
           <nav className="flex items-center gap-1 rounded-2xl bg-white/10 p-1 ring-1 ring-white/10" aria-label="Secciones">
             {TABS.map((t) => (
               <NavLink
                 key={t.a}
                 to={t.a}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm transition ${
+                  `flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm transition ${
                     isActive
                       ? 'bg-white font-semibold text-[#1d44c7] shadow-suave'
                       : 'font-medium text-white/80 hover:bg-white/10 hover:text-white'
@@ -49,10 +49,10 @@ export function VecinoLayout() {
           <div className="flex items-center gap-2">
             <BotonTema sobreColor />
             <span className="flex items-center gap-2.5 text-sm font-medium">
-              <span className="flex size-8 items-center justify-center rounded-full bg-white/20 text-xs font-bold" aria-hidden="true">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold" aria-hidden="true">
                 {iniciales(usuario?.nombre)}
               </span>
-              {usuario?.nombre}
+              <span className="max-lg:sr-only">{usuario?.nombre}</span>
             </span>
           </div>
         </div>
@@ -71,7 +71,7 @@ export function VecinoLayout() {
             key={t.a}
             to={t.a}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 py-2.5 text-xs ${
+              `flex flex-col items-center gap-1 py-2 text-sm ${
                 isActive ? 'font-semibold text-marca-700' : 'font-medium text-suave'
               }`
             }
@@ -81,7 +81,8 @@ export function VecinoLayout() {
           </NavLink>
         ))}
       </nav>
-      <BotonWhatsapp sobreNavegacion />
+      {/* El mapa ubica el suyo; en los pasos del reclamo no va, para no distraer ni achicar el envío */}
+      {pathname === '/vecino/reclamos' && <BotonWhatsapp sobreNavegacion />}
     </div>
   )
 }
@@ -119,9 +120,20 @@ export function EncabezadoVecino({
 }
 
 /** Contenedor de pantallas de contenido del vecino: ancho completo en celular, tarjeta centrada en desktop. */
-export function PaginaVecino({ children, ancho = 'max-w-2xl' }: { children: React.ReactNode; ancho?: string }) {
+export function PaginaVecino({
+  children,
+  ancho = 'max-w-2xl',
+  conWhatsapp,
+}: {
+  children: React.ReactNode
+  ancho?: string
+  /** Deja lugar abajo para el botón flotante. */
+  conWhatsapp?: boolean
+}) {
   return (
-    <div className={`md:mx-auto md:px-6 md:py-8 ${ancho} ${siHayWhatsapp('pb-24 md:pb-24')}`}>{children}</div>
+    <div className={`vecino md:mx-auto md:px-6 md:py-8 ${ancho} ${conWhatsapp ? siHayWhatsapp('pb-24 md:pb-24') : ''}`}>
+      {children}
+    </div>
   )
 }
 

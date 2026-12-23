@@ -148,8 +148,13 @@ funcional" a "sistema alineado con los RF" es, en este orden:
 * [x] Crear reclamo seleccionando luminaria en el mapa (RF-07)
 * [x] Consultar estado y número de seguimiento propios (RF-08, RF-10)
 * [x] Adjuntar hasta 3 fotos al reclamo (opcional), comprimidas en el celular; el técnico las ve en el detalle
-* [x] Botón flotante de WhatsApp para consultar a la municipalidad (pantallas públicas y del vecino). Se activa con `VITE_WHATSAPP_NUMERO`; sin esa variable no se muestra
+* [x] Botón flotante de WhatsApp para consultar a la municipalidad (pantallas públicas, mapa y Mis reclamos; no en los pasos del reclamo). Se activa con `VITE_WHATSAPP_NUMERO`; sin esa variable no se muestra
+* [x] Mapa del vecino simplificado: dos colores ("Sin avisos" / "Ya la reportaron"), se elige la luz más cercana al toque (22 px) y "Usar mi ubicación" (queda en el teléfono; en producción necesita HTTPS)
 * [ ] Definir el número de WhatsApp de la municipalidad y cargarlo en el build de producción
+* [ ] Aviso breve de privacidad en el registro: qué datos se guardan y para qué. **El texto lo tiene que validar la municipalidad**
+* [ ] Búsqueda por calle, altura y esquina con un archivo propio de calles de OpenStreetMap (las luminarias no tienen dirección cargada)
+* [ ] Flujo del reclamo en dos pasos también en escritorio, sin la frase de los términos de uso y con nombres simples ("Luz apagada", también como "Luz quemada")
+* [ ] Detalle del reclamo para el vecino, con línea de tiempo y motivo de rechazo
 * [ ] Definir la política de retención de las fotos (hoy no se borran)
 * [ ] Pantalla para que el vecino y el administrador vean las fotos (la API ya lo permite)
 * [ ] Probar la carga de fotos en un iPhone real (cámara y galería)

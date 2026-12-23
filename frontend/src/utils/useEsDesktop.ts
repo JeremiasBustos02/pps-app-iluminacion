@@ -11,6 +11,11 @@ export function useMediaQuery(consulta: string): boolean {
   )
 }
 
+/** La persona pidió menos movimiento en su sistema. */
+export function useMenosMovimiento(): boolean {
+  return useMediaQuery('(prefers-reduced-motion: reduce)')
+}
+
 export function useEsDesktop(): boolean {
   return useMediaQuery('(min-width: 768px)')
 }

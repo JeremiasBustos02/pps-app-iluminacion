@@ -3,6 +3,9 @@ import { latLngBounds } from 'leaflet'
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import type { LuminariaMapa } from '../types/api'
 import { COLOR_HEX, colorVisible } from '../utils/format'
+import { radioPorZoom } from '../utils/mapa'
+import { useMenosMovimiento } from '../utils/useEsDesktop'
+import { CapaVecino, type Ubicacion } from './CapaVecino'
 
 const CENTRO_LOBERIA: [number, number] = [-38.164, -58.781]
 
@@ -17,19 +20,17 @@ interface Props {
   onElegirPunto?: (punto: [number, number]) => void
   /** Posición elegida para una luminaria nueva, aún sin guardar. */
   puntoNuevo?: [number, number] | null
+  /** Mapa del vecino: dos colores, toque cercano y ubicación propia, en lugar de los puntos de gestión. */
+  vecino?: {
+    elegida: LuminariaMapa | null
+    ubicacion: Ubicacion | null
+    onElegir: (l: LuminariaMapa) => void
+  }
 }
 
 const ZOOM_INICIAL = 16
 
-function radioPorZoom(zoom: number) {
-  if (zoom >= 18) return 8
-  if (zoom >= 17) return 6
-  if (zoom >= 16) return 4.5
-  if (zoom >= 15) return 3
-  return 2
-}
-
-function Puntos({ luminarias, seleccionadaId, onSeleccionar }: Omit<Props, 'enfocar' | 'encuadrarClave'>) {
+function Puntos({ luminarias, seleccionadaId, onSeleccionar }: Pick<Props, 'luminarias' | 'seleccionadaId' | 'onSeleccionar'>) {
   const [zoom, setZoom] = useState(ZOOM_INICIAL)
   useMapEvents({ zoomend: (e) => setZoom(e.target.getZoom()) })
   const radio = radioPorZoom(zoom)
@@ -61,10 +62,21 @@ function ClicEnMapa({ onElegir }: { onElegir: (punto: [number, number]) => void 
   return null
 }
 
-function Enfocar({ punto }: { punto: [number, number] | null | undefined }) {
+const ZOOM_CERCA = 18
+
+function Enfocar({ punto, sinAnimar }: { punto: [number, number] | null | undefined; sinAnimar: boolean }) {
   const map = useMap()
+  const quieto = useRef(sinAnimar)
   useEffect(() => {
-    if (punto) map.flyTo(punto, Math.max(map.getZoom(), 17), { duration: 0.6 })
+    quieto.current = sinAnimar
+  }, [sinAnimar])
+  useEffect(() => {
+    if (!punto) return
+    // El panel de la luz elegida ya achicó el mapa: se centra en la parte que queda a la vista
+    map.invalidateSize({ pan: false })
+    const zoom = Math.max(map.getZoom(), ZOOM_CERCA)
+    if (quieto.current) map.setView(punto, zoom, { animate: false })
+    else map.flyTo(punto, zoom, { duration: 0.3 })
   }, [punto, map])
   return null
 }
@@ -89,12 +101,16 @@ export function MapaLuminarias({
   encuadrarClave,
   onElegirPunto,
   puntoNuevo,
+  vecino,
 }: Props) {
+  const menosMovimiento = useMenosMovimiento()
   return (
     <MapContainer
       center={CENTRO_LOBERIA}
       zoom={ZOOM_INICIAL}
       preferCanvas
+      zoomAnimation={!menosMovimiento}
+      fadeAnimation={!menosMovimiento}
       className={`h-full w-full ${onElegirPunto ? 'cursor-crosshair' : ''}`}
       // MapContainer no reenvía atributos data-* al div: se agrega sobre el contenedor de Leaflet
       ref={(map) => map?.getContainer().setAttribute('data-testid', 'mapa')}
@@ -103,9 +119,13 @@ export function MapaLuminarias({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <Enfocar punto={enfocar} />
+      <Enfocar punto={enfocar} sinAnimar={menosMovimiento} />
       <Encuadrar clave={encuadrarClave} luminarias={luminarias} />
-      <Puntos luminarias={luminarias} seleccionadaId={seleccionadaId} onSeleccionar={onElegirPunto ? undefined : onSeleccionar} />
+      {vecino ? (
+        <CapaVecino luces={luminarias} {...vecino} />
+      ) : (
+        <Puntos luminarias={luminarias} seleccionadaId={seleccionadaId} onSeleccionar={onElegirPunto ? undefined : onSeleccionar} />
+      )}
       {onElegirPunto && <ClicEnMapa onElegir={onElegirPunto} />}
       {puntoNuevo && (
         <CircleMarker

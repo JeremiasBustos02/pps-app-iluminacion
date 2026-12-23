@@ -5,6 +5,7 @@ import { reclamosApi } from '../../api/endpoints'
 import { BadgeEstado } from '../../components/Badges'
 import { Cargando, MensajeError, Vacio } from '../../components/Estados'
 import { Icono } from '../../components/Icono'
+import { NOMBRE_VECINO } from '../../components/Marca'
 import { EncabezadoVecino, PaginaVecino, TarjetaVecino } from '../../layouts/VecinoLayout'
 import type { Reclamo } from '../../types/api'
 import { fecha, fechaHora } from '../../utils/format'
@@ -64,8 +65,8 @@ export default function MisReclamos() {
   const lista = [...(datos ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha))
 
   return (
-    <PaginaVecino ancho="max-w-4xl">
-      <EncabezadoVecino rotulo="SIGAPM · Lobería" titulo="Consulta de estado" />
+    <PaginaVecino ancho="max-w-4xl" conWhatsapp>
+      <EncabezadoVecino rotulo={NOMBRE_VECINO} titulo="Mis reclamos" />
 
       <TarjetaVecino>
       <form onSubmit={buscar} className="border-b border-borde px-4 py-4 md:border-0 md:px-6 md:py-5">
@@ -92,11 +93,11 @@ export default function MisReclamos() {
       </TarjetaVecino>
 
       <div className="px-4 py-4 md:px-0 md:py-6">
-        <p className="rotulo mb-3">Mis reclamos</p>
+        <h2 className="sr-only">Tus reclamos</h2>
         {cargando && <Cargando />}
         {error && <MensajeError mensaje={error} onReintentar={recargar} />}
         {!cargando && !error && lista.length === 0 && (
-          <Vacio>Todavía no registraste reclamos. Tocá una luminaria en el mapa para crear uno.</Vacio>
+          <Vacio>Todavía no hiciste reclamos. ¿Hay una luz que no anda? Tocala en el mapa.</Vacio>
         )}
         <ul className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
           {lista.map((r) => (
